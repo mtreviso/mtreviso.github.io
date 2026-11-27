@@ -136,6 +136,31 @@
     margin: 1.5rem 0;
   }
   .warning-box p { color: #7f1d1d; opacity: 1; }
+  .warning-box ul { color: #7f1d1d; list-style: disc; padding-left: 1.25rem; margin: 0; }
+  .warning-box li { margin: 0.35rem 0; }
+
+  .edit-box {
+    background: rgba(217,119,6,0.07);
+    border: 1px solid rgba(217,119,6,0.3);
+    border-left: 3px solid #d97706;
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .edit-box p { color: #78350f; opacity: 1; }
+  .edit-box p:last-child { margin-bottom: 0; }
+  .edit-box .edit-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #92400e;
+    background: rgba(217,119,6,0.15);
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin-bottom: 0.6rem;
+  }
 
   /* ── Section divider ── */
   .section-divider {
@@ -289,7 +314,7 @@
       </div>
     </div>
 
-    <div class="text-sm mb-4" style="color:var(--muted)">Production Guide · Updated on September 2025 · 50 min read</div>
+    <div class="text-sm mb-4" style="color:var(--muted)">Production Guide · Updated on November 2026 · 50 min read</div>
     <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-5 leading-tight">
       SLURM in the Wild: A Practical Guide for Academic Labs
     </h1>
@@ -754,24 +779,84 @@ sudo usermod -u 64030 slurm
 sudo groupmod -g 64030 slurm</code></pre>
 
       <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Network Configuration</h3>
+
+      <div class="edit-box">
+        <span class="edit-tag">Edit · November 2026</span>
+        <p>
+          <strong>Disclaimer:</strong> an earlier version of this section told you to run <code>sudo ufw allow 6817/tcp</code>, <code>sudo ufw allow 6818/tcp</code>, and so on. <strong>Those rules open the Slurm ports to the entire internet</strong>, not only to your other nodes. In November 2026 one of our nodes was compromised exactly this way. It sat on a subnet that our university's border firewall did not filter, so its <code>slurmd</code> on port 6818 was reachable from anywhere. The stock Ubuntu 22.04 package (Slurm 21.08.5) lacks Slurm's 2022 security fixes (<a href="https://www.cve.org/CVERecord?id=CVE-2022-29500" rel="noopener" target="_blank">CVE-2022-29500</a>), so an attacker got root on it without a password, an account, or the Munge key. From there they spread to the rest of the cluster.
+        </p>
+        <p>
+          If you followed the old instructions, <a href="#remove-open-slurm-rules" class="no-style" style="color:#92400e;text-decoration:underline;text-underline-offset:3px">remove those rules</a> and check from outside that the ports are closed. Also upgrade Slurm to 21.08.8 or newer (we moved to 23.02). The firewall keeps outsiders away, but your own users can always reach <code>slurmd</code>, and on 21.08.5 that is enough to become root.
+        </p>
+      </div>
+
       <p>
-        SLURM components communicate over specific TCP/UDP ports. In a trusted internal network, the simplest approach is to allow all traffic between cluster nodes:
+        SLURM daemons listen on all network interfaces, so the firewall decides who can talk to them. Slurm only uses TCP: <code>6817</code> (slurmctld), <code>6818</code> (slurmd) and <code>6819</code> (slurmdbd). Start from "deny everything", then let in only your own nodes. Run this on every node, listing the IPs of all the other cluster nodes:
       </p>
 
       <div class="code-block-header"><i class="fa-solid fa-terminal"></i></div>
-<pre><code class="language-bash"># Open required ports on all nodes
-sudo ufw allow 6817/tcp  # slurmctld
-sudo ufw allow 6817/udp
-sudo ufw allow 6818/tcp  # slurmd
-sudo ufw allow 6818/udp
-sudo ufw allow 6819/tcp  # slurmdbd
-</code></pre>
+<pre><code class="language-bash"># Allow SSH first, so you don't lock yourself out
+sudo ufw allow OpenSSH   # ideally: sudo ufw allow from YOUR_INSTITUTION_RANGE to any port 22
 
-      <p>Alternatively, you can allow all traffic between specific nodes:</p>
+# Block all other incoming traffic. This is already Ubuntu's default; set it
+# explicitly in case it was changed. On a server that was running with "allow",
+# this also blocks anything else reached from outside the cluster (Jupyter,
+# dashboards, exporters) until you add a rule for it.
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+
+# Allow everything from each of the other cluster nodes. This covers Slurm,
+# srun's callback ports, and multi-node jobs (NCCL, torchrun, MPI).
+for ip in NODE1_IP NODE2_IP NODE3_IP; do
+  sudo ufw allow from $ip
+done
+
+sudo ufw enable
+sudo ufw status verbose   # must show "Default: deny (incoming)"</code></pre>
+
+      <div class="warning-box">
+        <ul>
+          <li><strong>Never open a Slurm port without <code>from &lt;ip&gt;</code>.</strong> <code>sudo ufw allow 6818/tcp</code> means "from anywhere on the internet", over IPv6 too.</li>
+          <li><strong>Don't assume you are behind a network firewall.</strong> Our other nodes were protected by the university firewall, and the exposed one was not. You only find out by testing from outside (see below).</li>
+          <li>Munge signs messages between daemons, but it does not replace the firewall. The attack above did not need the Munge key.</li>
+        </ul>
+      </div>
+
+      <p>
+        If you would rather not allow all traffic between nodes, open only what Slurm needs, and only to the cluster: <code>6818</code> on every node, <code>6817</code> on the controller, and nothing for <code>6819</code> when slurmdbd runs on the controller with <code>DbdHost=localhost</code>. <code>srun</code> also listens on random ports that compute nodes connect back to, so pin them with <code>SrunPortRange=60001-63000</code> in <code>slurm.conf</code> and allow that range too:
+      </p>
 
       <div class="code-block-header"><i class="fa-solid fa-terminal"></i></div>
-<pre><code class="language-bash">sudo ufw allow from NODE_IP
-</code></pre>
+<pre><code class="language-bash">for ip in NODE1_IP NODE2_IP NODE3_IP; do
+  sudo ufw allow proto tcp from $ip to any port 6818         # slurmd (all nodes)
+  sudo ufw allow proto tcp from $ip to any port 6817         # slurmctld (controller only)
+  sudo ufw allow proto tcp from $ip to any port 60001:63000  # srun (SrunPortRange)
+done</code></pre>
+
+      <h4 id="remove-open-slurm-rules" class="text-lg font-semibold mb-2 mt-6" style="scroll-margin-top:80px">Upgrading from an older version of this guide</h4>
+      <p>
+        Adding <code>from</code> rules does not remove the old open ones, and as long as an open rule exists, it lets everyone in. Look for Slurm ports with <code>Anywhere</code> as the source and delete them, on every node:
+      </p>
+
+      <div class="code-block-header"><i class="fa-solid fa-terminal"></i></div>
+<pre><code class="language-bash">sudo ufw status numbered   # any 6817/6818/6819 rule "from Anywhere" must go
+
+# Deletes the IPv4 and IPv6 versions; "non-existent rule" messages are fine
+sudo ufw delete allow 6817/tcp
+sudo ufw delete allow 6817/udp
+sudo ufw delete allow 6818/tcp
+sudo ufw delete allow 6818/udp
+sudo ufw delete allow 6819/tcp</code></pre>
+
+      <p>
+        Then check from a machine <strong>outside</strong> your cluster and your institution's network (not on the VPN; a laptop on a phone hotspot works), against each node's public IP:
+      </p>
+
+      <div class="code-block-header"><i class="fa-solid fa-terminal"></i></div>
+<pre><code class="language-bash">nc -vz -w3 NODE_PUBLIC_IP 6817
+nc -vz -w3 NODE_PUBLIC_IP 6818
+# Both must time out. "succeeded" or "open" means Slurm is reachable from the internet.
+# Run from another cluster node, the same commands must succeed.</code></pre>
     </div>
   </section>
 
