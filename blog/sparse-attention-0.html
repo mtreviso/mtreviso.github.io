@@ -1,0 +1,1561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Sparse Attention · Part 0 — Marcos Treviso</title>
+<meta content="Part 0 of a series on sparse attention: what makes attention sparse, the four traditions behind it (hard attention, fixed patterns, top-k selection and sparse normalizers), and how the problem of making sparsity fast grew alongside them." name="description"/>
+<link href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>" rel="icon"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      fontFamily: { display: ["Fraunces","Georgia","serif"], sans: ["Outfit","ui-sans-serif","system-ui","sans-serif"] },
+      colors: { ink:"#0E1F1C", teal:"#0A7C6A", parchment:"#F7F3EC", warm:"#E8D5B0", muted:"#6B7C79", rule:"#D5CFC3" }
+    }}
+  }
+</script>
+<style>
+  :root{
+    --ink:#0E1F1C; --teal:#0A7C6A; --teal-l:#12A68E; --parchment:#F7F3EC;
+    --warm:#E8D5B0; --muted:#6B7C79; --rule:#D5CFC3;
+    --rust:#B45309; --rose:#B91C1C; --sky:#0369A1; --plum:#6D28D9; --slate:#4B5D59;
+  }
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} }
+  body{ background:var(--parchment); color:var(--ink); font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; }
+  body::before{ content:""; position:fixed; inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events:none; z-index:0; opacity:0.5; }
+  main, nav, footer { position:relative; z-index:1; }
+  h1,h2,h3{ font-family:"Fraunces",Georgia,serif; color:var(--ink); }
+  h4{ font-family:"Outfit",sans-serif; font-weight:600; color:var(--ink); }
+  p{ color:var(--ink); opacity:0.86; text-align: justify;}
+  a.prose-link, .narrative-section a:not(.no-style), .toc a { color:var(--teal); text-decoration:underline; text-underline-offset:3px; }
+  a.prose-link:hover, .narrative-section a:not(.no-style):hover, .toc a:hover { opacity:0.75; }
+  a.cite{ color:var(--teal); text-decoration:none; border-bottom:1px dotted var(--teal); font-variant-numeric:tabular-nums; }
+  a.cite:hover{ background:rgba(10,124,106,.08); }
+  code:not([class*="language-"]){ background:rgba(10,124,106,0.08); color:var(--ink); padding:2px 6px;
+    border-radius:4px; font-size:0.88em; font-family:'SF Mono','Monaco','Consolas',monospace; border:1px solid rgba(10,124,106,0.15); }
+  .section-divider{ height:1px; background:var(--rule); margin:3rem 0; }
+  .toc{ background:rgba(255,255,255,0.5); border:1px solid var(--rule); border-radius:12px; padding:24px; margin:24px 0; }
+  .toc ul{ list-style:none; padding-left:0; } .toc li{ margin:7px 0; }
+  .toc ul ul{ padding-left:20px; margin-top:4px; } .toc ul ul li{ margin:3px 0; font-size:0.875rem; }
+  .toc a{ color:var(--teal); text-decoration:none; padding:2px 6px; border-radius:4px; transition:background 0.15s; }
+  .toc a:hover{ background:rgba(10,124,106,0.1); }
+  .narrative-section{ margin:1.5rem 0; line-height:1.75; } .narrative-section p{ margin-bottom:1rem; }
+  .narrative-section ul.pts{ list-style:disc; padding-left:1.4rem; margin:0 0 1.1rem 0; }
+  .narrative-section ul.pts li{ margin:0 0 .8rem 0; line-height:1.7; opacity:.9; }
+  .breadcrumb{ color:var(--muted); font-size:0.875rem; } .breadcrumb a{ color:var(--muted); } .breadcrumb a:hover{ color:var(--teal); }
+  /* KaTeX */
+  .katex{ font-size:1.04em; }
+  .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; }
+  /* collapsed footnotes: a quiet expandable line, amber-inked */
+  .mref{ color:#8a6d3b; font-weight:700; font-size:.82em; vertical-align:super; }
+  details.fn{ margin:.4rem 0 1.2rem; }
+  details.fn > summary{ cursor:pointer; font-family:"Outfit"; font-weight:600; font-size:.8rem; color:#8a6d3b; list-style:none; user-select:none; }
+  details.fn > summary::-webkit-details-marker{ display:none; }
+  details.fn > summary::before{ content:"▸ "; }
+  details.fn[open] > summary::before{ content:"▾ "; }
+  details.fn > div{ margin:.5rem 0 0 .1rem; padding-left:1.1rem; border-left:2px solid var(--warm); font-size:.88rem; }
+  details.fn > div p{ margin-bottom:.6rem; } details.fn > div p:last-child{ margin-bottom:0; }
+  /* viz */
+  .viz-card{ background:rgba(255,255,255,0.55); border:1px solid var(--rule); border-radius:14px; padding:20px 20px 16px; margin:26px 0; }
+  .viz-card h4{ margin:0 0 2px; font-size:1.02rem; } .viz-card .sub{ color:var(--muted); font-size:.9rem; margin:0 0 12px; text-align:left; }
+  .fig-caption{ color:var(--muted); font-size:0.925rem; margin-top:12px; line-height:1.55; text-align:left; }
+  .fig-caption .fnum{ font-weight:700; color:var(--ink); }
+  svg{ display:block; width:100%; height:auto; overflow:visible; }
+  .axis path,.axis line{ stroke:var(--rule); } .axis text{ fill:var(--muted); font-size:12px; font-family:"Outfit"; }
+  .tokenlabel{ font-size:12px; fill:var(--muted); font-family:"Outfit"; }
+  .series-legend{ display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted); margin-top:8px; }
+  .series-legend span{ display:inline-flex; align-items:center; gap:6px; } .series-legend i{ width:14px; height:3px; border-radius:2px; display:inline-block; }
+  .seg{ display:inline-flex; background:rgba(255,255,255,.6); border:1px solid var(--rule); border-radius:10px; padding:3px; gap:3px; flex-wrap:wrap; }
+  .seg button{ border:0; background:transparent; padding:6px 11px; border-radius:8px; font-weight:600; font-size:.82rem;
+    color:var(--muted); cursor:pointer; font-family:"Outfit"; transition:.15s; }
+  .seg button.on{ background:var(--teal); color:#fff; }
+  .seg button:focus-visible, .btn-ghost:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+  .part-nav{ display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:1rem; }
+  .part-nav a{ flex:1; min-width:240px; border:1px solid var(--rule); border-radius:12px; padding:16px 18px; background:rgba(255,255,255,.5);
+    text-decoration:none; color:var(--ink); transition:.2s; } .part-nav a:hover{ border-color:var(--teal); box-shadow:0 6px 18px rgba(10,124,106,.08); }
+  .part-nav .lab{ font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .part-nav .ttl{ font-family:"Fraunces",serif; font-weight:600; font-size:1.05rem; margin-top:3px; }
+  table.taxo{ width:100%; border-collapse:collapse; margin:20px 0; font-size:.88rem; }
+  table.taxo th,table.taxo td{ border:1px solid var(--rule); padding:8px 11px; text-align:left; vertical-align:top; }
+  table.taxo th{ background:rgba(10,124,106,.06); font-family:"Outfit"; font-weight:600; }
+  table.taxo th[scope=row]{ background:rgba(14,31,28,.03); white-space:nowrap; }
+  .tbl-scroll{ overflow-x:auto; }
+  .ref-list{ counter-reset:ref; list-style:none; padding-left:0; } .ref-list li{ margin:9px 0; padding-left:2.4rem; position:relative; font-size:.92rem; color:var(--ink); opacity:.9; }
+  .ref-list li::before{ counter-increment:ref; content:"["counter(ref)"]"; position:absolute; left:0; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .ref-list a{ color:var(--teal); text-decoration:none; } .ref-list a:hover{ text-decoration:underline; }
+  [id]{ scroll-margin-top:5rem; }
+
+  /* ---------- Part 0 figures ---------- */
+  .fig-controls{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; margin:4px 0 16px; font-size:.88rem; color:var(--muted); font-family:"Outfit"; }
+  .fig-controls label{ display:inline-flex; align-items:center; gap:10px; }
+  .fig-controls input[type=range]{ accent-color:var(--teal); width:170px; }
+  .fig-controls strong{ color:var(--ink); font-variant-numeric:tabular-nums; }
+  .btn-ghost{ border:1px solid var(--rule); background:rgba(255,255,255,.75); color:var(--ink); border-radius:8px; padding:5px 12px;
+    font-size:.84rem; font-weight:600; cursor:pointer; font-family:"Outfit"; transition:.15s; }
+  .btn-ghost:hover{ border-color:var(--teal); color:var(--teal); }
+  /* fig 1: five maps */
+  .fam-grid{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; }
+  @media(max-width:760px){ .fam-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media(max-width:470px){ .fam-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .fam-cap{ font-size:.8rem; line-height:1.35; margin-top:6px; }
+  .fam-cap strong{ display:block; font-weight:600; }
+  .fam-cap span{ display:block; color:var(--muted); }
+  .fam-cap em{ display:block; font-style:normal; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:3px; }
+  .key-row{ display:flex; flex-wrap:wrap; gap:6px 16px; font-size:.8rem; color:var(--muted); margin-top:12px; }
+  .key-row span{ display:inline-flex; align-items:center; gap:6px; }
+  .key-row i{ display:inline-block; width:11px; height:11px; border-radius:2px; }
+  /* fig 2: continuity */
+  .tok-scores{ display:grid; grid-template-columns:120px repeat(5,minmax(0,1fr)) 64px; gap:8px; margin-bottom:10px; }
+  .tok-scores div{ text-align:center; font-size:.78rem; color:var(--muted); background:rgba(14,31,28,.035); border-radius:6px; padding:4px 0; font-variant-numeric:tabular-nums; }
+  .tok-scores div b{ display:block; color:var(--ink); font-weight:600; }
+  .tok-scores div.hl{ background:rgba(10,124,106,.10); }
+  .tok-scores .blank{ background:none; }
+  .tok-row{ display:grid; grid-template-columns:120px repeat(5,minmax(0,1fr)) 64px; gap:8px; align-items:end; }
+  .tok-row + .tok-row{ margin-top:8px; }
+  .tok-row .rl{ font-size:.84rem; font-weight:600; align-self:center; }
+  .tok-row .ns{ font-size:.78rem; color:var(--muted); align-self:center; text-align:right; font-variant-numeric:tabular-nums; }
+  .tok-cell{ text-align:center; font-size:.74rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .tok-bar{ height:48px; background:rgba(14,31,28,.04); border-radius:4px; position:relative; overflow:hidden; margin-bottom:2px; }
+  .tok-bar i{ position:absolute; left:0; right:0; bottom:0; border-radius:3px 3px 0 0; }
+  .tok-bar.zero{ background:#fff; box-shadow:inset 0 0 0 1px #E3DCCF; }
+  @media(max-width:560px){ .tok-row, .tok-scores{ grid-template-columns:76px repeat(5,minmax(0,1fr)) 34px; gap:5px; } .tok-row .rl{ font-size:.74rem; } }
+  /* fig 3: map of traditions */
+  .map-wrap{ position:relative; overflow-x:auto; }
+  .map-wrap svg{ min-width:660px; }
+  .map-node{ cursor:pointer; transition:opacity .2s ease; outline:none; }
+  .map-node.dim{ opacity:.16; }
+  .map-node:focus-visible rect{ stroke:var(--ink); stroke-width:2; }
+  .map-head{ cursor:pointer; }
+  .map-tip{ position:absolute; z-index:5; max-width:300px; background:#FFFDF9; border:1px solid var(--rule); border-radius:10px; padding:10px 12px;
+    box-shadow:0 10px 30px rgba(14,31,28,.14); font-size:.8rem; line-height:1.45; color:var(--ink); pointer-events:none; opacity:0; transition:opacity .12s ease; }
+  .map-tip.on{ opacity:1; }
+  .map-tip b{ display:block; font-weight:600; margin-bottom:2px; }
+  .map-tip span{ display:block; color:var(--muted); margin-top:4px; }
+  /* fig 4: SAM schematic (flow boxes as in Part II) */
+  .diagram-flow{ display:flex; align-items:stretch; gap:8px; margin:14px 0; }
+  .diagram-flow > span:not(.flow-connector){ flex:1; display:flex; align-items:center; justify-content:center;
+    border:1px solid; border-radius:8px; padding:12px 10px; text-align:center; font-size:.84rem; line-height:1.45; }
+  .flow-chip-box{ background:rgba(10,124,106,.07); border-color:#0A7C6A !important; }
+  .flow-meta-box{ background:rgba(109,40,217,.07); border-color:#6D28D9 !important; }
+  .flow-hbm-box{ background:#F7F1E3; border-color:#AE9360 !important; }
+  .flow-connector{ align-self:center; color:var(--muted); flex:none; }
+  @media(max-width:600px){ .diagram-flow{ flex-direction:column; gap:4px; } .flow-connector{ transform:rotate(90deg); line-height:1; } .viz-card{ padding:16px 12px; } }
+  /* fig 5: pattern gallery */
+  .gal{ display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:22px; align-items:start; margin-top:14px; }
+  @media(max-width:640px){ .gal{ grid-template-columns:minmax(0,1fr); } }
+  .gal-desc .gy{ font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .gal-desc .gt{ font-family:"Fraunces",serif; font-weight:600; font-size:1.15rem; margin:2px 0 8px; }
+  .gal-desc p{ font-size:.92rem; text-align:left; margin-bottom:.6rem; }
+  .gal-desc .gs{ font-size:.82rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+</style>
+<!-- Contents sidebar + citation popovers (shared by all posts) -->
+<link rel="stylesheet" href="post-extras.css"/>
+<script src="post-extras.js"></script>
+</head>
+
+<body class="bg-slate-50 text-ink font-sans antialiased">
+
+<!-- Navigation -->
+<nav class="sticky top-0 z-50 border-b border-rule bg-slate-100/90 backdrop-blur-sm">
+  <div class="max-w-4xl mx-auto px-6 py-3 flex justify-between items-center">
+    <a href="../index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors">Marcos Treviso</a>
+    <div class="flex items-center gap-6 text-sm text-muted">
+      <a href="../index.html#publications" class="hover:text-ink transition-colors">Publications</a>
+      <a href="../blog.html" class="text-ink font-medium">Blog</a>
+      <a href="../CV.pdf" class="hover:text-ink transition-colors" target="_blank">CV</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Breadcrumb -->
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-4">
+  <nav class="breadcrumb">
+    <a href="../index.html">Home</a><span class="mx-2 text-rule">›</span>
+    <a href="../blog.html">Blog</a><span class="mx-2 text-rule">›</span>
+    <span class="text-ink">Sparse Attention · Part 0</span>
+  </nav>
+</div>
+
+<main class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+
+  <!-- Header -->
+  <header class="mb-12">
+    <div class="text-sm mb-4" style="color:var(--muted)">
+      Essay · Part 0 of the series · <span id="reading">~30 min read</span> · December 2026
+    </div>
+    <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-5 leading-tight">
+      Sparse Attention · Part 0
+    </h1>
+    <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">A short history, and why top-k is only one branch</p>
+    <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
+      When people say “sparse attention” today, they usually mean the selection pipelines of recent frontier
+      models: a light indexer scores the context, keeps a few thousand tokens, and softmax runs over them. That is
+      one branch of a much older tree. This prequel to the series draws the tree: what makes attention sparse, the
+      four traditions that produced sparse attention (hard attention, fixed patterns, top-\(k\) selection and sparse
+      normalizers), and how the problem of making sparsity <em>fast</em> grew alongside them.
+      <a class="prose-link" href="sparse-attention.html">Part I</a> then develops the mathematics, and
+      <a class="prose-link" href="sparse-attention-2.html">Part II</a> the training and the kernels.
+    </p>
+  </header>
+
+  <!-- TOC -->
+  <section class="toc-inline mb-14">
+    <div class="toc">
+      <h2 class="font-display text-xl font-semibold mb-4">Table of Contents</h2>
+      <ul>
+        <li><a href="#intro">1. Introduction</a></li>
+        <li><a href="#what">2. What makes attention sparse?</a>
+          <ul>
+            <li><a href="#who">2.1 Who decides the support</a></li>
+            <li><a href="#continuity">2.2 Zeros that move, zeros that jump</a></li>
+            <li><a href="#work">2.3 Sparse weights versus sparse work</a></li>
+          </ul>
+        </li>
+        <li><a href="#history">3. A short history</a>
+          <ul>
+            <li><a href="#before">3.1 Before the Transformer: where to look</a></li>
+            <li><a href="#y2016">3.2 2016: a sparse normalizer and a sparse memory</a></li>
+            <li><a href="#program">3.3 The regularized-attention program</a></li>
+            <li><a href="#transformers">3.4 Sparse Transformers, 2017–2020</a></li>
+            <li><a href="#predict">3.5 Predict the support, then skip the work</a></li>
+            <li><a href="#llm">3.6 The LLM wave</a></li>
+          </ul>
+        </li>
+        <li><a href="#forgotten">4. Why one branch keeps getting forgotten</a></li>
+        <li><a href="#next">5. Where Parts I and II pick up</a></li>
+        <li><a href="#refs">References</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 1. INTRODUCTION -->
+  <section class="mb-16" id="intro">
+    <h2 class="font-display text-3xl font-semibold mb-8">1. Introduction</h2>
+    <div class="narrative-section">
+      <p>
+        Here is a small experiment you can run at any ML venue: ask someone what sparse attention is. Most likely, you
+        will hear about DeepSeek Sparse Attention, Native Sparse Attention or MoBA. A selector scores the context,
+        keeps the top-\(k\) tokens or blocks, and softmax runs over the survivors
+        <a class="cite" href="https://arxiv.org/abs/2512.02556">(DeepSeek-AI, 2025</a>;
+        <a class="cite" href="https://arxiv.org/abs/2502.11089">Yuan et al., 2025</a>;
+        <a class="cite" href="https://arxiv.org/abs/2502.13189">Lu et al., 2025)</a>.
+        These are excellent pieces of engineering, and <a href="sparse-attention-2.html#frontier">Part II</a>
+        spends a whole section on how DSA and MiniMax’s MSA train their selectors. But they are the latest chapter
+        of a story that started well before them, and in some sense before the Transformer itself.
+      </p>
+      <p>
+        Consider the dates. Martins and Astudillo posted sparsemax on 5 February 2016, sixteen months before the
+        Transformer preprint, under a title that leaves no doubt about its purpose: <em>From Softmax to Sparsemax:
+        A Sparse Model of Attention and Multi-Label Classification</em>
+        <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>. Eight months
+        later, Sparse Access Memory read from a neural memory through an approximate nearest-neighbour index that
+        returned only a handful of rows
+        <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>. Explicit top-\(k\)
+        attention in a Transformer appeared in December 2019, already benchmarked against sparsemax and entmax
+        <a class="cite" href="https://arxiv.org/abs/1912.11637">(Zhao et al., 2019)</a>. DeepSeek-V3.2-Exp
+        arrived in September 2025.
+      </p>
+      <p>
+        So why start a series about math and kernels with a history? Because the narrow definition has
+        consequences. If “sparse attention” means “softmax over a selected subset,” then the normalizer is no longer
+        a design choice, the budget has to be fixed in advance, and a separate selector becomes unavoidable. Each of
+        these is a design decision rather than a mathematical necessity, and Parts I and II are largely about what
+        happens when you revisit them. Seeing the whole tree first makes those decisions visible. This post makes
+        three claims:
+      </p>
+      <ul class="pts">
+        <li><strong>Sparse attention is older than the Transformer.</strong> Hard attention, structural attention
+          windows, sparse normalizers and top-\(k\) memory reads all predate it.</li>
+        <li><strong>Top-\(k\) is one way to make attention sparse, not its definition.</strong> Fixed patterns, hard
+          selection and sparse normalizers such as sparsemax and α-entmax decide the support in different ways, with
+          different consequences for learning.</li>
+        <li><strong>Sparse weights and sparse computation are different properties.</strong> A layer can produce
+          exact zeros and still compute every score; an implementation can skip most of the work while approximating
+          a layer that has no zeros at all. Speed is something an implementation earns, whatever the operator.</li>
+      </ul>
+      <p>
+        A disclosure and a caveat. I work on one of these branches: most of my papers are about sparsemax, entmax and
+        how to make them fast. I have tried to be fair to the others, and you should read with that in mind. And this
+        is a narrative review, not a bibliometric study. When I say something came “first,” I mean the earliest
+        example I could find under a stated definition, dated by its first public version. Earlier work in
+        neuroscience, associative memory or less-indexed venues may well exist, and corrections are welcome.
+      </p>
+      <p>
+        <strong>Notation.</strong> Query \(i\) has scores \(z_{ij}\) over the keys it may attend to. A normalizing
+        map \(\pi\) turns them into weights \(\mathbf a_i=\pi(\mathbf z_i)\), and the output is
+        \(\mathbf o_i=\sum_j a_{ij}\mathbf v_j\). I write \([t]_+:=\max\{t,0\}\) and
+        \(\triangle^n\) for the probability simplex, as in Part I.
+      </p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- 2. WHAT MAKES ATTENTION SPARSE -->
+  <section class="mb-16" id="what">
+    <h2 class="font-display text-3xl font-semibold mb-8">2. What makes attention sparse?</h2>
+    <div class="narrative-section">
+      <p>
+        Start with the object itself. The support of an attention row is the set of keys that receive weight,
+      </p>
+      $$S_i=\{\,j : a_{ij}>0\,\},$$
+      <p>
+        and the row is sparse when \(|S_i|\) is much smaller than the number of keys the query could attend to.
+        That definition says nothing about <em>how</em> the zeros arise, or about whether anyone saves time because
+        of them. Those two questions are exactly where the families differ.
+      </p>
+
+      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="who">2.1 Who decides the support</h3>
+      <p>
+        There are four basic answers to the question <em>which keys get nonzero weight?</em>
+      </p>
+      <ul class="pts">
+        <li><strong>Hard attention</strong> picks one key, by argmax or by sampling, so \(|S_i|=1\). The choice is
+          discrete; training relies on score-function estimators such as REINFORCE, on supervision, or on
+          marginalizing over the choices.</li>
+        <li><strong>Fixed patterns</strong> let positions decide before any content is seen: windows, strides,
+          blocks, global tokens. \(S_i\) is the same for every input, and softmax runs inside it.</li>
+        <li><strong>Top-\(k\) selection</strong> lets the content decide <em>which</em> keys and a budget decide
+          <em>how many</em>: \(S_i=\operatorname{TopK}(\mathbf z_i,k)\), with \(|S_i|=k\) fixed in advance. Block
+          variants select \(k\) blocks instead of \(k\) tokens.</li>
+        <li><strong>Sparse normalizers</strong> let the content decide both. Sparsemax and α-entmax return
+          \(S_i=\{j:(\alpha-1)z_{ij}>\tau_i\}\), where \(\tau_i\) is the threshold that makes the weights sum to one
+          <a class="cite" href="https://arxiv.org/abs/1905.05702">(Peters, Niculae &amp; Martins, 2019)</a>. The
+          support size is an output of the map, not an input.</li>
+      </ul>
+      <p>
+        Figure 1 runs all four, plus dense softmax, on the same score matrix. Drag the sharpness slider. Softmax
+        never leaves a zero. The fixed pattern and top-\(k\) keep the same support size whatever the scores do.
+        Entmax’s support shrinks as the scores separate and grows as they flatten.
+      </p>
+
+      <!-- FIGURE 1 -->
+      <figure class="viz-card" aria-labelledby="fig1-title">
+        <h4 id="fig1-title">One score matrix, five ways to normalize it</h4>
+        <p class="sub">Each panel is a causal attention matrix (16 queries × 16 keys). The bars underneath show how many keys each query keeps.</p>
+        <div class="fig-controls">
+          <label for="f1-sharp">score sharpness × <strong id="f1-sharp-val">1.5</strong>
+            <input type="range" id="f1-sharp" min="0.4" max="4" step="0.1" value="1.5"></label>
+          <button type="button" class="btn-ghost" id="f1-new">New scores</button>
+        </div>
+        <div class="fam-grid" id="fig1grid"></div>
+        <div class="key-row" aria-hidden="true">
+          <span><i style="background:#0A7C6A"></i>positive weight (darker = larger)</span>
+          <span><i style="background:#fff; box-shadow:inset 0 0 0 1px #D9D1C2"></i>exact zero</span>
+          <span><i style="background:transparent; box-shadow:inset 0 0 0 1px transparent"></i>blank: masked by causality</span>
+        </div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 1.</span>
+          Five maps applied to the same synthetic scores (a few salient keys, a recency bonus, Gaussian noise),
+          computed in the page. The fixed pattern is a window of three plus the first token. Top-\(k\) uses
+          \(k=4\); rows with fewer than four keys keep them all. Entmax uses \(\alpha=1.5\). Sharpness multiplies
+          every score before normalizing: it changes which weights are large for softmax, fixed-pattern and top-\(k\)
+          attention, but only entmax changes <em>how many</em> are nonzero.
+        </figcaption>
+      </figure>
+
+      <p>
+        Real systems mix these mechanisms freely. NSA combines a sliding window with selected blocks and a compressed
+        branch <a class="cite" href="https://arxiv.org/abs/2502.11089">(Yuan et al., 2025)</a>. DashAttention routes
+        blocks with entmax <a class="cite" href="https://arxiv.org/abs/2605.18753">(Huang et al., 2026)</a>, and
+        sparsemax can be capped at \(k\) nonzeros (<a href="sparse-attention.html#compose">Part I §4.2</a>).
+        The taxonomy classifies mechanisms, not papers.
+      </p>
+
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="continuity">2.2 Zeros that move, zeros that jump</h3>
+      <p>
+        Top-\(k\) and entmax both produce exact zeros from the scores, so it is tempting to see them as two flavors of
+        the same idea. The difference appears as soon as a score moves. Figure 2 lets you move one.
+      </p>
+
+      <!-- FIGURE 2 -->
+      <figure class="viz-card" aria-labelledby="fig2-title">
+        <h4 id="fig2-title">Move one score, watch four maps respond</h4>
+        <p class="sub">Five tokens. Drag the score of token A; the others stay fixed.</p>
+        <div class="fig-controls">
+          <label for="f2-a">score of A = <strong id="f2-a-val">0.60</strong>
+            <input type="range" id="f2-a" min="-1" max="3" step="0.01" value="0.6"></label>
+          <button type="button" class="btn-ghost" id="f2-reset">Reset</button>
+        </div>
+        <div id="fig2rows"></div>
+        <div id="fig2curve" style="margin-top:14px"></div>
+        <div class="series-legend" id="fig2legend"></div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 2.</span>
+          Scores B = 1.0, C = 0.9, D = 0.5 and E = −0.5; A follows the slider. The bars show each map’s weights
+          (white outlined bars are exact zeros). The lower panel traces A’s weight as its score sweeps from −1 to 3,
+          with the current value marked. Top-2 softmax jumps when A overtakes C at 0.9: A goes from zero to almost
+          half of the mass at once, and C drops out. Sparsemax and 1.5-entmax let A enter the support gradually.
+          Computed in the page.
+        </figcaption>
+      </figure>
+
+      <p>
+        That jump is <a href="sparse-attention.html#gradientq">Part I §4.3</a> in miniature. Which keys top-\(k\)
+        selects is piecewise constant in the scores, so that choice has zero derivative almost everywhere and
+        jumps at ranking swaps. Sparsemax and α-entmax are continuous everywhere, with cheap closed-form Jacobians
+        wherever they are differentiable, and they reach zero gradually. Both kinds of maps are differentiable almost
+        everywhere; only one of them is continuous. That is why I prefer to call sparsemax and entmax
+        <em>continuous</em> sparse maps, rather than simply “differentiable” ones.
+      </p>
+      <p>
+        Table 1 puts the four mechanisms side by side. It is about mechanisms in isolation; the systems built from
+        them inherit some properties and engineer around others.
+      </p>
+      <div class="tbl-scroll" tabindex="0" role="region" aria-label="Comparison of the four mechanisms; scroll horizontally on small screens">
+      <table class="taxo">
+        <thead>
+          <tr><th scope="col"></th><th scope="col">Hard attention</th><th scope="col">Fixed pattern</th><th scope="col">Top-\(k\) selection</th><th scope="col">Sparsemax / α-entmax</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Support depends on content</th><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr>
+          <tr><th scope="row">Support size</th><td>1</td><td>set by the pattern</td><td>\(k\), fixed in advance</td><td>emerges from the scores</td></tr>
+          <tr><th scope="row">Weights continuous in scores</th><td>no</td><td>yes</td><td>no: jumps at ranking swaps</td><td>yes</td></tr>
+          <tr><th scope="row">Learning which keys</th><td>estimators, supervision or marginalization</td><td>nothing to learn</td><td>no gradient through hard indices; separate selectors use auxiliary losses</td><td>through the continuous weights; zero gradient off the support</td></tr>
+          <tr><th scope="row">Separate selector</th><td>sometimes (a policy)</td><td>no</td><td>often (DSA and MSA indexers)</td><td>no; a support predictor can speed it up</td></tr>
+          <tr><th scope="row">Where savings come from</th><td>process one item</td><td>masked tiles are known before scoring</td><td>attend to \(k\) keys; the selector still scans</td><td>skip empty tiles once the threshold is found</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="fig-caption" style="margin-top:-8px">
+        Table 1. Mechanism-level comparison. Part I develops the third and fourth rows; Part II the last two.
+      </p>
+
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="work">2.3 Sparse weights versus sparse work</h3>
+      <p>
+        The second axis is computational. Zeros in the attention matrix do not mean that an implementation avoided
+        anything. A straightforward sparsemax layer computes every score, sorts or bisects, and then multiplies its
+        zeros like any other number. Conversely, many inference methods skip most of the work while approximating a
+        dense softmax layer whose every weight is positive.
+      </p>
+      <p>
+        It helps to separate four things an implementation can avoid: computing query–key scores, storing the
+        \(n\times n\) matrices, aggregating values (with the matching backward work), and moving data between
+        memory levels. Fixed patterns can avoid all four by construction, because the support is known before a single
+        score is computed. Content-dependent supports have to be <em>found</em> first, and that is where the cost
+        hides. Exact top-\(k\) needs every score to know which \(k\) are largest, and exact entmax needs every score to
+        know where its threshold falls. Table 2 shows how this plays out asymptotically.
+      </p>
+      <div class="tbl-scroll" tabindex="0" role="region" aria-label="Attention cost by strategy">
+      <table class="taxo" style="max-width:560px">
+        <thead><tr><th scope="col">Strategy</th><th scope="col">Attention cost</th></tr></thead>
+        <tbody>
+          <tr><td>Dense softmax</td><td>\(O(n^2)\)</td></tr>
+          <tr><td>Sparsemax / entmax on dense scores</td><td>\(O(n^2)\)<span class="mref">a</span></td></tr>
+          <tr><td>Exact top-\(k\) over all keys</td><td>at least \(O(n^2)\) to score</td></tr>
+          <tr><td>Local window of size \(w\)</td><td>\(O(nw)\)</td></tr>
+          <tr><td>Sparse Transformer (strided)</td><td>\(O(n\sqrt n)\)</td></tr>
+          <tr><td>Reformer (LSH buckets)</td><td>\(O(n\log n)\)<span class="mref">b</span></td></tr>
+          <tr><td>Routing Transformer (\(k\)-means)</td><td>\(O(n^{1.5})\)<span class="mref">b</span></td></tr>
+          <tr><td>Longformer (window + \(g\) global tokens)</td><td>\(O(n(w+g))\)</td></tr>
+          <tr><td>BigBird (window + global + random)</td><td>\(O(n)\)<span class="mref">c</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="fig-caption" style="margin-top:-8px">
+        Table 2. Representative costs, suppressing the head dimension and constants.
+        <span class="mref">a</span> With a linear-time or fixed-iteration row solver; sort-based solvers add a
+        logarithmic factor. <span class="mref">b</span> Under each method’s assumptions on bucket or cluster sizes.
+        <span class="mref">c</span> With a constant number of window, global and random keys per query.
+      </p>
+      <p>
+        The point of the table is that the asymptotic class is decided by <em>how the support is found</em>, not by
+        the normalizer. That is also why “sparse attention” and “efficient attention” are not synonyms. Section 3.5
+        follows the work on making content-dependent supports cheap to find, and Part II goes into the kernels.
+      </p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- 3. HISTORY -->
+  <section class="mb-16" id="history">
+    <h2 class="font-display text-3xl font-semibold mb-8">3. A short history</h2>
+    <div class="narrative-section">
+      <p>
+        I find it useful to read the literature as four traditions that run in parallel and occasionally meet:
+        hard attention, structured patterns, top-\(k\) selection and retrieval, and sparse normalizers. Figure 3 is
+        the map; the subsections below walk through it roughly in order.
+      </p>
+
+      <!-- FIGURE 3 -->
+      <figure class="viz-card" aria-labelledby="fig3-title">
+        <h4 id="fig3-title">Four traditions of sparse attention</h4>
+        <p class="sub">Hover or focus a paper for details; click it to open the paper. Click a column header to highlight that tradition.</p>
+        <div class="map-wrap" id="fig3wrap" tabindex="0" role="region" aria-label="Timeline of sparse attention research by tradition; scroll horizontally on small screens">
+          <div id="fig3"></div>
+          <div class="map-tip" id="fig3tip" role="tooltip"></div>
+        </div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 3.</span>
+          Selected milestones, placed by first public version (usually the arXiv preprint). Columns are traditions,
+          not citation links. Grey bands mark dense-attention milestones for orientation; dashed lines mark two places
+          where traditions met directly. The years before 2014 are compressed. A selection, not a complete census.
+        </figcaption>
+      </figure>
+
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="before">3.1 Before the Transformer: where to look</h3>
+      <p>
+        The oldest branch is hard attention, and its motivation was computational from the start: a system should not
+        have to process its entire input at every step. Schmidhuber and Huber trained a network to steer an
+        artificial fovea across an image in search of a target
+        <a class="cite" href="https://doi.org/10.1142/S012906579100011X">(Schmidhuber &amp; Huber, 1991)</a>.
+        More than two decades later, the recurrent attention model of
+        <a class="cite" href="https://arxiv.org/abs/1406.6247">Mnih et al. (2014)</a> took a sequence of glimpses at
+        a few image locations and was trained with REINFORCE, because choosing a location is not differentiable.
+      </p>
+      <p>
+        Soft attention entered neural machine translation with
+        <a class="cite" href="https://arxiv.org/abs/1409.0473">Bahdanau, Cho &amp; Bengio (2015)</a>: a softmax over
+        all source positions, dense by construction and differentiable end to end. Neural Turing Machines read their
+        memory the same way, with a softmax over content similarities
+        <a class="cite" href="https://arxiv.org/abs/1410.5401">(Graves, Wayne &amp; Danihelka, 2014)</a>.
+        <em>Show, Attend and Tell</em> then made the trade-off explicit
+        <a class="cite" href="https://arxiv.org/abs/1502.03044">(Xu et al., 2015)</a>. Its soft variant takes an
+        expectation over image locations, while its hard variant samples one location and is trained through a
+        variational bound with REINFORCE-style gradients. Each sample of hard attention is one-hot, but the
+        distribution it is drawn from is still dense.
+      </p>
+      <p>
+        Memory-augmented networks faced the same choice. Memory Networks retrieved supporting facts with a hard
+        argmax over memories, trained with supervision on which facts mattered
+        <a class="cite" href="https://arxiv.org/abs/1410.3916">(Weston, Chopra &amp; Bordes, 2015)</a>.
+        End-to-End Memory Networks replaced the argmax with a softmax so that the model could learn without that
+        supervision <a class="cite" href="https://arxiv.org/abs/1503.08895">(Sukhbaatar et al., 2015)</a>. In
+        both stories, sparsity was bought with differentiability, or differentiability with sparsity.
+      </p>
+      <p>
+        Two more threads belong here. <a class="cite" href="https://arxiv.org/abs/1508.04025">Luong, Pham &amp;
+        Manning (2015)</a> proposed <em>local</em> attention, which looks only at a window around a predicted source
+        position: an early structural restriction in NLP. And monotonic hard attention made attention cheap for
+        sequence transduction, first for morphological inflection
+        <a class="cite" href="https://arxiv.org/abs/1611.01487">(Aharoni &amp; Goldberg, 2017)</a> and then with
+        linear-time online decoding <a class="cite" href="https://arxiv.org/abs/1704.00784">(Raffel et al., 2017)</a>.
+      </p>
+
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="y2016">3.2 2016: a sparse normalizer and a sparse memory</h3>
+      <p>
+        2016 is when both modern kinds of content-dependent sparsity appeared, eight months apart and in different
+        communities.
+      </p>
+      <p>
+        <strong>Sparsemax</strong> resolved the trade-off above in a way I still find elegant
+        <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>. Instead of
+        choosing between a softmax and a sample, it changes the normalizer. Sparsemax is the Euclidean projection of
+        the scores onto the probability simplex,
+      </p>
+      $$\operatorname{sparsemax}(\mathbf z)=\arg\min_{\mathbf p\in\triangle^n}\ \|\mathbf p-\mathbf z\|_2^2,
+      \qquad p_j=[z_j-\tau]_+ .$$
+      <p>
+        Its output has exact zeros and a support size that depends on the input. Its Jacobian has a closed form, so it
+        trains with ordinary backpropagation, with no sampling and no separate selector. The paper derived the
+        matching loss and used sparse attention for natural language inference. Its footnote on algorithms already
+        pointed to linear-time selection methods from operations research, a lineage that runs back to simplex
+        projections in the 1970s and 1980s
+        <a class="cite" href="https://doi.org/10.1007/BF01580223">(Held, Wolfe &amp; Crowder, 1974</a>;
+        <a class="cite" href="https://doi.org/10.1007/BF00938486">Michelot, 1986)</a>.
+        <a href="sparse-attention.html#appendix">Part I’s appendix</a> tells that story at length.
+      </p>
+      <p>
+        <strong>Sparse Access Memory</strong> attacked a different problem: reading from a neural memory with \(N\)
+        slots in time sublinear in \(N\) <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>.
+        Each read touches only the \(K\) memory rows (typically 4 or 8) returned by an approximate nearest-neighbour
+        index, built from randomized k-d trees or locality-sensitive hashing, for \(\Theta(\log N)\) time per step.
+        Gradients flow through the \(K\) rows that were read, but not through the index, whose function is fixed.
+      </p>
+
+      <!-- FIGURE 4 -->
+      <figure class="viz-card" aria-labelledby="fig4-title">
+        <h4 id="fig4-title">A sparse read, 2016</h4>
+        <div class="diagram-flow" aria-label="Sparse Access Memory read: query, approximate nearest-neighbour index, K rows, sparse read">
+          <span class="flow-chip-box"><span>Query from the controller</span></span><span class="flow-connector" aria-hidden="true">→</span>
+          <span class="flow-meta-box"><span>Approximate nearest-neighbour index<br/>(k-d trees or LSH)</span></span><span class="flow-connector" aria-hidden="true">→</span>
+          <span class="flow-meta-box"><span>\(K\) candidate rows<br/>(\(K\) = 4 or 8)</span></span><span class="flow-connector" aria-hidden="true">→</span>
+          <span class="flow-chip-box"><span>Read with \(K\) nonzero weights</span></span>
+        </div>
+        <div id="fig4mem"></div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 4.</span>
+          Schematic of a Sparse Access Memory read, after Rae et al. (2016). Purple stages pass no gradient; teal
+          stages are trained by backpropagation. The strip is a memory of 64 rows, with the \(K=4\) rows the index
+          returned highlighted. Many current indexer-based attention layers follow the same outline inside a
+          Transformer.
+        </figcaption>
+      </figure>
+
+      <p>
+        If you squint, Figure 4 is the skeleton of today’s indexer-based sparse attention: a cheap index proposes
+        candidates without gradients, and the expensive, differentiable computation runs only on them. Sparsemax is
+        the skeleton of the other branch: no index at all, with the normalizer itself deciding which keys survive.
+        Both predate the Transformer.
+      </p>
+
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="program">3.3 The regularized-attention program</h3>
+      <p>
+        Sparsemax started a research program rather than a single operator.
+        <a class="cite" href="https://arxiv.org/abs/1705.07704">Niculae &amp; Blondel (2017)</a> cast attention as a
+        regularized argmax, \(\arg\max_{\mathbf p\in\triangle^n}\langle\mathbf z,\mathbf p\rangle-\Omega(\mathbf p)\).
+        Softmax, sparsemax and new structured maps such as fusedmax, which favors contiguous segments, then become
+        choices of the regularizer \(\Omega\). Constrained variants put upper bounds on attention weights, for
+        easy-first tagging <a class="cite" href="https://aclanthology.org/D17-1036/">(Martins &amp; Kreutzer, 2017)</a>
+        and to model fertility in machine translation
+        <a class="cite" href="https://arxiv.org/abs/1805.08241">(Malaviya, Ferreira &amp; Martins, 2018)</a>.
+        <a class="cite" href="https://arxiv.org/abs/1810.11975">Laha et al. (2018)</a> proposed sparse maps with
+        controllable sparsity, and SparseMAP moved sparse prediction from the simplex to combinatorial structures
+        such as trees and alignments
+        <a class="cite" href="https://arxiv.org/abs/1802.04223">(Niculae et al., 2018)</a>.
+      </p>
+      <p>
+        Then came α-entmax, a family between softmax and sparsemax built on Tsallis entropies, with efficient
+        algorithms and gradients <a class="cite" href="https://arxiv.org/abs/1905.05702">(Peters, Niculae &amp;
+        Martins, 2019)</a>. A few months later, the Adaptively Sparse Transformer replaced softmax with α-entmax in
+        every attention head and learned α separately for each head
+        <a class="cite" href="https://arxiv.org/abs/1909.00015">(Correia, Niculae &amp; Martins, 2019)</a>.
+        As far as I know, it was the first Transformer whose attention was content-sparse throughout: exact zeros,
+        a support size that varies with the input, and a sparsity level the task loss could shape. It also showed
+        that different heads want very different amounts of sparsity, a point
+        <a href="sparse-attention.html#fixedalso">Part I §4.1</a> returns to.
+      </p>
+      <p>
+        The program kept widening: sparse attention over continuous domains
+        <a class="cite" href="https://arxiv.org/abs/2006.07214">(Martins et al., 2020)</a>, the Fenchel–Young theory
+        that ties these maps to their losses
+        <a class="cite" href="https://jmlr.org/papers/v21/19-021.html">(Blondel, Martins &amp; Niculae, 2020)</a>,
+        and ReLA, which leaves the simplex altogether and uses ReLU-based attention
+        <a class="cite" href="https://arxiv.org/abs/2104.07012">(Zhang, Titov &amp; Sennrich, 2021)</a>.
+        <a href="sparse-attention.html#maps">Part I §2</a> develops the core of this mathematics.
+      </p>
+
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="transformers">3.4 Sparse Transformers, 2017–2020</h3>
+      <p>
+        The Transformer paper itself anticipated sparse attention. Its complexity table has a row for
+        <em>restricted</em> self-attention, costing \(O(r\cdot n\cdot d)\) when each position attends to a
+        neighbourhood of size \(r\), offered as a direction for very long sequences
+        <a class="cite" href="https://arxiv.org/abs/1706.03762">(Vaswani et al., 2017)</a>. A few months later, Graph
+        Attention Networks computed self-attention only over each node’s neighbourhood
+        <a class="cite" href="https://arxiv.org/abs/1710.10903">(Veličković et al., 2018)</a>.
+      </p>
+      <p>
+        The earliest implemented sparse sequence Transformer I could find was posted in January 2018 to generate
+        Wikipedia articles from long source documents
+        <a class="cite" href="https://arxiv.org/abs/1801.10198">(Liu et al., 2018)</a>. Its decoder alternates
+        <em>local</em> attention, within blocks of 256 tokens, with <em>memory-compressed</em> attention, whose keys
+        and values are shortened by a stride-3 convolution. With these changes the authors trained on inputs of up to
+        11,000 tokens, where the unmodified decoder ran out of memory beyond about 4,000. Two weeks later, the Image
+        Transformer restricted attention to local 1D and 2D neighbourhoods for image generation
+        <a class="cite" href="https://arxiv.org/abs/1802.05751">(Parmar et al., 2018)</a>.
+      </p>
+      <p>
+        In 2019 the patterns multiplied. Star-Transformer connected each token to its neighbours and a shared relay
+        node <a class="cite" href="https://arxiv.org/abs/1902.09113">(Guo et al., 2019)</a>. The Sparse Transformer
+        factorized attention into strided patterns with custom block-sparse GPU kernels, bringing the cost to
+        \(O(n\sqrt n)\) <a class="cite" href="https://arxiv.org/abs/1904.10509">(Child et al., 2019)</a>. Adaptive
+        Attention Span let each head learn how far back to look, through a soft ramp mask whose length is a
+        parameter <a class="cite" href="https://arxiv.org/abs/1905.07799">(Sukhbaatar et al., 2019)</a>. Then came
+        two content-dependent answers: the Adaptively Sparse Transformer in August, and in December the Explicit
+        Sparse Transformer, which keeps only the \(k\) largest scores of each row before the softmax, with \(k=8\)
+        working best <a class="cite" href="https://arxiv.org/abs/1912.11637">(Zhao et al., 2019)</a>.
+      </p>
+      <p>
+        In 2020, content-dependent routing went subquadratic with locality-sensitive hashing
+        <a class="cite" href="https://arxiv.org/abs/2001.04451">(Reformer; Kitaev, Kaiser &amp; Levskaya, 2020)</a>,
+        online \(k\)-means <a class="cite" href="https://arxiv.org/abs/2003.05997">(Routing Transformer; Roy et al.,
+        2021)</a> and learned block sorting
+        <a class="cite" href="https://arxiv.org/abs/2002.11296">(Sparse Sinkhorn Attention; Tay et al., 2020)</a>.
+        Meanwhile, sliding windows with global tokens
+        <a class="cite" href="https://arxiv.org/abs/2004.05150">(Longformer; Beltagy, Peters &amp; Cohan, 2020)</a>
+        and window–global–random patterns
+        <a class="cite" href="https://arxiv.org/abs/2007.14062">(BigBird; Zaheer et al., 2020)</a> became the default
+        for long documents. Figure 5 puts these patterns side by side.
+      </p>
+
+      <!-- FIGURE 5 -->
+      <figure class="viz-card" aria-labelledby="fig5-title">
+        <h4 id="fig5-title">The early sparse Transformer landscape</h4>
+        <p class="sub">Pick a design to see its support pattern on the same scores.</p>
+        <div class="seg" id="fig5seg" role="group" aria-label="Choose a sparse Transformer design"></div>
+        <div class="gal">
+          <div id="fig5mat"></div>
+          <div class="gal-desc" aria-live="polite">
+            <div class="gy" id="fig5y"></div>
+            <div class="gt" id="fig5t"></div>
+            <p id="fig5d"></p>
+            <div class="gs" id="fig5s"></div>
+          </div>
+        </div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 5.</span>
+          Support patterns of early sparse Transformers, drawn as 20 × 20 causal masks for comparison (encoder
+          variants also attend to the right). Every design normalizes the same synthetic scores inside its own
+          pattern, so the differences come only from how the support is chosen. Colors follow Figure 3: blue for
+          structured patterns, purple for content-dependent selection and routing, teal for sparse normalizers. Window,
+          block and bucket sizes are scaled down from the papers.
+        </figcaption>
+      </figure>
+
+      <p>
+        By the end of 2019, every family in Figure 1 had been applied to Transformers, and the families were being
+        compared head to head. The Explicit Sparse Transformer paper benchmarked its top-\(k\) attention against
+        sparsemax, 1.5-entmax and the learned-α entmax of Correia et al. on machine translation. Translation quality was
+        comparable, apart from a lower sparsemax score on German–English. Speed was not, as Figure 6 shows.
+      </p>
+
+      <!-- FIGURE 6 -->
+      <figure class="viz-card" aria-labelledby="fig6-title">
+        <h4 id="fig6-title">Sparse attention throughput, December 2019</h4>
+        <p class="sub">Thousands of tokens per second, as reported by Zhao et al. (2019), Table 4.</p>
+        <div id="fig6"></div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 6.</span>
+          Training and inference throughput on IWSLT 2014 German–English, measured in PyTorch with inference batch
+          size 128. The same table reports De–En BLEU of 35.3 (softmax), 35.6 (top-\(k\)), 35.6 (1.5-entmax), 31.2
+          (sparsemax) and 35.5 (learned α). These are measurements of the 2019 implementations, in which sort- or
+          bisection-based normalizers were written as chains of framework operations, years before fused kernels
+          existed for them (Section 3.6).
+        </figcaption>
+      </figure>
+
+      <p>
+        I think this figure explains much of what came next. The honest summary in 2019 was that sparse normalizers
+        give exact, adaptive zeros, but they ran slower than softmax, and nothing in their implementations skipped
+        work. Efficiency-minded researchers reasonably turned to top-\(k\) and fixed patterns. The efficient-attention
+        literature of the time still knew the other branch existed. The Routing Transformer’s related work, for
+        instance, discusses sparsemax variants and entmax as content-based sparse attention
+        <a class="cite" href="https://arxiv.org/abs/2003.05997">(Roy et al., 2021)</a>. The speed gap was real;
+        Section 3.5 and Part II follow how it narrowed.
+      </p>
+
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="predict">3.5 Predict the support, then skip the work</h3>
+      <p>
+        If the support depends on the content, you have to find it before you can skip anything. Two lines of work
+        tackled that problem around 2020–2021, and they are closer to modern indexers than most histories suggest.
+      </p>
+      <p>
+        The first came from computer architecture. A³ searched approximately for the keys likely to receive large
+        scores and computed exact attention only for those candidates
+        <a class="cite" href="https://arxiv.org/abs/2002.10941">(Ham et al., 2020)</a>. SpAtten pruned unimportant
+        tokens and heads on the fly with a top-\(k\) engine, fetching low-order bits only when needed
+        <a class="cite" href="https://arxiv.org/abs/2012.09852">(Wang, Zhang &amp; Han, 2021)</a>. And a 2021 paper
+        titled <em>Transformer Acceleration with Dynamic Sparse Attention</em> (DSA for short, four years before
+        DeepSeek Sparse Attention took the acronym) predicted the attention pattern from low-rank, low-precision
+        approximate scores, trained jointly with the model
+        <a class="cite" href="https://arxiv.org/abs/2110.11299">(Liu et al., 2021)</a>.
+      </p>
+      <p>
+        The second asked the same question for sparse normalizers. For entmax there is a well-defined target: the
+        support \(\{j:(\alpha-1)z_{ij}>\tau_i\}\) of the full-context distribution. Recover every key in it, and
+        computing entmax on the candidates reproduces the original layer exactly
+        (<a href="sparse-attention-2.html#candidates">Part II §4.2</a>). Sparsefinder, which we first posted in 2021,
+        learned to predict that support with distance-based, quantization-based and clustering-based methods
+        <a class="cite" href="https://arxiv.org/abs/2109.12188">(Treviso et al., 2022)</a>. Top-\(k\) attention got
+        careful execution too: <a class="cite" href="https://arxiv.org/abs/2106.06899">Gupta et al. (2021)</a>
+        computed exact top-\(k\) attention over chunks of queries with a custom backward pass. That saves a lot of
+        memory, but it still evaluates every score. Exact top-\(k\) is not subquadratic on its own.
+      </p>
+
+      <!-- FIGURE 7 -->
+      <figure class="viz-card" aria-labelledby="fig7-title">
+        <h4 id="fig7-title">Same engineering problem, two targets</h4>
+        <svg viewBox="0 0 720 330" role="img" aria-label="Diagram: from queries and keys, a budgeted selector picks k candidates and runs softmax on them; a support predictor recovers the support of an entmax distribution, whose size the scores decide.">
+          <defs>
+            <marker id="f7arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#9AA8A5"/>
+            </marker>
+          </defs>
+          <rect x="250" y="8" width="220" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
+          <text x="360" y="36" text-anchor="middle" style="font:600 15px Outfit; fill:#0E1F1C">Queries and keys</text>
+          <path d="M360,52 L360,70 L170,70 L170,92" fill="none" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
+          <path d="M360,70 L550,70 L550,92" fill="none" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
+          <!-- left -->
+          <rect x="40" y="94" width="260" height="56" rx="10" fill="rgba(109,40,217,.07)" stroke="#6D28D9"/>
+          <text x="170" y="118" text-anchor="middle" style="font:600 15px Outfit; fill:#0E1F1C">Budgeted selector</text>
+          <text x="170" y="138" text-anchor="middle" style="font:400 12.5px Outfit; fill:#6B7C79">pick k candidates: size prescribed</text>
+          <g id="f7left"></g>
+          <rect x="40" y="200" width="260" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
+          <text x="170" y="227" text-anchor="middle" style="font:600 14px Outfit; fill:#0E1F1C">softmax over the k selected</text>
+          <path d="M170,150 L170,164" stroke="#9AA8A5" stroke-width="1.5"/>
+          <path d="M170,186 L170,198" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
+          <text x="170" y="270" text-anchor="middle" style="font:400 12px Outfit; fill:#6B7C79">SAM 2016 · A³ 2020 · Dynamic Sparse Attention 2021</text>
+          <text x="170" y="288" text-anchor="middle" style="font:400 12px Outfit; fill:#6B7C79">Quest 2024 · NSA, MoBA, DeepSeek DSA 2025 · MSA 2026</text>
+          <!-- right -->
+          <rect x="420" y="94" width="260" height="56" rx="10" fill="rgba(10,124,106,.07)" stroke="#0A7C6A"/>
+          <text x="550" y="118" text-anchor="middle" style="font:600 15px Outfit; fill:#0E1F1C">Support predictor</text>
+          <text x="550" y="138" text-anchor="middle" style="font:400 12.5px Outfit; fill:#6B7C79">find {j : (α−1)z_j &gt; τ}: size emerges</text>
+          <g id="f7right"></g>
+          <rect x="420" y="200" width="260" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
+          <text x="550" y="227" text-anchor="middle" style="font:600 14px Outfit; fill:#0E1F1C">entmax on candidates ⊇ support</text>
+          <path d="M550,150 L550,164" stroke="#9AA8A5" stroke-width="1.5"/>
+          <path d="M550,186 L550,198" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
+          <text x="550" y="270" text-anchor="middle" style="font:400 12px Outfit; fill:#6B7C79">Sparsefinder 2021 · AdaSplash 2025</text>
+          <text x="550" y="288" text-anchor="middle" style="font:400 12px Outfit; fill:#6B7C79">AdaSplash-2, EntmaxKV 2026</text>
+          <text x="170" y="318" text-anchor="middle" style="font:italic 400 12.5px Fraunces; fill:#6D28D9">exact relative to a top-k model</text>
+          <text x="550" y="318" text-anchor="middle" style="font:italic 400 12.5px Fraunces; fill:#0A7C6A">exact relative to full-context entmax</text>
+        </svg>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 7.</span>
+          Two objectives that share an engineering problem. A budgeted selector picks \(k\) candidates and normalizes
+          over them; whether that approximates anything else depends on the model it is placed in. A support predictor
+          tries to recover the support of an intrinsically sparse distribution, whose size the scores decide; missing a
+          support key changes the output, extra candidates only cost time. The token strips sketch a fixed budget of
+          four (left) against a support whose size varies by query (right). Conceptual comparison: the listed systems
+          differ in many other ways.
+        </figcaption>
+      </figure>
+
+      <p>
+        Then FlashAttention changed the baseline
+        <a class="cite" href="https://arxiv.org/abs/2205.14135">(Dao et al., 2022)</a>. By tiling the computation and
+        never writing the \(n\times n\) matrices to slow memory, it made exact dense attention much faster without
+        changing its arithmetic. The paper also included a block-sparse variant. From then on, a sparse method had to
+        beat a fused, IO-aware dense kernel rather than a naive one, and that is the bar every later sparse kernel,
+        ours included, has been measured against.
+      </p>
+
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="llm">3.6 The LLM wave</h3>
+      <p>
+        Long-context LLMs turned the question into an industrial one. A first wave of methods made pretrained softmax
+        models cheaper at inference without retraining them: attention sinks plus a recent window
+        <a class="cite" href="https://arxiv.org/abs/2309.17453">(StreamingLLM; Xiao et al., 2024)</a>, heavy-hitter
+        eviction <a class="cite" href="https://arxiv.org/abs/2306.14048">(H2O; Zhang et al., 2023)</a>,
+        query-aware page selection <a class="cite" href="https://arxiv.org/abs/2406.10774">(Quest; Tang et al.,
+        2024)</a> and dynamic prefill patterns
+        <a class="cite" href="https://arxiv.org/abs/2407.02490">(MInference; Jiang et al., 2024)</a>. All of them
+        approximate a dense softmax model, a distinction <a href="sparse-attention-2.html#survey">Part II’s methods
+        table</a> tracks carefully. Landmark Attention, in contrast, trained block retrieval into the model
+        <a class="cite" href="https://arxiv.org/abs/2305.16300">(Mohtashami &amp; Jaggi, 2023)</a>.
+      </p>
+      <p>
+        Then, in February 2025, three trained approaches appeared on arXiv within three days of each other: Native
+        Sparse Attention on the 16th <a class="cite" href="https://arxiv.org/abs/2502.11089">(Yuan et al., 2025)</a>,
+        our AdaSplash on the 17th <a class="cite" href="https://arxiv.org/abs/2502.12082">(Gonçalves et al., 2025)</a>
+        and MoBA on the 18th <a class="cite" href="https://arxiv.org/abs/2502.13189">(Lu et al., 2025)</a>. NSA and MoBA
+        select blocks with top-\(k\); AdaSplash makes α-entmax fast on GPUs. In September 2025, DeepSeek-V3.2-Exp put a
+        lightning indexer and top-2048 token selection into a frontier open model
+        <a class="cite" href="https://arxiv.org/abs/2512.02556">(DeepSeek-AI, 2025)</a>, and MiniMax followed with
+        block selection <a class="cite" href="https://arxiv.org/abs/2606.13392">(Lai et al., 2026)</a>. On the entmax
+        side, ASEntmax added length-aware scaling for long-context generalization
+        <a class="cite" href="https://arxiv.org/abs/2506.16640">(Vasylenko et al., 2026)</a>, AdaSplash-2’s kernels
+        overtook FlashAttention-2 once enough blocks were empty
+        <a class="cite" href="https://arxiv.org/abs/2604.15180">(Gonçalves et al., 2026)</a>, and DashAttention routed
+        blocks with entmax <a class="cite" href="https://arxiv.org/abs/2605.18753">(Huang et al., 2026)</a>.
+      </p>
+      <p>
+        DeepSeek’s contribution is real. It showed that learned, fine-grained token selection can work in a frontier
+        model at scale, with a training recipe and released inference code. That makes it a milestone in the
+        <em>adoption</em> of sparse attention, not its starting point.
+      </p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- 4. FORGOTTEN -->
+  <section class="mb-16" id="forgotten">
+    <h2 class="font-display text-3xl font-semibold mb-8">4. Why one branch keeps getting forgotten</h2>
+    <div class="narrative-section">
+      <p>
+        Here is the observation that prompted this post. I searched the full texts, bibliographies included, of four of
+        the most visible recent sparse-attention papers: NSA, MoBA, DeepSeek-V3.2 and MiniMax Sparse Attention. None
+        of them mentions sparsemax or entmax.<span class="mref">†</span> To be fair, the gap is wider than my own
+        branch. None of the four cites the Explicit Sparse Transformer, which introduced row-wise top-\(k\) attention
+        in Transformers, or Sparse Access Memory, and only MoBA cites the Sparse Transformer or the Routing
+        Transformer. Four papers are not a bibliometric study, and none of them sets out to be a survey. Still, the
+        pattern matches what I see in reviews and reading groups.
+      </p>
+      <details class="fn">
+        <summary>† How I checked</summary>
+        <div>
+          <p>
+            I searched the arXiv HTML versions (NSA v2, MoBA v1, DeepSeek-V3.2 v1, MSA v1), including the full
+            reference lists, for “sparsemax,” “entmax,” “Tsallis,” “Adaptively Sparse” and the surnames of the
+            sparsemax and entmax authors, in December 2026. The only matches were unrelated: an editor of an ACL
+            volume in one bibliography. Later versions of these papers may differ.
+          </p>
+        </div>
+      </details>
+      <p>
+        It was not always like this. As Section 3.4 showed, papers from 2019 and 2020 knew the branches existed and
+        compared them. My guesses for what changed are below, in no particular order. I have no evidence on their
+        relative weight.
+      </p>
+      <ul class="pts">
+        <li><strong>Efficiency became the lens.</strong> Sparsemax was motivated by selectivity and interpretability,
+          and in 2019 its implementations were slower than softmax (Figure 6). That was a fair criticism at the
+          time. Repeated long after the kernels improved, it became a reason to skip a whole family.</li>
+        <li><strong>Softmax became a fixed primitive.</strong> The research question shifted from “which normalizer?”
+          to “which keys should softmax see?”, and sparse normalizers do not answer the second question; they
+          replace it.</li>
+        <li><strong>The communities drifted apart.</strong> Sparse normalizers came out of structured prediction and
+          convex optimization. Today’s sparse attention comes out of GPU systems and large-scale pretraining, with
+          different venues and different citation habits.</li>
+        <li><strong>Deployment is visible.</strong> A mechanism inside a frontier model gets far more attention than one
+          evaluated on translation or on 1B-parameter models, and adoption is easy to mistake for invention.</li>
+        <li><strong>Citations decay transitively.</strong> New papers cite recent papers, which cite slightly older
+          ones. Once a branch drops out of an influential reference list, readers who follow references never find
+          it.</li>
+      </ul>
+      <p>
+        None of this requires anyone to ignore prior work on purpose, and a paper about, say, KV-cache eviction does
+        not owe its readers a review of sparse normalizers. The problem starts when general claims about “sparse
+        attention” are drawn from one branch. Then a set of design decisions begins to look like a set of facts:
+      </p>
+      <ul class="pts">
+        <li>sparsity has to be imposed from outside the normalizer;</li>
+        <li>the attention budget has to be fixed in advance;</li>
+        <li>softmax is the normalizer;</li>
+        <li>choosing keys is discrete, so the task loss cannot shape it;</li>
+        <li>training a selector therefore needs its own objective.</li>
+      </ul>
+      <p>
+        Each of these is a reasonable choice, and each has an alternative that has been in the literature for years.
+        Losing track of those alternatives costs more than credit. It narrows the designs people think to try, makes
+        it likelier that known results get rediscovered, and invites architectures more complicated than the problem
+        needs. I find this genuinely harmful to the field, and it is my main reason for writing this series.
+      </p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- 5. NEXT -->
+  <section class="mb-16" id="next">
+    <h2 class="font-display text-3xl font-semibold mb-8">5. Where Parts I and II pick up</h2>
+    <div class="narrative-section">
+      <p>
+        With the map in place, the rest of the series zooms in on the branch I know best and on where it meets the
+        others.
+      </p>
+      <p>
+        <a href="sparse-attention.html">Part I</a> is about the operator. It derives softmax, sparsemax and α-entmax
+        from one regularized problem, shows why softmax must spread its mass as the context grows while the scores
+        stay bounded, and asks what exact zeros change. It then weighs the evidence on adaptive versus fixed budgets.
+        Its appendix returns to the classical allocation problems behind thresholds, the 1970s part of this story.
+      </p>
+      <p>
+        <a href="sparse-attention-2.html">Part II</a> is about training and execution. It covers how DSA and MSA train
+        selectors whose indices block the task gradient, and how a conservative threshold, a block mask and a few bit
+        operations turn sparsity into skipped work.
+      </p>
+      <div class="part-nav">
+        <a href="sparse-attention.html">
+          <div class="lab">Next · Part I</div>
+          <div class="ttl">Why sparse, why adaptive, and the classical problem behind thresholds →</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- AI Disclaimer -->
+  <section class="mb-16" id="ai-disclaimer">
+    <h2 class="font-display text-3xl font-semibold mb-8">AI Disclaimer</h2>
+    <div class="narrative-section">
+      <p>
+        As with the other parts, I used AI while writing this post. Here is how:
+        (i) the post grew out of a long conversation with GPT about the history of sparse attention, which pointed me
+        to papers I had not connected to this story, such as Sparse Access Memory and the 2021 Dynamic Sparse
+        Attention paper, and sketched first versions of several figures;
+        (ii) Claude rebuilt the figures for this site and checked dates, titles, numbers and specific claims against
+        the original papers, and helped with the frontend (HTML/CSS/JS);
+        (iii) some parts were edited by GPT and Claude for readability.
+        <i>Ultimately, the views and opinions expressed in this post are entirely my own.</i>
+      </p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- REFERENCES -->
+  <section class="mb-16" id="refs">
+    <h2 class="font-display text-3xl font-semibold mb-8">References</h2>
+    <p class="text-sm mb-4" style="color:var(--muted)">In order of first appearance in the text. Dates in the text and in Figure 3 refer to first public versions; venues below are where the papers were published. Preprints are marked as such.</p>
+    <ol class="ref-list">
+      <li>DeepSeek-AI. <a href="https://arxiv.org/abs/2512.02556">DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models</a>. arXiv preprint, 2025.</li>
+      <li>Yuan, Gao, Dai, Luo, Zhao, Zhang, Xie, Wei, Wang, Xiao, Wang, Ruan, Zhang, Liang, Zeng. <a href="https://arxiv.org/abs/2502.11089">Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention</a>. ACL 2025.</li>
+      <li>Lu, Jiang, Liu, et al. <a href="https://arxiv.org/abs/2502.13189">MoBA: Mixture of Block Attention for Long-Context LLMs</a>. NeurIPS 2025.</li>
+      <li>Martins, Astudillo. <a href="https://arxiv.org/abs/1602.02068">From Softmax to Sparsemax: A Sparse Model of Attention and Multi-Label Classification</a>. ICML 2016.</li>
+      <li>Rae, Hunt, Harley, Danihelka, Senior, Wayne, Graves, Lillicrap. <a href="https://arxiv.org/abs/1610.09027">Scaling Memory-Augmented Neural Networks with Sparse Reads and Writes</a>. NeurIPS 2016.</li>
+      <li>Zhao, Lin, Zhang, Ren, Su, Sun. <a href="https://arxiv.org/abs/1912.11637">Explicit Sparse Transformer: Concentrated Attention Through Explicit Selection</a>. arXiv preprint, 2019.</li>
+      <li>Peters, Niculae, Martins. <a href="https://arxiv.org/abs/1905.05702">Sparse Sequence-to-Sequence Models</a>. ACL 2019.</li>
+      <li>Huang, Gonçalves, Alvetreti, Li, Han, Ponti, Martins, Treviso. <a href="https://arxiv.org/abs/2605.18753">DashAttention: Differentiable and Adaptive Sparse Hierarchical Attention</a>. arXiv preprint, 2026.</li>
+      <li>Schmidhuber, Huber. <a href="https://doi.org/10.1142/S012906579100011X">Learning to Generate Artificial Fovea Trajectories for Target Detection</a>. International Journal of Neural Systems 2(1–2):125–134, 1991.</li>
+      <li>Mnih, Heess, Graves, Kavukcuoglu. <a href="https://arxiv.org/abs/1406.6247">Recurrent Models of Visual Attention</a>. NeurIPS 2014.</li>
+      <li>Bahdanau, Cho, Bengio. <a href="https://arxiv.org/abs/1409.0473">Neural Machine Translation by Jointly Learning to Align and Translate</a>. ICLR 2015.</li>
+      <li>Graves, Wayne, Danihelka. <a href="https://arxiv.org/abs/1410.5401">Neural Turing Machines</a>. arXiv preprint, 2014.</li>
+      <li>Xu, Ba, Kiros, Cho, Courville, Salakhutdinov, Zemel, Bengio. <a href="https://arxiv.org/abs/1502.03044">Show, Attend and Tell: Neural Image Caption Generation with Visual Attention</a>. ICML 2015.</li>
+      <li>Weston, Chopra, Bordes. <a href="https://arxiv.org/abs/1410.3916">Memory Networks</a>. ICLR 2015.</li>
+      <li>Sukhbaatar, Szlam, Weston, Fergus. <a href="https://arxiv.org/abs/1503.08895">End-To-End Memory Networks</a>. NeurIPS 2015.</li>
+      <li>Luong, Pham, Manning. <a href="https://arxiv.org/abs/1508.04025">Effective Approaches to Attention-based Neural Machine Translation</a>. EMNLP 2015.</li>
+      <li>Aharoni, Goldberg. <a href="https://arxiv.org/abs/1611.01487">Morphological Inflection Generation with Hard Monotonic Attention</a>. ACL 2017.</li>
+      <li>Raffel, Luong, Liu, Weiss, Eck. <a href="https://arxiv.org/abs/1704.00784">Online and Linear-Time Attention by Enforcing Monotonic Alignments</a>. ICML 2017.</li>
+      <li>Held, Wolfe, Crowder. <a href="https://doi.org/10.1007/BF01580223">Validation of Subgradient Optimization</a>. Mathematical Programming 6:62–88, 1974.</li>
+      <li>Michelot. <a href="https://doi.org/10.1007/BF00938486">A Finite Algorithm for Finding the Projection of a Point onto the Canonical Simplex of ℝⁿ</a>. Journal of Optimization Theory and Applications 50(1):195–200, 1986.</li>
+      <li>Niculae, Blondel. <a href="https://arxiv.org/abs/1705.07704">A Regularized Framework for Sparse and Structured Neural Attention</a>. NeurIPS 2017.</li>
+      <li>Martins, Kreutzer. <a href="https://aclanthology.org/D17-1036/">Learning What’s Easy: Fully Differentiable Neural Easy-First Taggers</a>. EMNLP 2017.</li>
+      <li>Malaviya, Ferreira, Martins. <a href="https://arxiv.org/abs/1805.08241">Sparse and Constrained Attention for Neural Machine Translation</a>. ACL 2018.</li>
+      <li>Laha, Chemmengath, Agrawal, Khapra, Sankaranarayanan, Ramaswamy. <a href="https://arxiv.org/abs/1810.11975">On Controllable Sparse Alternatives to Softmax</a>. NeurIPS 2018.</li>
+      <li>Niculae, Martins, Blondel, Cardie. <a href="https://arxiv.org/abs/1802.04223">SparseMAP: Differentiable Sparse Structured Inference</a>. ICML 2018.</li>
+      <li>Correia, Niculae, Martins. <a href="https://arxiv.org/abs/1909.00015">Adaptively Sparse Transformers</a>. EMNLP-IJCNLP 2019.</li>
+      <li>Martins, Farinhas, Treviso, Niculae, Aguiar, Figueiredo. <a href="https://arxiv.org/abs/2006.07214">Sparse and Continuous Attention Mechanisms</a>. NeurIPS 2020.</li>
+      <li>Blondel, Martins, Niculae. <a href="https://jmlr.org/papers/v21/19-021.html">Learning with Fenchel-Young Losses</a>. JMLR 21(35):1–69, 2020.</li>
+      <li>Zhang, Titov, Sennrich. <a href="https://arxiv.org/abs/2104.07012">Sparse Attention with Linear Units</a>. EMNLP 2021.</li>
+      <li>Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez, Kaiser, Polosukhin. <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>. NeurIPS 2017.</li>
+      <li>Veličković, Cucurull, Casanova, Romero, Liò, Bengio. <a href="https://arxiv.org/abs/1710.10903">Graph Attention Networks</a>. ICLR 2018.</li>
+      <li>Liu, Saleh, Pot, Goodrich, Sepassi, Kaiser, Shazeer. <a href="https://arxiv.org/abs/1801.10198">Generating Wikipedia by Summarizing Long Sequences</a>. ICLR 2018.</li>
+      <li>Parmar, Vaswani, Uszkoreit, Kaiser, Shazeer, Ku, Tran. <a href="https://arxiv.org/abs/1802.05751">Image Transformer</a>. ICML 2018.</li>
+      <li>Guo, Qiu, Liu, Shao, Xue, Zhang. <a href="https://arxiv.org/abs/1902.09113">Star-Transformer</a>. NAACL 2019.</li>
+      <li>Child, Gray, Radford, Sutskever. <a href="https://arxiv.org/abs/1904.10509">Generating Long Sequences with Sparse Transformers</a>. arXiv preprint, 2019.</li>
+      <li>Sukhbaatar, Grave, Bojanowski, Joulin. <a href="https://arxiv.org/abs/1905.07799">Adaptive Attention Span in Transformers</a>. ACL 2019.</li>
+      <li>Kitaev, Kaiser, Levskaya. <a href="https://arxiv.org/abs/2001.04451">Reformer: The Efficient Transformer</a>. ICLR 2020.</li>
+      <li>Roy, Saffar, Vaswani, Grangier. <a href="https://arxiv.org/abs/2003.05997">Efficient Content-Based Sparse Attention with Routing Transformers</a>. TACL 2021.</li>
+      <li>Tay, Bahri, Yang, Metzler, Juan. <a href="https://arxiv.org/abs/2002.11296">Sparse Sinkhorn Attention</a>. ICML 2020.</li>
+      <li>Beltagy, Peters, Cohan. <a href="https://arxiv.org/abs/2004.05150">Longformer: The Long-Document Transformer</a>. arXiv preprint, 2020.</li>
+      <li>Zaheer, Guruganesh, Dubey, Ainslie, Alberti, Ontañón, Pham, Ravula, Wang, Yang, Ahmed. <a href="https://arxiv.org/abs/2007.14062">Big Bird: Transformers for Longer Sequences</a>. NeurIPS 2020.</li>
+      <li>Ham, Jung, Kim, Oh, Park, Song, Park, Lee, Park, Lee, Jeong. <a href="https://arxiv.org/abs/2002.10941">A³: Accelerating Attention Mechanisms in Neural Networks with Approximation</a>. HPCA 2020.</li>
+      <li>Wang, Zhang, Han. <a href="https://arxiv.org/abs/2012.09852">SpAtten: Efficient Sparse Attention Architecture with Cascade Token and Head Pruning</a>. HPCA 2021.</li>
+      <li>Liu, Qu, Chen, Ding, Xie. <a href="https://arxiv.org/abs/2110.11299">Transformer Acceleration with Dynamic Sparse Attention</a>. arXiv preprint, 2021.</li>
+      <li>Treviso, Góis, Fernandes, Fonseca, Martins. <a href="https://arxiv.org/abs/2109.12188">Predicting Attention Sparsity in Transformers</a>. SPNLP @ ACL 2022.</li>
+      <li>Gupta, Dar, Goodman, Ciprut, Berant. <a href="https://arxiv.org/abs/2106.06899">Memory-Efficient Transformers via Top-k Attention</a>. SustaiNLP @ EMNLP 2021.</li>
+      <li>Dao, Fu, Ermon, Rudra, Ré. <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a>. NeurIPS 2022.</li>
+      <li>Xiao, Tian, Chen, Han, Lewis. <a href="https://arxiv.org/abs/2309.17453">Efficient Streaming Language Models with Attention Sinks</a>. ICLR 2024.</li>
+      <li>Zhang, Sheng, Zhou, Chen, Zheng, Cai, Song, Tian, Ré, Barrett, Wang, Chen. <a href="https://arxiv.org/abs/2306.14048">H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models</a>. NeurIPS 2023.</li>
+      <li>Tang, Zhao, Zhu, Xiao, Kasikci, Han. <a href="https://arxiv.org/abs/2406.10774">Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference</a>. ICML 2024.</li>
+      <li>Jiang, Li, Zhang, Wu, Luo, et al. <a href="https://arxiv.org/abs/2407.02490">MInference 1.0: Accelerating Pre-filling for Long-Context LLMs via Dynamic Sparse Attention</a>. NeurIPS 2024.</li>
+      <li>Mohtashami, Jaggi. <a href="https://arxiv.org/abs/2305.16300">Landmark Attention: Random-Access Infinite Context Length for Transformers</a>. NeurIPS 2023.</li>
+      <li>Gonçalves, Treviso, Martins. <a href="https://arxiv.org/abs/2502.12082">AdaSplash: Adaptive Sparse Flash Attention</a>. ICML 2025.</li>
+      <li>Lai, Xu, Yang, Chen, Xu, Zeng, Li, Sun, Zhu, Zhang, Hu, Li, Gao, Li, Zhu, Zhou, Zhao. <a href="https://arxiv.org/abs/2606.13392">MiniMax Sparse Attention</a>. arXiv preprint, 2026.</li>
+      <li>Vasylenko, Pitorro, Martins, Treviso. <a href="https://arxiv.org/abs/2506.16640">Long-Context Generalization with Sparse Attention</a>. ICLR 2026.</li>
+      <li>Gonçalves, Pitorro, Niculae, Ponti, Li, Martins, Treviso. <a href="https://arxiv.org/abs/2604.15180">AdaSplash-2: Faster Differentiable Sparse Attention</a>. ICML 2026.</li>
+    </ol>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-10 border-t border-rule">
+    <div class="flex flex-col sm:flex-row justify-between items-center gap-4 text-sm" style="color:var(--muted)">
+      <div>© <span id="year"></span> Marcos Treviso · Sparse Attention, From Scratch · Part 0</div>
+      <div class="flex items-center gap-4">
+        <a href="../index.html" class="hover:text-teal">Home</a>
+        <a href="../blog.html" class="hover:text-teal">Blog</a>
+        <a href="sparse-attention.html" class="hover:text-teal">Part I →</a>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<!-- ===================== LIBS ===================== -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<script>
+/* ================= shared helpers (every figure computes what its caption states) ================= */
+const COL = { soft:"#4B5D59", hard:"#B45309", fixed:"#0369A1", topk:"#6D28D9", ent:"#0A7C6A", ent2:"#12A68E" };
+
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(rng){ let u = 0; while (u === 0) u = rng(); const v = rng(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+
+function maskedSoftmax(z, allow){
+  let m = -Infinity; z.forEach((v,j) => { if (allow[j] && v > m) m = v; });
+  const e = z.map((v,j) => allow[j] ? Math.exp(v - m) : 0);
+  const s = e.reduce((a,b) => a + b, 0);
+  return e.map(v => v / s);
+}
+function softmax(z){ return maskedSoftmax(z, z.map(() => true)); }
+/* rank by score, ties broken by position (earlier first) */
+function rankOrder(z){ return z.map((_,j) => j).sort((a,b) => (z[b] - z[a]) || (a - b)); }
+function topkSoftmax(z, k){ const keep = new Set(rankOrder(z).slice(0, k)); return maskedSoftmax(z, z.map((_,j) => keep.has(j))); }
+function argmaxOneHot(z){ const p = z.map(() => 0); p[rankOrder(z)[0]] = 1; return p; }
+/* alpha-entmax by bisection on tau: p_j = [(alpha-1) z_j - tau]_+^{1/(alpha-1)}; alpha = 2 is sparsemax */
+function entmax(z, alpha){
+  const r = 1/(alpha - 1), a = z.map(v => (alpha - 1)*v), mx = Math.max(...a);
+  const f = t => a.reduce((s,v) => s + Math.pow(Math.max(v - t, 0), r), 0) - 1;
+  let lo = mx - 1, hi = mx;                       // f(lo) >= 0 > f(hi)
+  for (let it = 0; it < 90; it++){ const mid = 0.5*(lo + hi); if (f(mid) > 0) lo = mid; else hi = mid; }
+  const tau = 0.5*(lo + hi);
+  let p = a.map(v => Math.pow(Math.max(v - tau, 0), r));
+  p = p.map(v => v < 1e-12 ? 0 : v);               // bisection residue at the support boundary is a zero
+  const s = p.reduce((x,y) => x + y, 0);
+  return p.map(v => v / s);
+}
+function support(p){ return p.reduce((c,v) => c + (v > 0 ? 1 : 0), 0); }
+
+function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+/* parchment -> family colour; sqrt keeps small positive weights visible */
+function shade(hex, p){
+  const c = hexRgb(hex), t = 0.10 + 0.90*Math.sqrt(Math.min(1, p));
+  const mix = (a,b) => Math.round(a + (b - a)*t);
+  return `rgb(${mix(247,c[0])},${mix(243,c[1])},${mix(236,c[2])})`;
+}
+const ZERO_FILL = "#fff", ZERO_STROKE = "#DDD5C7";
+
+/* ================= Figure 1: five maps on one score matrix ================= */
+function fig1(){
+  const N = 16, K = 4, WIN = 3;
+  const MAPS = [
+    {key:'soft',  name:'Dense softmax',  sub:'every eligible key', col:COL.soft},
+    {key:'hard',  name:'Hard attention', sub:'one key (argmax)', col:COL.hard},
+    {key:'fixed', name:'Fixed pattern',  sub:'window of 3 + first token', col:COL.fixed},
+    {key:'topk',  name:'Top-k softmax',  sub:'k = 4, chosen by score', col:COL.topk},
+    {key:'ent',   name:'1.5-entmax',     sub:'threshold τ per row', col:COL.ent},
+  ];
+  let seed = 11;
+  function makeScores(){
+    const rng = mulberry32(seed), Z = [];
+    const s1 = 1 + Math.floor(rng()*6), s2 = 7 + Math.floor(rng()*7);   // two salient keys
+    for (let i = 0; i < N; i++){
+      const row = [];
+      for (let j = 0; j <= i; j++){
+        let v = 0.8*gauss(rng);
+        if (j === i) v += 1.1; else if (j === i - 1) v += 0.5;
+        if (j === s1 || j === s2) v += 1.4;
+        if (j === 0) v += 0.5;
+        row.push(v);
+      }
+      Z.push(row);
+    }
+    return Z;
+  }
+  function weights(key, z, i){
+    if (key === 'soft')  return softmax(z);
+    if (key === 'hard')  return argmaxOneHot(z);
+    if (key === 'fixed') return maskedSoftmax(z, z.map((_,j) => j === 0 || j > i - WIN));
+    if (key === 'topk')  return topkSoftmax(z, K);
+    return entmax(z, 1.5);
+  }
+  const host = document.getElementById('fig1grid');
+  const cell = 10, pad = 2, M = N*cell, barH = 30, gap = 8, W = M + 2*pad, H = M + gap + barH + 2*pad;
+  const panels = MAPS.map(m => {
+    const div = document.createElement('div'); host.appendChild(div);
+    const svg = d3.select(div).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role','img');
+    const rects = [];
+    for (let i = 0; i < N; i++){
+      rects.push([]);
+      for (let j = 0; j <= i; j++)
+        rects[i].push(svg.append('rect').attr('x', pad + j*cell + .5).attr('y', pad + i*cell + .5)
+          .attr('width', cell - 1).attr('height', cell - 1).attr('rx', 1.2));
+    }
+    const by = pad + M + gap;
+    svg.append('rect').attr('x', pad).attr('y', by).attr('width', M).attr('height', barH).attr('fill', 'rgba(14,31,28,.03)').attr('rx', 2);
+    const bars = d3.range(N).map(i => svg.append('rect').attr('x', pad + i*cell + 1).attr('width', cell - 2).attr('fill', m.col).attr('opacity', .8));
+    const cap = document.createElement('div'); cap.className = 'fam-cap';
+    cap.innerHTML = `<strong style="color:${m.col}">${m.name}</strong><span>${m.sub}</span><em></em>`;
+    div.appendChild(cap);
+    return {m, svg, rects, bars, by, stat: cap.querySelector('em')};
+  });
+  function update(){
+    const sharp = parseFloat(document.getElementById('f1-sharp').value);
+    document.getElementById('f1-sharp-val').textContent = sharp.toFixed(1);
+    const Z = makeScores();
+    panels.forEach(P => {
+      let tot = 0; const sizes = [];
+      for (let i = 0; i < N; i++){
+        const p = weights(P.m.key, Z[i].map(v => v*sharp), i);
+        if (Math.abs(p.reduce((a,b) => a + b, 0) - 1) > 1e-9) console.error('fig1: row does not sum to one', P.m.key, i);
+        p.forEach((v,j) => {
+          const r = P.rects[i][j];
+          if (v > 0) r.attr('fill', shade(P.m.col, v)).attr('stroke', 'none');
+          else r.attr('fill', ZERO_FILL).attr('stroke', ZERO_STROKE).attr('stroke-width', .6);
+        });
+        const s = support(p); sizes.push(s); tot += s;
+        const h = barH*s/N; P.bars[i].attr('y', P.by + barH - h).attr('height', h);
+      }
+      P.stat.textContent = `mean |S| = ${(tot/N).toFixed(1)}`;
+      P.svg.attr('aria-label', `${P.m.name}: support sizes per query row ${sizes.join(', ')}`);
+    });
+  }
+  document.getElementById('f1-sharp').addEventListener('input', update);
+  document.getElementById('f1-new').addEventListener('click', () => { seed = (seed*7919 + 17) % 100003; update(); });
+  update();
+}
+
+/* ================= Figure 2: continuity of the score-to-weight map ================= */
+function fig2(){
+  const TOK = ['A','B','C','D','E'], REST = [1.0, 0.9, 0.5, -0.5], A0 = 0.6;
+  const MAPS = [
+    {name:'softmax',       col:COL.soft, f:z => softmax(z)},
+    {name:'top-2 softmax', col:COL.topk, f:z => topkSoftmax(z, 2)},
+    {name:'sparsemax',     col:COL.ent,  f:z => entmax(z, 2), dash:'6 4'},
+    {name:'1.5-entmax',    col:COL.ent2, f:z => entmax(z, 1.5)},
+  ];
+  const slider = document.getElementById('f2-a');
+  const rowsHost = document.getElementById('fig2rows');
+  // score chips
+  const head = document.createElement('div'); head.className = 'tok-scores';
+  head.innerHTML = `<div class="blank"></div>` + TOK.map((t,k) => `<div class="${k===0?'hl':''}">${t}<b data-s="${k}"></b></div>`).join('') + `<div class="blank"></div>`;
+  rowsHost.appendChild(head);
+  const rows = MAPS.map(m => {
+    const row = document.createElement('div'); row.className = 'tok-row';
+    row.innerHTML = `<div class="rl" style="color:${m.col}">${m.name}</div>` +
+      TOK.map(() => `<div class="tok-cell"><div class="tok-bar"><i style="background:${m.col}"></i></div><span></span></div>`).join('') +
+      `<div class="ns"></div>`;
+    rowsHost.appendChild(row);
+    return {m, cells: Array.from(row.querySelectorAll('.tok-cell')), ns: row.querySelector('.ns')};
+  });
+  // curve of A's weight over the slider range
+  const W = 720, Hh = 200, mL = 64, mR = 14, mT = 10, mB = 34;
+  const svg = d3.select('#fig2curve').append('svg').attr('viewBox', `0 0 ${W} ${Hh}`)
+    .attr('role','img').attr('aria-label', "A's weight under each map as A's score sweeps from minus one to three; top-2 softmax jumps at 0.9, the others rise continuously");
+  const x = d3.scaleLinear().domain([-1, 3]).range([mL, W - mR]);
+  const y = d3.scaleLinear().domain([0, 1]).range([Hh - mB, mT]);
+  svg.append('g').attr('class','axis').attr('transform', `translate(0,${Hh - mB})`).call(d3.axisBottom(x).ticks(8));
+  svg.append('g').attr('class','axis').attr('transform', `translate(${mL},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.0%')));
+  svg.append('text').attr('x', (mL + W - mR)/2).attr('y', Hh - 4).attr('text-anchor','middle').attr('class','tokenlabel').text('score of A');
+  svg.append('text').attr('transform', `translate(12,${(mT + Hh - mB)/2}) rotate(-90)`).attr('text-anchor','middle').attr('class','tokenlabel').text("A's weight");
+  [0.9, 1.0].forEach(v => svg.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', mT).attr('y2', Hh - mB)
+    .attr('stroke', '#E3DCCF').attr('stroke-dasharray', '2 3'));
+  svg.append('text').attr('x', x(0.9) - 4).attr('y', mT + 10).attr('text-anchor','end').attr('class','tokenlabel').style('font-size','11px').text('C = 0.9');
+  svg.append('text').attr('x', x(1.0) + 4).attr('y', mT + 10).attr('class','tokenlabel').style('font-size','11px').text('B = 1.0');
+  const xs = d3.range(-1, 3.0001, 0.005);
+  MAPS.forEach(m => {
+    const pts = xs.map(a => ({a, p: m.f([a, ...REST])[0]}));
+    const segs = [[]];                               // split at jumps so no vertical connector is drawn
+    pts.forEach((d,k) => { if (k > 0 && Math.abs(d.p - pts[k-1].p) > 0.08) segs.push([]); segs[segs.length - 1].push(d); });
+    segs.forEach(sg => svg.append('path').datum(sg).attr('fill','none').attr('stroke', m.col).attr('stroke-width', 2.4)
+      .attr('stroke-dasharray', m.dash || null).attr('d', d3.line().x(d => x(d.a)).y(d => y(d.p))));
+  });
+  const vline = svg.append('line').attr('y1', mT).attr('y2', Hh - mB).attr('stroke', '#0E1F1C').attr('stroke-width', 1).attr('opacity', .5);
+  const dots = MAPS.map(m => svg.append('circle').attr('r', 4.2).attr('fill', m.col).attr('stroke', '#fff').attr('stroke-width', 1.5));
+  const leg = d3.select('#fig2legend');
+  MAPS.forEach(m => leg.append('span').html(`<i style="background:${m.col}"></i> ${m.name}`));
+
+  function update(){
+    const a = parseFloat(slider.value), z = [a, ...REST];
+    document.getElementById('f2-a-val').textContent = a.toFixed(2);
+    head.querySelectorAll('b').forEach(b => { b.textContent = z[+b.dataset.s].toFixed(2); });
+    rows.forEach((R, idx) => {
+      const p = R.m.f(z);
+      R.cells.forEach((c, k) => {
+        const bar = c.querySelector('.tok-bar');
+        bar.classList.toggle('zero', p[k] === 0);
+        bar.querySelector('i').style.height = (100*p[k]) + '%';
+        c.querySelector('span').textContent = p[k] === 0 ? '0' : (100*p[k]).toFixed(1) + '%';
+      });
+      R.ns.textContent = `|S| = ${support(p)}`;
+      dots[idx].attr('cx', x(a)).attr('cy', y(p[0]));
+    });
+    vline.attr('x1', x(a)).attr('x2', x(a));
+  }
+  slider.addEventListener('input', update);
+  document.getElementById('f2-reset').addEventListener('click', () => { slider.value = A0; update(); });
+  update();
+}
+
+/* ================= Figure 3: four traditions ================= */
+const LANES = [
+  {key:'H', name:'Hard attention',          col:COL.hard},
+  {key:'S', name:'Structured patterns',     col:COL.fixed},
+  {key:'R', name:'Top-k & retrieval',       col:COL.topk},
+  {key:'N', name:'Sparse normalizers',      col:COL.ent},
+];
+const MAP_NODES = [
+  /* lane, year, short label, id, authors (date), title, note, url */
+  ['H',1991,'Artificial fovea','fovea','Schmidhuber & Huber (1990–91)','Learning to Generate Artificial Fovea Trajectories for Target Detection','Learns where to move a fovea to find a target.','https://doi.org/10.1142/S012906579100011X'],
+  ['H',2014,'Recurrent visual attention','ram','Mnih et al. (Jun 2014)','Recurrent Models of Visual Attention','Glimpses at a few locations; trained with REINFORCE.','https://arxiv.org/abs/1406.6247'],
+  ['R',2014,'Memory Networks','memnn','Weston, Chopra & Bordes (Oct 2014)','Memory Networks','Hard argmax retrieval of supporting facts.','https://arxiv.org/abs/1410.3916'],
+  ['H',2015,'Hard vs. soft attention','sat','Xu et al. (Feb 2015)','Show, Attend and Tell','Samples one image location; one-hot per sample.','https://arxiv.org/abs/1502.03044'],
+  ['S',2015,'Local attention','luong','Luong, Pham & Manning (Aug 2015)','Effective Approaches to Attention-based NMT','Attends to a window around a predicted position.','https://arxiv.org/abs/1508.04025'],
+  ['N',2016,'Sparsemax','sparsemax','Martins & Astudillo (Feb 2016)','From Softmax to Sparsemax','Euclidean projection onto the simplex: exact zeros, adaptive support, closed-form Jacobian.','https://arxiv.org/abs/1602.02068'],
+  ['R',2016,'Sparse Access Memory','sam','Rae et al. (Oct 2016)','Scaling Memory-Augmented Neural Networks with Sparse Reads and Writes','ANN index returns K memory rows; no gradient through the index.','https://arxiv.org/abs/1610.09027'],
+  ['H',2016,'Hard monotonic attention','aharoni','Aharoni & Goldberg (Nov 2016)','Morphological Inflection Generation with Hard Monotonic Attention','Discrete, monotonic alignment for transduction.','https://arxiv.org/abs/1611.01487'],
+  ['H',2017,'Monotonic, linear-time','raffel','Raffel et al. (Apr 2017)','Online and Linear-Time Attention by Enforcing Monotonic Alignments','Expected alignments for training, linear-time hard decoding.','https://arxiv.org/abs/1704.00784'],
+  ['N',2017,'Fusedmax','fusedmax','Niculae & Blondel (May 2017)','A Regularized Framework for Sparse and Structured Neural Attention','Attention as a regularized argmax; structured sparse maps.','https://arxiv.org/abs/1705.07704'],
+  ['S',2017,'Restricted self-attention','vaswani','Vaswani et al. (Jun 2017)','Attention Is All You Need','Proposes attending to a neighbourhood of size r: O(r·n·d).','https://arxiv.org/abs/1706.03762'],
+  ['S',2017,'Graph attention','gat','Veličković et al. (Oct 2017)','Graph Attention Networks','Self-attention restricted to graph neighbourhoods.','https://arxiv.org/abs/1710.10903'],
+  ['S',2018,'Local + compressed','liu','Liu et al. (Jan 2018)','Generating Wikipedia by Summarizing Long Sequences','Block-local and memory-compressed layers; inputs up to 11,000 tokens.','https://arxiv.org/abs/1801.10198'],
+  ['S',2018,'Image Transformer','parmar','Parmar et al. (Feb 2018)','Image Transformer','Local 1D and 2D attention neighbourhoods.','https://arxiv.org/abs/1802.05751'],
+  ['N',2018,'SparseMAP','sparsemap','Niculae et al. (Feb 2018)','SparseMAP: Differentiable Sparse Structured Inference','Sparse distributions over structures.','https://arxiv.org/abs/1802.04223'],
+  ['N',2018,'Constrained sparsemax','csparsemax','Malaviya, Ferreira & Martins (May 2018)','Sparse and Constrained Attention for NMT','Sparse attention with fertility upper bounds.','https://arxiv.org/abs/1805.08241'],
+  ['N',2018,'Controllable sparsity','sparsegen','Laha et al. (Oct 2018)','On Controllable Sparse Alternatives to Softmax','Sparse maps with a tunable degree of sparsity.','https://arxiv.org/abs/1810.11975'],
+  ['S',2019,'Star-Transformer','star','Guo et al. (Feb 2019)','Star-Transformer','Ring of neighbours plus a shared relay node.','https://arxiv.org/abs/1902.09113'],
+  ['S',2019,'Sparse Transformer','child','Child et al. (Apr 2019)','Generating Long Sequences with Sparse Transformers','Strided patterns and block-sparse kernels: O(n√n).','https://arxiv.org/abs/1904.10509'],
+  ['N',2019,'α-entmax','entmax','Peters, Niculae & Martins (May 2019)','Sparse Sequence-to-Sequence Models','Tsallis family between softmax and sparsemax.','https://arxiv.org/abs/1905.05702'],
+  ['S',2019,'Adaptive span','span','Sukhbaatar et al. (May 2019)','Adaptive Attention Span in Transformers','Each head learns how far back to look.','https://arxiv.org/abs/1905.07799'],
+  ['R',2019,'Product-key memory','pkm','Lample et al. (Jul 2019)','Large Memory Layers with Product Keys','Fast top-k search over a very large key–value memory.','https://arxiv.org/abs/1907.05242'],
+  ['N',2019,'Adaptively Sparse Transf.','ast','Correia, Niculae & Martins (Aug 2019)','Adaptively Sparse Transformers','α-entmax in every head, with α learned per head.','https://arxiv.org/abs/1909.00015'],
+  ['R',2019,'Explicit top-k','explicit','Zhao et al. (Dec 2019)','Explicit Sparse Transformer','Keep the k largest scores per row before softmax; compared with sparsemax and entmax.','https://arxiv.org/abs/1912.11637'],
+  ['R',2020,'Reformer (LSH)','reformer','Kitaev, Kaiser & Levskaya (Jan 2020)','Reformer: The Efficient Transformer','Attention within locality-sensitive hash buckets.','https://arxiv.org/abs/2001.04451'],
+  ['R',2020,'A³ accelerator','a3','Ham et al. (Feb 2020)','A³: Accelerating Attention Mechanisms with Approximation','Approximate candidate search, exact attention on candidates.','https://arxiv.org/abs/2002.10941'],
+  ['R',2020,'Routing Transformer','routing','Roy et al. (Mar 2020)','Efficient Content-Based Sparse Attention with Routing Transformers','Online k-means; attend within a cluster.','https://arxiv.org/abs/2003.05997'],
+  ['S',2020,'Longformer','longformer','Beltagy, Peters & Cohan (Apr 2020)','Longformer: The Long-Document Transformer','Sliding window plus global tokens.','https://arxiv.org/abs/2004.05150'],
+  ['N',2020,'Continuous sparsemax','continuous','Martins et al. (Jun 2020)','Sparse and Continuous Attention Mechanisms','Sparse attention over continuous domains.','https://arxiv.org/abs/2006.07214'],
+  ['S',2020,'BigBird','bigbird','Zaheer et al. (Jul 2020)','Big Bird: Transformers for Longer Sequences','Window, global and random connections.','https://arxiv.org/abs/2007.14062'],
+  ['R',2020,'SpAtten','spatten','Wang, Zhang & Han (Dec 2020)','SpAtten','Cascade token and head pruning with a top-k engine.','https://arxiv.org/abs/2012.09852'],
+  ['N',2021,'ReLA','rela','Zhang, Titov & Sennrich (Apr 2021)','Sparse Attention with Linear Units','ReLU-based attention, no simplex.','https://arxiv.org/abs/2104.07012'],
+  ['R',2021,'Top-k attention','gupta','Gupta et al. (Jun 2021)','Memory-efficient Transformers via Top-k Attention','Exact top-k over query chunks; saves memory, still scores everything.','https://arxiv.org/abs/2106.06899'],
+  ['N',2021,'Sparsefinder','sparsefinder','Treviso et al. (Sep 2021)','Predicting Attention Sparsity in Transformers','Predict the entmax support before computing it.','https://arxiv.org/abs/2109.12188'],
+  ['R',2021,'Dynamic Sparse Attention','dsa21','Liu et al. (Oct 2021)','Transformer Acceleration with Dynamic Sparse Attention','Low-rank, low-precision scores predict the pattern. The first “DSA”.','https://arxiv.org/abs/2110.11299'],
+  ['R',2023,'Landmark attention','landmark','Mohtashami & Jaggi (May 2023)','Landmark Attention','Trained retrieval of blocks through landmark tokens.','https://arxiv.org/abs/2305.16300'],
+  ['S',2023,'StreamingLLM','streaming','Xiao et al. (Sep 2023)','Efficient Streaming Language Models with Attention Sinks','Attention sinks plus a recent window, training-free.','https://arxiv.org/abs/2309.17453'],
+  ['R',2024,'Quest','quest','Tang et al. (Jun 2024)','Quest: Query-Aware Sparsity for Long-Context Inference','Query-aware selection of KV-cache pages, training-free.','https://arxiv.org/abs/2406.10774'],
+  ['R',2025,'NSA','nsa','Yuan et al. (Feb 2025)','Native Sparse Attention','Compressed, selected and sliding branches, trained end to end.','https://arxiv.org/abs/2502.11089'],
+  ['N',2025,'AdaSplash','adasplash','Gonçalves, Treviso & Martins (Feb 2025)','AdaSplash: Adaptive Sparse Flash Attention','Fast α-entmax kernels that skip empty blocks.','https://arxiv.org/abs/2502.12082'],
+  ['R',2025,'MoBA','moba','Lu et al. (Feb 2025)','MoBA: Mixture of Block Attention','Top-k block routing over the context.','https://arxiv.org/abs/2502.13189'],
+  ['N',2025,'ASEntmax','asentmax','Vasylenko et al. (Jun 2025)','Long-Context Generalization with Sparse Attention','α-entmax with learned length-aware scaling.','https://arxiv.org/abs/2506.16640'],
+  ['R',2025,'DeepSeek DSA','dsa','DeepSeek-AI (Sep 2025)','DeepSeek-V3.2(-Exp)','Lightning indexer and top-2048 tokens in a frontier model.','https://arxiv.org/abs/2512.02556'],
+  ['N',2026,'AdaSplash-2','adasplash2','Gonçalves et al. (Apr 2026)','AdaSplash-2: Faster Differentiable Sparse Attention','Histogram thresholds and bit-packed block masks.','https://arxiv.org/abs/2604.15180'],
+  ['N',2026,'DashAttention','dash','Huang et al. (May 2026)','DashAttention','Entmax decides how many blocks each query keeps.','https://arxiv.org/abs/2605.18753'],
+  ['R',2026,'MiniMax MSA','msa','Lai et al. (Jun 2026)','MiniMax Sparse Attention','Group-shared top-k block selection with a detached KL indexer.','https://arxiv.org/abs/2606.13392'],
+];
+const MAP_BANDS = {
+  2014: ['Soft attention for translation (Bahdanau, Cho & Bengio): a dense softmax over all source positions', 'https://arxiv.org/abs/1409.0473'],
+  2017: ['The Transformer (Vaswani et al., June 2017)', 'https://arxiv.org/abs/1706.03762'],
+  2022: ['FlashAttention: exact dense attention becomes IO-aware (Dao et al.)', 'https://arxiv.org/abs/2205.14135'],
+};
+const MAP_LINKS = [
+  ['explicit','entmax','benchmarked against each other'],
+  ['dsa21','sparsefinder','predict the support'],
+];
+
+function fig3(){
+  const YEARS = [1991, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+  const W = 760, mL = 46, mR = 6, headH = 40, nodeH = 24, nodeGap = 5, rowPad = 9, bandH = 22;
+  const laneW = (W - mL - mR)/LANES.length, nodeW = laneW - 14;
+  const byCell = {};
+  MAP_NODES.forEach(n => { const k = n[0] + n[1]; (byCell[k] = byCell[k] || []).push(n); });
+  // row layout
+  let yCur = headH + 14; const rowY = {};
+  YEARS.forEach(yr => {
+    const stack = Math.max(0, ...LANES.map(L => (byCell[L.key + yr] || []).length));
+    const band = MAP_BANDS[yr] ? bandH + 6 : 0;
+    const h = band + Math.max(stack, MAP_BANDS[yr] && !stack ? 0 : 1)*(nodeH + nodeGap) - nodeGap + 2*rowPad;
+    rowY[yr] = {y: yCur, h, band, stack};
+    yCur += h + (yr === 1991 ? 18 : 0);
+  });
+  const H = yCur + 6;
+  const svg = d3.select('#fig3').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role','group')
+    .attr('aria-label','Milestones of sparse attention research in four columns by tradition, ordered by year');
+  // lane guides and headers
+  LANES.forEach((L, li) => {
+    const cx = mL + li*laneW + laneW/2;
+    svg.append('line').attr('x1', cx).attr('x2', cx).attr('y1', headH + 4).attr('y2', H - 6)
+      .attr('stroke', L.col).attr('stroke-opacity', .25).attr('stroke-dasharray', '3 4');
+    const g = svg.append('g').attr('class','map-head').attr('tabindex', 0).attr('role','button')
+      .attr('aria-label', `Highlight ${L.name}`).attr('data-lane', L.key);
+    g.append('rect').attr('x', mL + li*laneW + 7).attr('y', 4).attr('width', nodeW).attr('height', headH - 10).attr('rx', 8)
+      .attr('fill', L.col).attr('fill-opacity', .12).attr('stroke', L.col).attr('stroke-opacity', .5);
+    g.append('text').attr('x', cx).attr('y', 4 + (headH - 10)/2 + 5).attr('text-anchor','middle')
+      .style('font', '600 13px Outfit').style('fill', L.col).text(L.name);
+  });
+  // year labels, row rules, bands
+  YEARS.forEach(yr => {
+    const R = rowY[yr];
+    const ly = R.stack ? R.y + R.band + rowPad + nodeH/2 + 4 : R.y + rowPad - 3 + bandH/2 + 4;
+    svg.append('text').attr('x', mL - 8).attr('y', ly).attr('text-anchor','end')
+      .style('font', '600 12px Outfit').style('fill', '#6B7C79').style('font-variant-numeric','tabular-nums').text(yr);
+    svg.append('line').attr('x1', mL - 40).attr('x2', W - mR).attr('y1', R.y).attr('y2', R.y).attr('stroke', '#E6E0D4').attr('stroke-width', .7);
+    if (MAP_BANDS[yr]){
+      const [txt, url] = MAP_BANDS[yr];
+      const a = svg.append('a').attr('href', url).attr('target','_blank').attr('rel','noopener').attr('class','no-style');
+      a.append('rect').attr('x', mL + 7).attr('y', R.y + rowPad - 3).attr('width', W - mL - mR - 14).attr('height', bandH).attr('rx', 6)
+        .attr('fill', 'rgba(14,31,28,.06)');
+      a.append('text').attr('x', mL + 18).attr('y', R.y + rowPad - 3 + bandH/2 + 4).style('font', 'italic 400 12px Outfit').style('fill', '#4B5D59').text(txt);
+    }
+  });
+  svg.append('text').attr('x', mL - 8).attr('y', rowY[2014].y - 4).attr('text-anchor','end').style('font','600 14px Outfit').style('fill','#B9B0A0').text('⋮');
+  // nodes
+  const pos = {};
+  const tip = document.getElementById('fig3tip'), wrap = document.getElementById('fig3wrap');
+  function showTip(n, el){
+    const L = LANES.find(l => l.key === n[0]);
+    tip.innerHTML = `<b style="color:${L.col}">${n[2]}</b>${n[4]}<br/><i>${n[5]}</i><span>${n[6]}</span>`;
+    const r = el.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    tip.classList.add('on');
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = r.left - wr.left + wrap.scrollLeft + r.width/2 - tw/2;
+    left = Math.max(wrap.scrollLeft + 4, Math.min(left, wrap.scrollLeft + wrap.clientWidth - tw - 4));
+    let top = r.top - wr.top - th - 8; if (top < 0) top = r.bottom - wr.top + 8;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  function hideTip(){ tip.classList.remove('on'); }
+  YEARS.forEach(yr => LANES.forEach((L, li) => {
+    (byCell[L.key + yr] || []).forEach((n, k) => {
+      const R = rowY[yr];
+      const x = mL + li*laneW + 7, y = R.y + R.band + rowPad + k*(nodeH + nodeGap);
+      pos[n[3]] = {x, y, w: nodeW, li};
+      const a = svg.append('a').attr('href', n[7]).attr('target','_blank').attr('rel','noopener')
+        .attr('class','map-node no-style').attr('data-lane', L.key).attr('aria-label', `${n[2]}, ${n[4]}: ${n[5]}. ${n[6]}`);
+      a.append('rect').attr('x', x).attr('y', y).attr('width', nodeW).attr('height', nodeH).attr('rx', 6)
+        .attr('fill', '#FFFDF9').attr('stroke', L.col).attr('stroke-width', 1.2);
+      a.append('rect').attr('x', x).attr('y', y).attr('width', 4).attr('height', nodeH).attr('rx', 2).attr('fill', L.col);
+      a.append('text').attr('x', x + 12).attr('y', y + nodeH/2 + 4).style('font','500 12px Outfit').style('fill','#0E1F1C').text(n[2]);
+      const el = a.node();
+      el.addEventListener('mouseenter', () => showTip(n, el)); el.addEventListener('mouseleave', hideTip);
+      el.addEventListener('focus', () => showTip(n, el));      el.addEventListener('blur', hideTip);
+    });
+  }));
+  // cross-tradition links (adjacent lanes, same row)
+  MAP_LINKS.forEach(([p, q, label]) => {
+    const A = pos[p], B = pos[q]; if (!A || !B) return;
+    const [L, Rr] = A.li < B.li ? [A, B] : [B, A];
+    const y1 = L.y + nodeH/2, y2 = Rr.y + nodeH/2, x1 = L.x + L.w, x2 = Rr.x;
+    svg.insert('path', '.map-node').attr('d', `M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}`)
+      .attr('fill','none').attr('stroke','#8A9A97').attr('stroke-width', 1.2).attr('stroke-dasharray','4 3');
+    svg.append('text').attr('x', (x1 + x2)/2).attr('y', Math.max(y1, y2) + nodeH/2 + 9).attr('text-anchor','middle')
+      .style('font','italic 400 10.5px Outfit').style('fill','#6B7C79').text(label);
+  });
+  // lane highlighting
+  let focus = null;
+  function setFocus(k){
+    focus = (focus === k) ? null : k;
+    svg.selectAll('.map-node').classed('dim', function(){ return focus && this.getAttribute('data-lane') !== focus; });
+  }
+  svg.selectAll('.map-head').on('click', function(){ setFocus(this.getAttribute('data-lane')); })
+    .on('keydown', function(ev){ if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); setFocus(this.getAttribute('data-lane')); } });
+  wrap.addEventListener('scroll', hideTip, {passive:true});
+}
+
+/* ================= Figure 4: a SAM read (schematic strip) ================= */
+function fig4(){
+  const N = 64, Ksel = [9, 23, 24, 51], W = 720, Hh = 46, w = (W - 8)/N;
+  const svg = d3.select('#fig4mem').append('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('aria-hidden','true');
+  for (let i = 0; i < N; i++){
+    const on = Ksel.includes(i);
+    svg.append('rect').attr('x', 4 + i*w + 1).attr('y', 6).attr('width', w - 2).attr('height', 26).attr('rx', 2)
+      .attr('fill', on ? '#0A7C6A' : 'rgba(14,31,28,.07)');
+  }
+  svg.append('text').attr('x', 4).attr('y', Hh - 1).attr('class','tokenlabel').style('font-size','11px').text('memory rows 1 … N');
+  svg.append('text').attr('x', W - 4).attr('y', Hh - 1).attr('text-anchor','end').attr('class','tokenlabel').style('font-size','11px').text('teal: the K rows read');
+}
+
+/* ================= Figure 5: early sparse Transformer patterns ================= */
+function fig5(){
+  const N = 20, rng = mulberry32(2019);
+  // shared synthetic scores (causal), and token vectors for the hashing/clustering designs
+  const Z = d3.range(N).map(i => d3.range(i + 1).map(j => 0.9*gauss(rng) + (j === i ? 1.0 : 0) + (j === 3 || j === 13 ? 1.3 : 0)));
+  const X = d3.range(N).map(() => d3.range(3).map(() => gauss(rng)));
+  const R = d3.range(3).map(() => d3.range(3).map(() => gauss(rng)));           // random projection for LSH
+  const bucket = X.map(v => { const p = R.map(r => r[0]*v[0] + r[1]*v[1] + r[2]*v[2]); const q = [...p, ...p.map(t => -t)]; return q.indexOf(Math.max(...q)) % 4; });
+  const C = [[1,0,0],[-.5,.87,0],[-.5,-.87,0]];                                    // fixed centroids for the k-means illustration
+  const cluster = X.map(v => { const d = C.map(c => c[0]*v[0] + c[1]*v[1] + c[2]*v[2]); return d.indexOf(Math.max(...d)); });
+  const randKeys = d3.range(N).map(i => { const r2 = mulberry32(100 + i); return [Math.floor(r2()*(i + 1)), Math.floor(r2()*(i + 1))]; });
+  const blockOf = i => Math.floor(i/5);
+  const D = [
+    {k:'liu', btn:'Liu 2018', year:'January 2018', name:'Local attention (Liu et al.)', col:COL.fixed,
+      allow:(i,j) => blockOf(i) === blockOf(j),
+      d:'The sequence is cut into blocks and each block attends only to itself (256 tokens in the paper). These layers alternate with memory-compressed layers, which shorten keys and values with a stride-3 convolution.'},
+    {k:'parmar', btn:'Image Transformer', year:'February 2018', name:'Local 1D attention (Parmar et al.)', col:COL.fixed,
+      allow:(i,j) => j >= Math.floor(i/4)*4 - 8,
+      d:'Queries are grouped into blocks; each block attends to a local memory made of itself and the positions just before it. A 2D variant does the same over image patches.'},
+    {k:'star', btn:'Star-Transformer', year:'February 2019', name:'Star-Transformer (Guo et al.)', col:COL.fixed,
+      allow:(i,j) => j === 0 || i - j <= 1,
+      d:'Each token sees its immediate neighbours and a shared relay node (drawn as the first token). The relay itself attends to every token, which a causal drawing cannot show.'},
+    {k:'child', btn:'Sparse Transformer', year:'April 2019', name:'Strided attention (Child et al.)', col:COL.fixed,
+      allow:(i,j) => i - j < 4 || (i - j) % 4 === 0,
+      d:'Two factorized heads: one attends to the previous l positions, the other to every l-th position (here l = 4). Custom block-sparse GPU kernels bring the cost to O(n√n).'},
+    {k:'span', btn:'Adaptive span', year:'May 2019', name:'Adaptive Attention Span (Sukhbaatar et al.)', col:COL.fixed,
+      mask:(i,j) => Math.max(0, Math.min(1, (3 + 5 - (i - j))/3)),
+      d:'Each head learns a span through a soft ramp mask; weights beyond the span plus the ramp are exactly zero. Here the span is 5 with a ramp of 3. Different heads learn very different spans.'},
+    {k:'ast', btn:'Adaptively Sparse', year:'August 2019', name:'Adaptively Sparse Transformer (Correia et al.)', col:COL.ent,
+      fn:z => entmax(z, 1.5),
+      d:'α-entmax replaces softmax in every head, with α learned per head (1.5 here). The support follows the scores: noncontiguous, input-dependent, and of varying size.'},
+    {k:'explicit', btn:'Explicit top-k', year:'December 2019', name:'Explicit Sparse Transformer (Zhao et al.)', col:COL.topk,
+      fn:z => topkSoftmax(z, 4),
+      d:'Keep the k largest scores of each row and apply softmax to them (k = 4 here; k = 8 worked best in the paper). Content decides which keys, the budget decides how many.'},
+    {k:'reformer', btn:'Reformer', year:'January 2020', name:'Reformer (Kitaev et al.)', col:COL.topk,
+      allow:(i,j) => bucket[i] === bucket[j],
+      d:'Shared query–key vectors are hashed with angular locality-sensitive hashing; attention stays within a bucket (sorted and chunked in practice). Here, 4 buckets from a random projection.'},
+    {k:'routing', btn:'Routing', year:'March 2020', name:'Routing Transformer (Roy et al.)', col:COL.topk,
+      allow:(i,j) => cluster[i] === cluster[j],
+      d:'Online k-means assigns queries and keys to clusters, and tokens attend within their cluster. Here, 3 fixed centroids stand in for the learned ones.'},
+    {k:'longformer', btn:'Longformer', year:'April 2020', name:'Longformer (Beltagy et al.)', col:COL.fixed,
+      allow:(i,j) => i - j < 3 || j === 0 || j === 10 || i === 10,
+      d:'A sliding window plus a few task-chosen global tokens (positions 0 and 10 here), which attend to everything and are attended to by everything.'},
+    {k:'bigbird', btn:'BigBird', year:'July 2020', name:'BigBird (Zaheer et al.)', col:COL.fixed,
+      allow:(i,j) => i - j < 3 || j === 0 || randKeys[i].includes(j),
+      d:'A window, a global token and two random keys per query. The paper shows this sparse pattern keeps the expressiveness of full attention.'},
+  ];
+  const cell = 14, pad = 2, M = N*cell, W = M + 2*pad;
+  const svg = d3.select('#fig5mat').append('svg').attr('viewBox', `0 0 ${W} ${W}`).attr('role','img');
+  const rects = d3.range(N).map(i => d3.range(i + 1).map(j => svg.append('rect').attr('x', pad + j*cell + .6).attr('y', pad + i*cell + .6)
+    .attr('width', cell - 1.2).attr('height', cell - 1.2).attr('rx', 1.6)));
+  const seg = document.getElementById('fig5seg');
+  D.forEach((d, k) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = d.btn; b.dataset.k = d.k;
+    b.setAttribute('aria-pressed', k === 0 ? 'true' : 'false'); if (k === 0) b.classList.add('on');
+    seg.appendChild(b);
+  });
+  function draw(key){
+    const d = D.find(x => x.k === key);
+    let tot = 0;
+    for (let i = 0; i < N; i++){
+      let p;
+      if (d.fn) p = d.fn(Z[i]);
+      else if (d.mask){ const m = Z[i].map((_,j) => d.mask(i,j)); const mx = Math.max(...Z[i]);
+        const e = Z[i].map((v,j) => m[j]*Math.exp(v - mx)); const s = e.reduce((a,b) => a + b, 0); p = e.map(v => v/s); }
+      else p = maskedSoftmax(Z[i], Z[i].map((_,j) => d.allow(i,j)));
+      tot += support(p);
+      p.forEach((v,j) => {
+        const r = rects[i][j];
+        if (v > 0) r.attr('fill', shade(d.col, v)).attr('stroke','none');
+        else r.attr('fill', ZERO_FILL).attr('stroke', ZERO_STROKE).attr('stroke-width', .6);
+      });
+    }
+    document.getElementById('fig5y').textContent = d.year;
+    document.getElementById('fig5t').textContent = d.name;
+    document.getElementById('fig5d').textContent = d.d;
+    document.getElementById('fig5s').textContent = `Mean support: ${(tot/N).toFixed(1)} of ${((N + 1)/2).toFixed(1)} eligible keys per query.`;
+    svg.attr('aria-label', `${d.name} support pattern on a 20 by 20 causal grid`);
+    seg.querySelectorAll('button').forEach(b => { const on = b.dataset.k === key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  }
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) draw(b.dataset.k); });
+  draw(D[0].k);
+}
+
+/* ================= Figure 6: Zhao et al. (2019), Table 4 ================= */
+function fig6(){
+  const ROWS = [
+    {name:'Softmax Transformer',         col:COL.soft, train:49, infer:7.0},
+    {name:'Top-k (Zhao et al.)',         col:COL.topk, train:48, infer:6.6},
+    {name:'1.5-entmax',                  col:COL.ent,  train:40, infer:4.9},
+    {name:'Sparsemax',                   col:COL.ent,  train:39, infer:3.0},
+    {name:'Learned-α entmax',            col:COL.ent,  train:13, infer:0.6},
+  ];
+  const W = 720, rowH = 30, mT = 30, lab = 170, gapC = 34, Hh = mT + ROWS.length*rowH + 8;
+  const colW = (W - lab - gapC)/2;
+  const svg = d3.select('#fig6').append('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('role','img')
+    .attr('aria-label', 'Training and inference throughput in thousands of tokens per second: softmax 49 and 7.0, top-k 48 and 6.6, 1.5-entmax 40 and 4.9, sparsemax 39 and 3.0, learned-alpha entmax 13 and 0.6');
+  [['Training', 'train', 50, lab], ['Inference', 'infer', 7.2, lab + colW + gapC]].forEach(([title, key, max, x0]) => {
+    const x = d3.scaleLinear().domain([0, max]).range([0, colW - 40]);
+    svg.append('text').attr('x', x0).attr('y', 16).style('font','600 13px Outfit').style('fill','#0E1F1C').text(`${title} (K tok/s)`);
+    ROWS.forEach((r, i) => {
+      const y = mT + i*rowH;
+      svg.append('rect').attr('x', x0).attr('y', y + 5).attr('width', colW - 40).attr('height', rowH - 12).attr('rx', 4).attr('fill','rgba(14,31,28,.04)');
+      svg.append('rect').attr('x', x0).attr('y', y + 5).attr('width', x(r[key])).attr('height', rowH - 12).attr('rx', 4).attr('fill', r.col).attr('opacity', .85);
+      svg.append('text').attr('x', x0 + x(r[key]) + 6).attr('y', y + rowH/2 + 4).style('font','500 12px Outfit').style('fill','#0E1F1C')
+        .style('font-variant-numeric','tabular-nums').text(key === 'infer' ? r[key].toFixed(1) : r[key]);
+    });
+  });
+  ROWS.forEach((r, i) => svg.append('text').attr('x', lab - 12).attr('y', mT + i*rowH + rowH/2 + 4).attr('text-anchor','end')
+    .style('font','500 12.5px Outfit').style('fill', r.col).text(r.name));
+}
+
+/* ================= Figure 7: token strips for the two branches ================= */
+function fig7(){
+  const draw = (gid, cx, col, rows) => {
+    const g = d3.select(gid), n = 12, w = 15, gap = 3, x0 = cx - (n*w + (n - 1)*gap)/2;
+    rows.forEach((sel, r) => sel.forEach((on, j) => g.append('rect').attr('x', x0 + j*(w + gap)).attr('y', 160 + r*13 - 4)
+      .attr('width', w).attr('height', 10).attr('rx', 2).attr('fill', on ? col : 'rgba(14,31,28,.08)')));
+  };
+  const L = [[0,1,0,0,1,0,0,1,0,0,1,0],[1,0,0,1,0,0,0,0,1,1,0,0]].map(r => r.map(Boolean));
+  const Rr = [[0,1,0,0,1,0,0,0,0,0,0,0],[1,0,1,1,0,1,0,1,0,1,1,0]].map(r => r.map(Boolean));
+  draw('#f7left', 170, COL.topk, L);
+  draw('#f7right', 550, COL.ent, Rr);
+}
+
+/* ================= boot ================= */
+function boot(){
+  [fig1, fig2, fig3, fig4, fig5, fig6, fig7].forEach(f => { try { f(); } catch(e){ console.error(f.name, e); } });
+  document.getElementById('year').textContent = new Date().getFullYear();
+}
+function renderMath(){ if (window.renderMathInElement) renderMathInElement(document.body, {
+  delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}], throwOnError:false }); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 60)); else setTimeout(boot, 60);
+window.addEventListener('load', renderMath);
+</script>
+</body>
+</html>

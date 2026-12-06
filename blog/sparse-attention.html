@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Sparse Attention, From Scratch · Part I — Marcos Treviso</title>
-<meta content="Part I of a two-part series on sparse attention: regularized prediction maps, softmax dispersion under bounded score spread, exact zeros, adaptive versus fixed support, and classical resource allocation." name="description"/>
+<meta content="Part I of a series on sparse attention: regularized prediction maps, softmax dispersion under bounded score spread, exact zeros, adaptive versus fixed support, and classical resource allocation." name="description"/>
 <link href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>" rel="icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
@@ -148,15 +148,16 @@
   <!-- Header -->
   <header class="mb-12">
     <div class="text-sm mb-4" style="color:var(--muted)">
-      Essay · Part I of II · <span id="reading">~40 min read</span> · August 2026
+      Essay · Part I of the series · <span id="reading">~40 min read</span> · August 2026
     </div>
     <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-5 leading-tight">
       Sparse Attention · Part I
     </h1>
     <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Why sparse, why adaptive, and the classical problem behind thresholds</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
-      This two-part post is my attempt to explain sparse attention from its mathematical foundations through
-      its implementation. Part I asks three questions: what happens to softmax attention as context grows while
+      This series is my attempt to explain sparse attention from its mathematical foundations through
+      its implementation. <a class="prose-link" href="sparse-attention-0.html">Part 0</a> maps its history and
+      the families it comes in. Part I asks three questions: what happens to softmax attention as context grows while
       score spread and temperature stay fixed; what changes when the normalizer can produce exact zeros; and
       how adaptive support differs from a fixed selection budget. Sparsemax and entmax fit into a family of
       regularized prediction maps with roots in classical resource allocation. Other rules, including top-k
@@ -233,7 +234,8 @@
       <p>
         Sparsemax and α-entmax are useful examples of sparse attention beyond fixed patterns and hard top-k.
         Sparsemax has been used for attention since
-        <a class="cite" href="https://arxiv.org/abs/1602.02068">Martins and Astudillo (2016)</a>, and α-entmax
+        <a class="cite" href="https://arxiv.org/abs/1602.02068">Martins and Astudillo (2016)</a>, more than a year
+        before the transformer (<a href="sparse-attention-0.html#history">Part 0</a> tells that history), and α-entmax
         connects it to softmax through a family of regularizers
         <a class="cite" href="https://arxiv.org/abs/1905.05702">(Peters, Niculae and Martins, 2019)</a>.
         Their exact zeros can also help an implementation skip work, provided the support leaves whole tiles
@@ -1139,6 +1141,10 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         work they save exceeds that cost.
       </p>
       <div class="part-nav">
+        <a href="sparse-attention-0.html">
+          <div class="lab">← Part 0</div>
+          <div class="ttl">A short history, and why top-k is only one branch</div>
+        </a>
         <a href="sparse-attention-2.html">
           <div class="lab">Next · Part II</div>
           <div class="ttl">How sparse attention runs fast and how frontier labs do it →</div>
@@ -1416,6 +1422,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <div class="flex items-center gap-4">
         <a href="../index.html" class="hover:text-teal">Home</a>
         <a href="../blog.html" class="hover:text-teal">Blog</a>
+        <a href="sparse-attention-0.html" class="hover:text-teal">← Part 0</a>
         <a href="sparse-attention-2.html" class="hover:text-teal">Part II →</a>
       </div>
     </div>

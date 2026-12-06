@@ -172,14 +172,15 @@
   <!-- Header -->
   <header class="mb-12">
     <div class="text-sm mb-4" style="color:var(--muted)">
-      Essay · Part II of II · <span id="reading">~22 min read</span> · August 2026
+      Essay · Part II of the series · <span id="reading">~22 min read</span> · August 2026
     </div>
     <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-5 leading-tight">
       Sparse Attention · Part II
     </h1>
     <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">How sparse attention runs fast and how frontier labs do it</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
-      <a class="prose-link" href="sparse-attention.html">Part I</a> developed the mathematics of sparse attention:
+      <a class="prose-link" href="sparse-attention-0.html">Part 0</a> traced where sparse attention comes from, and
+      <a class="prose-link" href="sparse-attention.html">Part I</a> developed its mathematics:
       how a normalizer produces exact zeros, how its support changes with the scores, and what gradients it provides.
       Here I want to follow those choices into an implementation. DeepSeek’s DSA and MiniMax’s MSA show how to train
       a separate selector when the task loss cannot differentiate through its indices. Then we will look at how
@@ -454,6 +455,11 @@
         key blocks with the query, without a separate learned gate
         <a class="cite" href="https://arxiv.org/abs/2502.13189">(Lu et al., 2025)</a>.
         Their underlying representations can learn even though hard selection itself has no membership gradient.
+        The overall pattern, a selector without a task gradient feeding a differentiable read, is older than the
+        Transformer: Sparse Access Memory read a neural memory through a fixed approximate nearest-neighbour index
+        that returned only a few rows
+        <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>.
+        <a href="sparse-attention-0.html#predict">Part 0</a> traces that lineage.
       </p>
       <p>
         I find detached alignment a reasonable response to that limitation. MSA provides evidence for the
@@ -835,6 +841,7 @@
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2403.09636">DMC</a></td><td>decode</td><td>token</td><td>learned append-vs-merge</td><td>partly</td><td class="ap">approximates dense softmax</td><td>retrofit-trained eviction and merging</td></tr>
         <tr class="grp"><td colspan="7">Models trained with sparse attention — the restriction is part of the architecture</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/1904.10509">Sparse Transformer</a></td><td>train</td><td>block</td><td>fixed strided + local</td><td>no</td><td class="fx">fixed pattern</td><td>\(O(n\sqrt n)\) factorized attention</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/1912.11637">Explicit Sparse Transformer</a></td><td>train</td><td>token (top-\(k\))</td><td>top-\(k\) of the full score row, then softmax</td><td>yes</td><td class="fx">native top-\(k\)</td><td>row-wise top-\(k\) attention (2019); still computes every score</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2004.05150">Longformer</a> / <a class="cite" href="https://arxiv.org/abs/2007.14062">Big Bird</a></td><td>train</td><td>block</td><td>window + global (+ random)</td><td>no</td><td class="fx">fixed pattern</td><td>\(O(n)\); Big Bird is a universal approximator</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2001.04451">Reformer</a></td><td>train</td><td>bucket</td><td>angular LSH hashing</td><td>yes</td><td class="fx">content-native</td><td>attend within a hash bucket</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2003.05997">Routing Transformer</a></td><td>train</td><td>cluster</td><td>online spherical \(k\)-means</td><td>yes</td><td class="fx">content-native</td><td>attend within the same centroid</td></tr>
@@ -907,6 +914,10 @@
         rule and the work the kernel actually performs is what I want readers to take from this part.
       </p>
       <div class="part-nav">
+        <a href="sparse-attention-0.html">
+          <div class="lab">← Part 0</div>
+          <div class="ttl">A short history, and why top-k is only one branch</div>
+        </a>
         <a href="sparse-attention.html">
           <div class="lab">← Part I</div>
           <div class="ttl">Why sparse, why adaptive, and the classical problem behind thresholds</div>
@@ -935,6 +946,7 @@
       <li>Yuan, Gao, Dai, Luo, Zhao, Zhang, Xie, Wei, Wang, Xiao, Wang, Ruan, Zhang, Liang, Zeng. <a href="https://arxiv.org/abs/2502.11089">Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention</a>. ACL 2025.</li>
       <li>Zhao, Zhou, Su, Xiao, Li, Li, Zhang, Zhao, Li, Huang, Sun, Han, Liu. <a href="https://arxiv.org/abs/2509.24663">InfLLM-V2: Dense-Sparse Switchable Attention for Seamless Short-to-Long Adaptation</a>. ICLR 2026.</li>
       <li>Lu, Jiang, Liu, et al. <a href="https://arxiv.org/abs/2502.13189">MoBA: Mixture of Block Attention for Long-Context LLMs</a>. NeurIPS 2025.</li>
+      <li>Rae, Hunt, Harley, Danihelka, Senior, Wayne, Graves, Lillicrap. <a href="https://arxiv.org/abs/1610.09027">Scaling Memory-Augmented Neural Networks with Sparse Reads and Writes</a>. NeurIPS 2016.</li>
       <li>Dao, Fu, Ermon, Rudra, Ré. <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a>. NeurIPS 2022.</li>
       <li>Treviso, Góis, Fernandes, Fonseca, Martins. <a href="https://arxiv.org/abs/2109.12188">Predicting Attention Sparsity in Transformers</a>. SPNLP @ ACL 2022.</li>
       <li>Gonçalves, Pitorro, Niculae, Ponti, Li, Martins, Treviso. <a href="https://arxiv.org/abs/2604.15180">AdaSplash-2: Faster Differentiable Sparse Attention</a>. ICML 2026.</li>
@@ -968,6 +980,7 @@
       <li>Yang, Zhang, Jain, Cao, Yuan, Chen, Jia, Netravali. <a href="https://arxiv.org/abs/2508.07101">Less Is More: Fast and Accurate Reasoning with Cross-Head Unified Sparse Attention</a>. ICML 2026.</li>
       <li>Gao, Guo, Cao, Xia, et al. <a href="https://arxiv.org/abs/2506.08889">SeerAttention-R: Sparse Attention Adaptation for Long Reasoning</a>. arXiv preprint, 2025.</li>
       <li>Child, Gray, Radford, Sutskever. <a href="https://arxiv.org/abs/1904.10509">Generating Long Sequences with Sparse Transformers</a>. arXiv preprint, 2019.</li>
+      <li>Zhao, Lin, Zhang, Ren, Su, Sun. <a href="https://arxiv.org/abs/1912.11637">Explicit Sparse Transformer: Concentrated Attention Through Explicit Selection</a>. arXiv preprint, 2019.</li>
       <li>Beltagy, Peters, Cohan. <a href="https://arxiv.org/abs/2004.05150">Longformer: The Long-Document Transformer</a>. arXiv preprint, 2020.</li>
       <li>Zaheer, Guruganesh, Dubey, Ainslie, Alberti, Ontañón, Pham, Ravula, Wang, Yang, Ahmed. <a href="https://arxiv.org/abs/2007.14062">Big Bird: Transformers for Longer Sequences</a>. NeurIPS 2020.</li>
       <li>Kitaev, Kaiser, Levskaya. <a href="https://arxiv.org/abs/2001.04451">Reformer: The Efficient Transformer</a>. ICLR 2020.</li>
@@ -993,6 +1006,7 @@
       <div class="flex items-center gap-4">
         <a href="../index.html" class="hover:text-teal">Home</a>
         <a href="../blog.html" class="hover:text-teal">Blog</a>
+        <a href="sparse-attention-0.html" class="hover:text-teal">← Part 0</a>
         <a href="sparse-attention.html" class="hover:text-teal">← Part I</a>
       </div>
     </div>
