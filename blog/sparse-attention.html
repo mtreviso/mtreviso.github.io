@@ -156,8 +156,8 @@
     <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Why sparse, why adaptive, and the classical problem behind thresholds</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
       This series is my attempt to explain sparse attention from its mathematical foundations through
-      its implementation. <a class="prose-link" href="sparse-attention-0.html">Part 0</a> maps its history and
-      the families it comes in. Part I asks three questions: what happens to softmax attention as context grows while
+      its implementation. <a class="prose-link" href="sparse-attention-0.html">Part 0</a> covers where it came from and
+      the main kinds of sparse attention. Part I asks three questions: what happens to softmax attention as context grows while
       score spread and temperature stay fixed; what changes when the normalizer can produce exact zeros; and
       how adaptive support differs from a fixed selection budget. Sparsemax and entmax fit into a family of
       regularized prediction maps with roots in classical resource allocation. Other rules, including top-k
@@ -205,7 +205,7 @@
         </li>
         <li><a href="#everywhere">5. Everything solves for \(\tau\)</a></li>
         <li><a href="#next">6. What Part II does</a></li>
-        <li><a href="#appendix">Appendix: the classical literature, at length</a></li>
+        <li><a href="#appendix">Appendix: thresholds, derived</a></li>
         <li><a href="#refs">References</a></li>
       </ul>
     </div>
@@ -235,7 +235,7 @@
         Sparsemax and α-entmax are useful examples of sparse attention beyond fixed patterns and hard top-k.
         Sparsemax has been used for attention since
         <a class="cite" href="https://arxiv.org/abs/1602.02068">Martins and Astudillo (2016)</a>, more than a year
-        before the transformer (<a href="sparse-attention-0.html#history">Part 0</a> tells that history), and α-entmax
+        before the transformer (more on that in <a href="sparse-attention-0.html#history">Part 0</a>), and α-entmax
         connects it to softmax through a family of regularizers
         <a class="cite" href="https://arxiv.org/abs/1905.05702">(Peters, Niculae and Martins, 2019)</a>.
         Their exact zeros can also help an implementation skip work, provided the support leaves whole tiles
@@ -1178,17 +1178,13 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
   <!-- APPENDIX -->
   <section class="mb-16" id="appendix">
     <span id="classical"></span>
-    <h2 class="font-display text-3xl font-semibold mb-8">Appendix: the classical literature at length</h2>
+    <h2 class="font-display text-3xl font-semibold mb-8">Appendix: thresholds, derived</h2>
     <div class="narrative-section">
       <p>
-        Here is the part of the story that I think machine learning keeps walking past. Sparse prediction maps allocate
-        a fixed total across coordinates, and operations research has studied that template for a very long time under
-        the name <em>continuous resource allocation</em>. <a class="cite" href="https://doi.org/10.1016/j.ejor.2006.12.006">Patriksson (2008)</a>
-        traces the principle to Gibbs (1876-78) and, in marginal-utility form, to Gossen (1854). The algorithmic
-        literature runs from the 1950s through a 2015 update with hundreds of entries
-        <a class="cite" href="https://doi.org/10.1016/j.ejor.2015.01.029">Patriksson &amp; Strömberg (2015)</a>.
-        Not every rule in this post solves the same optimization problem, but the common threshold pattern is not a
-        recent invention. This appendix tries to keep that history alive.
+        Sparse prediction maps split a fixed total across coordinates, which is a classical problem in operations
+        research called <em>continuous resource allocation</em>. This appendix works through the derivations behind
+        the threshold view of §5. For the history of these problems, and how sparsemax connects to it, see
+        <a href="sparse-attention-0.html#classical">Part 0 §3.3</a>.
       </p>
 
       <span id="waterfilling"></span>
@@ -1260,21 +1256,16 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="apx-simplex">A.2 Sparsemax is a knapsack</h3>
       <p>
         Set every cap to \(u_i=\infty\) and the total to \(R=1\), then the problem becomes Euclidean projection
-        onto the probability simplex, with solution \(p_i=[z_i-\tau]_+\). An explicit sort-based algorithm appears
-        as a subroutine in Held, Wolfe &amp; Crowder's work on subgradient optimization
-        <a class="cite" href="https://doi.org/10.1007/BF01580223">(Held et al., 1974)</a>, and, as Condat puts it in
-        his definitive treatment, it "was rediscovered many times later"
-        <a class="cite" href="https://doi.org/10.1007/s10107-015-0946-6">(Condat, 2016)</a>. Michelot gave a finite
-        active-set algorithm <a class="cite" href="https://doi.org/10.1007/BF00938486">(Michelot, 1986)</a>, and <a class="cite" href="https://doi.org/10.1145/1390156.1390191">Duchi et al. (2008)</a> introduce a selection-based projection method.
-      </p>
-      <p>
-        When this projection entered attention as sparsemax
-        <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>, credit where due,
-        the paper's footnote already pointed to "more elaborate \(O(K)\) algorithms [..] based on linear-time
-        selection," citing Pardalos &amp; Kovoor. The per-coordinate response \([z_i-\tau]_+\) is soft-thresholding,
-        the same nonlinearity wavelet denoising made famous
-        <a class="cite" href="https://doi.org/10.1109/18.382009">(Donoho, 1995)</a>. One of sparse attention's founding
-        operators is structurally a 1970s allocation subroutine wearing a 1990s shrinkage gate (I mean that as praise).
+        onto the probability simplex, with solution \(p_i=[z_i-\tau]_+\). This is sparsemax
+        <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>. Because the caps
+        are infinite, only the breakpoints at the \(z_i\) remain, and sorting them gives \(\tau\) in
+        \(O(n\log n)\); the selection-based methods of A.1 bring this down to \(O(n)\).
+        <a class="cite" href="https://doi.org/10.1007/s10107-015-0946-6">Condat (2016)</a> compares the main
+        algorithms for this projection, including the one of
+        <a class="cite" href="https://doi.org/10.1145/1390156.1390191">Duchi et al. (2008)</a>. Applied to one
+        coordinate, \([z_i-\tau]_+\) is the soft-thresholding function from wavelet denoising
+        <a class="cite" href="https://doi.org/10.1109/18.382009">(Donoho, 1995)</a>, with the threshold set by the
+        sum constraint instead of a noise level.
       </p>
 
       <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="apx-caps">A.3 The capped-simplex catalogue</h3>
@@ -1288,21 +1279,15 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         is fractional or discrete.
       </p>
       <p>
-        The NLP lineage got there early and <em>did</em> cite the classics. Constrained sparsemax, built for machine
-        translation with fertility upper bounds, is exactly the
-        projection with caps \(\mathbf u\), solved with Pardalos &amp; Kovoor's linear-time algorithm and
-        differentiated in closed form
-        <a class="cite" href="https://arxiv.org/abs/1805.08241">(Malaviya, Ferreira &amp; Martins, 2018)</a>; the same
-        paper notes the algorithm "has been used in NLP by Almeida and Martins (2013) for a budgeted summarization
-        problem": a knapsack-constrained factor inside a summarizer, solved by median search, in 2013
-        <a class="cite" href="https://aclanthology.org/P13-1020/">(Almeida &amp; Martins, 2013)</a>. The entropic
-        sibling, constrained softmax
-        \( \arg\max_{\mathbf p\in\triangle^n,\ \mathbf p\le\mathbf u}\ \mathbf z^\top\mathbf p + H(\mathbf p)\), has the closed
-        form \(p_i=\min\{u_i,e^{z_i-\tau}\}\), with \(\tau\) enforcing unit mass, and powered differentiable
-        easy-first taggers
-        <a class="cite" href="https://aclanthology.org/D17-1036/">(Martins &amp; Kreutzer, 2017)</a>. The AD3
-        inference library projects onto the simplex inside its logic factors, citing Brucker, Michelot and Duchi in
-        one breath <a class="cite" href="https://jmlr.org/papers/v16/martins15a.html">(Martins et al., 2015)</a>.
+        With general caps \(\mathbf u\) and \(R=1\), the same problem gives constrained sparsemax, which was built
+        for machine translation with upper bounds that model fertility. It is solved with Pardalos &amp; Kovoor's
+        linear-time algorithm and has a closed-form Jacobian
+        <a class="cite" href="https://arxiv.org/abs/1805.08241">(Malaviya, Ferreira &amp; Martins, 2018)</a>. Its
+        entropic counterpart, constrained softmax
+        \( \arg\max_{\mathbf p\in\triangle^n,\ \mathbf p\le\mathbf u}\ \mathbf z^\top\mathbf p + H(\mathbf p)\), has the
+        closed form \(p_i=\min\{u_i,e^{z_i-\tau}\}\), with \(\tau\) chosen so the weights sum to one. It was
+        used for differentiable easy-first taggers
+        <a class="cite" href="https://aclanthology.org/D17-1036/">(Martins &amp; Kreutzer, 2017)</a>.
       </p>
 
       <!-- <p>
@@ -1388,23 +1373,18 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <li>Correia, Niculae, Aziz, Martins. <a href="https://arxiv.org/abs/2007.01919">Efficient Marginalization of Discrete and Structured Latent Variables via Sparsity</a>. NeurIPS 2020.</li>
       <li>Liu, Puigcerver, Blondel. <a href="https://arxiv.org/abs/2209.15466">Sparsity-Constrained Optimal Transport</a>. ICLR 2023.</li>
       <li>Lai, Xu, Yang, Chen, Xu, Zeng, Li, Sun, Zhu, Zhang, Hu, Li, Gao, Li, Zhu, Zhou, Zhao. <a href="https://arxiv.org/abs/2606.13392">MiniMax Sparse Attention</a>. arXiv preprint, 2026.</li>
-      <li>Patriksson. <a href="https://doi.org/10.1016/j.ejor.2006.12.006">A Survey on the Continuous Nonlinear Resource Allocation Problem</a>. European Journal of Operational Research 185(1):1-46, 2008.</li>
-      <li>Patriksson, Strömberg. <a href="https://doi.org/10.1016/j.ejor.2015.01.029">Algorithms for the Continuous Nonlinear Resource Allocation Problem — New Implementations and Numerical Studies</a>. European Journal of Operational Research 243(3):703-722, 2015.</li>
       <li>Helgason, Kennington, Lall. <a href="https://doi.org/10.1007/BF01588328">A Polynomially Bounded Algorithm for a Singly Constrained Quadratic Program</a>. Mathematical Programming 18:338-343, 1980.</li>
       <li>Brucker. <a href="https://doi.org/10.1016/0167-6377(84)90010-5">An O(n) Algorithm for Quadratic Knapsack Problems</a>. Operations Research Letters 3(3):163-166, 1984.</li>
       <li>Pardalos, Kovoor. <a href="https://doi.org/10.1007/BF01585748">An Algorithm for a Singly Constrained Class of Quadratic Programs Subject to Upper and Lower Bounds</a>. Mathematical Programming 46:321-328, 1990.</li>
       <li>Kiwiel. <a href="https://doi.org/10.1007/s10107-006-0050-z">Breakpoint Searching Algorithms for the Continuous Quadratic Knapsack Problem</a>. Mathematical Programming 112:473-491, 2008.</li>
+      <li>Patriksson. <a href="https://doi.org/10.1016/j.ejor.2006.12.006">A Survey on the Continuous Nonlinear Resource Allocation Problem</a>. European Journal of Operational Research 185(1):1-46, 2008.</li>
       <li>Cover, Thomas. <a href="https://onlinelibrary.wiley.com/doi/book/10.1002/047174882X">Elements of Information Theory</a>, 2nd ed., §9.4 (Parallel Gaussian Channels). Wiley, 2006.</li>
-      <li>Held, Wolfe, Crowder. <a href="https://doi.org/10.1007/BF01580223">Validation of Subgradient Optimization</a>. Mathematical Programming 6:62-88, 1974.</li>
       <li>Condat. <a href="https://doi.org/10.1007/s10107-015-0946-6">Fast Projection onto the Simplex and the ℓ1 Ball</a>. Mathematical Programming 158:575-585, 2016.</li>
-      <li>Michelot. <a href="https://doi.org/10.1007/BF00938486">A Finite Algorithm for Finding the Projection of a Point onto the Canonical Simplex of ℝⁿ</a>. Journal of Optimization Theory and Applications 50(1):195-200, 1986.</li>
       <li>Duchi, Shalev-Shwartz, Singer, Chandra. <a href="https://doi.org/10.1145/1390156.1390191">Efficient Projections onto the ℓ1-Ball for Learning in High Dimensions</a>. ICML 2008.</li>
       <li>Donoho. <a href="https://doi.org/10.1109/18.382009">De-Noising by Soft-Thresholding</a>. IEEE Transactions on Information Theory 41(3):613-627, 1995.</li>
       <li>Warmuth, Kuzmin. <a href="https://jmlr.org/papers/v9/warmuth08a.html">Randomized Online PCA Algorithms with Regret Bounds that are Logarithmic in the Dimension</a>. JMLR 9:2287-2320, 2008.</li>
       <li>Malaviya, Ferreira, Martins. <a href="https://arxiv.org/abs/1805.08241">Sparse and Constrained Attention for Neural Machine Translation</a>. ACL 2018.</li>
-      <li>Almeida, Martins. <a href="https://aclanthology.org/P13-1020/">Fast and Robust Compressive Summarization with Dual Decomposition and Multi-Task Learning</a>. ACL 2013.</li>
       <li>Martins, Kreutzer. <a href="https://aclanthology.org/D17-1036/">Learning What's Easy: Fully Differentiable Neural Easy-First Taggers</a>. EMNLP 2017.</li>
-      <li>Martins, Figueiredo, Aguiar, Smith, Xing. <a href="https://jmlr.org/papers/v16/martins15a.html">AD3: Alternating Directions Dual Decomposition for MAP Inference in Graphical Models</a>. JMLR 16:495-545, 2015.</li>
       <li>Wang, Lu. <a href="https://arxiv.org/abs/1503.01002">Projection onto the Capped Simplex</a>. arXiv preprint, 2015.</li>
       <li>Negrinho, Martins. <a href="https://papers.nips.cc/paper_files/paper/2014/hash/888637e6555c5498c2523f2315963e08-Abstract.html">Orbit Regularization</a>. NeurIPS 2014 (pp. 3221-3229).</li>
       <li>Bogdan, van den Berg, Sabatti, Su, Candès. <a href="https://doi.org/10.1214/15-AOAS842">SLOPE — Adaptive Variable Selection via Convex Optimization</a>. Annals of Applied Statistics 9(3):1103-1140, 2015.</li>

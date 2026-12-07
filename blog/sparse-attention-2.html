@@ -179,8 +179,8 @@
     </h1>
     <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">How sparse attention runs fast and how frontier labs do it</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
-      <a class="prose-link" href="sparse-attention-0.html">Part 0</a> traced where sparse attention comes from, and
-      <a class="prose-link" href="sparse-attention.html">Part I</a> developed its mathematics:
+      <a class="prose-link" href="sparse-attention-0.html">Part 0</a> covered the history of sparse attention, and
+      <a class="prose-link" href="sparse-attention.html">Part I</a> its mathematics:
       how a normalizer produces exact zeros, how its support changes with the scores, and what gradients it provides.
       Here I want to follow those choices into an implementation. DeepSeek’s DSA and MiniMax’s MSA show how to train
       a separate selector when the task loss cannot differentiate through its indices. Then we will look at how
@@ -455,11 +455,11 @@
         key blocks with the query, without a separate learned gate
         <a class="cite" href="https://arxiv.org/abs/2502.13189">(Lu et al., 2025)</a>.
         Their underlying representations can learn even though hard selection itself has no membership gradient.
-        The overall pattern, a selector without a task gradient feeding a differentiable read, is older than the
-        Transformer: Sparse Access Memory read a neural memory through a fixed approximate nearest-neighbour index
-        that returned only a few rows
+        Using a selector that gets no task gradient to choose what a differentiable read sees is older than the
+        Transformer. Sparse Access Memory used a fixed approximate nearest-neighbour index to find a few rows of a
+        neural memory and read only those
         <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>.
-        <a href="sparse-attention-0.html#predict">Part 0</a> traces that lineage.
+        <a href="sparse-attention-0.html#predict">Part 0</a> has more on this.
       </p>
       <p>
         I find detached alignment a reasonable response to that limitation. MSA provides evidence for the
