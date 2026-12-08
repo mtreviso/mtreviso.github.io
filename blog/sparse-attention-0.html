@@ -340,7 +340,7 @@
 
       <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="who">2.1 Who decides the support</h3>
       <p>
-        There are basically four ways of deciding which keys get nonzero weight:
+        I group the ways of deciding which keys get nonzero weight into four families:
       </p>
       <ul class="pts">
         <li><strong>Hard attention</strong> picks a single key, so \(|S_i|=1\). There are two versions, and they are
@@ -396,6 +396,17 @@
         <a class="cite" href="https://arxiv.org/abs/2605.18753">(Huang et al., 2026)</a>, and you can also cap
         sparsemax at \(k\) nonzeros (<a href="sparse-attention.html#compose">Part I §5.1</a>). So the four categories
         above describe mechanisms rather than whole papers.
+      </p>
+      <p>
+        These four are how I organize this post, and they do not cover everything. Three other rules are worth
+        naming. <strong>Top-\(p\) selection</strong> keeps the smallest set of keys whose softmax weights add up to
+        at least \(p\) <a class="cite" href="https://arxiv.org/abs/2502.02770">(Lin et al., 2025)</a>. The number of
+        keys then depends on the scores, as with entmax, but the set is still chosen by a hard rule, as with
+        top-\(k\): a key at the boundary goes from a small positive weight, at most \(1-p\), to exactly zero. A
+        <strong>fixed threshold</strong> on the scores is another option. ReLU-based attention gives zero weight to
+        every key with a negative score and does not normalize the rest (<a href="#program">§3.4</a>). And with
+        <strong>hashing or clustering</strong>, a query attends to the keys that fall in its own bucket or cluster,
+        as in Reformer and the Routing Transformer (<a href="#transformers">§3.5</a>).
       </p>
 
       <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="candidates">2.2 Candidate set versus support</h3>
@@ -1146,6 +1157,7 @@
       <li>Zhao, Lin, Zhang, Ren, Su, Sun. <a href="https://arxiv.org/abs/1912.11637">Explicit Sparse Transformer: Concentrated Attention Through Explicit Selection</a>. arXiv preprint, 2019.</li>
       <li>Peters, Niculae, Martins. <a href="https://arxiv.org/abs/1905.05702">Sparse Sequence-to-Sequence Models</a>. ACL 2019.</li>
       <li>Huang, Gonçalves, Alvetreti, Li, Han, Ponti, Martins, Treviso. <a href="https://arxiv.org/abs/2605.18753">DashAttention: Differentiable and Adaptive Sparse Hierarchical Attention</a>. arXiv preprint, 2026.</li>
+      <li>Lin, Tang, Yang, Wang, Tang, Tian, Stoica, Han, Gao. <a href="https://arxiv.org/abs/2502.02770">Twilight: Adaptive Attention Sparsity with Hierarchical Top-p Pruning</a>. NeurIPS 2025.</li>
       <li>Schmidhuber, Huber. <a href="https://doi.org/10.1142/S012906579100011X">Learning to Generate Artificial Fovea Trajectories for Target Detection</a>. International Journal of Neural Systems 2(1–2):125–134, 1991.</li>
       <li>Larochelle, Hinton. <a href="https://proceedings.neurips.cc/paper/2010/hash/677e09724f0e2df9b6c000b75b5da10d-Abstract.html">Learning to Combine Foveal Glimpses with a Third-Order Boltzmann Machine</a>. NeurIPS 2010.</li>
       <li>Mnih, Heess, Graves, Kavukcuoglu. <a href="https://arxiv.org/abs/1406.6247">Recurrent Models of Visual Attention</a>. NeurIPS 2014.</li>
