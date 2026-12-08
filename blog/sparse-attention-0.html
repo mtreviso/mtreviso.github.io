@@ -469,7 +469,7 @@
         <p class="sub">Five tokens. Drag the score of token A (or click on the plot); the other scores stay fixed. Click a map’s name to show or hide it.</p>
         <div class="fig-controls">
           <label for="f2-a">score of A = <strong id="f2-a-val">0.60</strong>
-            <input type="range" id="f2-a" min="-5" max="5" step="0.01" value="0.6"></label>
+            <input type="range" id="f2-a" min="-3" max="7" step="0.01" value="0.6"></label>
           <button type="button" class="btn-ghost" id="f2-reset">Reset</button>
         </div>
         <div class="map-toggles" id="fig2toggles" role="group" aria-label="Show or hide maps"></div>
@@ -477,7 +477,7 @@
         <div id="fig2curve" style="margin-top:14px"></div>
         <figcaption class="fig-caption"><span class="fnum">Fig. 2.</span>
           Scores B = 1.0, C = 0.9, D = 0.5 and E = −0.5; A follows the slider. The bars show each map’s weights (white
-          bars are exact zeros). The plot below shows A’s weight as its score goes from −5 to 5, and the dots mark the
+          bars are exact zeros). The plot below shows A’s weight as its score goes from −3 to 7, and the dots mark the
           current value. With top-2 softmax, A gets nothing until it passes C at 0.9; then it suddenly gets almost half
           of the mass, and C drops to zero. With sparsemax and 1.5-entmax, A’s weight grows smoothly from zero.
           Computed in your browser.
@@ -1354,7 +1354,7 @@ function fig1(){
 
 /* ================= Figure 2: what happens when one score moves ================= */
 function fig2(){
-  const TOK = ['A','B','C','D','E'], REST = [1.0, 0.9, 0.5, -0.5], A0 = 0.6, XMIN = -5, XMAX = 5;
+  const TOK = ['A','B','C','D','E'], REST = [1.0, 0.9, 0.5, -0.5], A0 = 0.6, XMIN = -3, XMAX = 7;
   const MAPS = [
     {name:'softmax',       col:COL.soft,    f:z => softmax(z)},
     {name:'top-2 softmax', col:COL.topk,    f:z => topkSoftmax(z, 2)},
@@ -1379,7 +1379,7 @@ function fig2(){
   // curve of A's weight over the slider range
   const W = 720, Hh = 222, mL = 64, mR = 14, mT = 22, mB = 34;
   const svg = d3.select('#fig2curve').append('svg').attr('viewBox', `0 0 ${W} ${Hh}`)
-    .attr('role','img').attr('aria-label', "A's weight under each map as A's score goes from minus five to five; top-2 softmax jumps at 0.9, the others rise continuously");
+    .attr('role','img').attr('aria-label', "A's weight under each map as A's score goes from minus three to seven; top-2 softmax jumps at 0.9, the others rise continuously");
   const x = d3.scaleLinear().domain([XMIN, XMAX]).range([mL, W - mR]);
   const y = d3.scaleLinear().domain([0, 1]).range([Hh - mB, mT]);
   svg.append('g').attr('class','axis').attr('transform', `translate(0,${Hh - mB})`).call(d3.axisBottom(x).ticks(10));
