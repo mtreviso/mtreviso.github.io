@@ -56,6 +56,51 @@
       box-shadow: 0 8px 24px rgba(10, 124, 106, 0.08);
     }
 
+    /* Series block: one panel with a header and one row per part */
+    .series {
+      border: 1px solid #D5CFC3;
+      overflow: hidden;
+      scroll-margin-top: 5rem;
+    }
+    .series-part {
+      display: grid;
+      grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+      column-gap: 1.1rem;
+      align-items: start;
+      padding: 1.5rem 1.75rem;
+      border-top: 1px solid #D5CFC3;
+      transition: background-color 0.2s ease;
+    }
+    .series-part:hover { background: rgba(10, 124, 106, 0.05); }
+    .series-part:hover h3 { color: #0A7C6A; }
+    .series-part h3 { transition: color 0.2s ease; }
+    .series-part .arrow { transition: transform 0.2s ease; }
+    .series-part:hover .arrow { transform: translateX(4px); }
+    .series-part:focus-visible { outline: 2px solid #0A7C6A; outline-offset: -3px; }
+    .part-num {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 2.1rem;
+      line-height: 1;
+      font-weight: 600;
+      color: #0A7C6A;
+    }
+    .part-num small {
+      display: block;
+      font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: #6B7C79;
+      margin-bottom: 0.4rem;
+    }
+    @media (max-width: 639px) {
+      .series-part { display: block; padding: 1.4rem 1.75rem; }
+      .series-part .arrow { display: none; }
+      .part-num { display: flex; align-items: baseline; gap: 0.45rem; font-size: 1.5rem; margin-bottom: 0.6rem; }
+      .part-num small { display: inline; margin: 0; }
+    }
+
     .tag {
       display: inline-flex;
       align-items: center;
@@ -113,82 +158,94 @@
     <!-- Posts -->
     <section class="space-y-6 fade-up delay-1">
 
-      <a href="blog/sparse-attention-0.html" class="post-card block rounded-2xl p-7 bg-white/40">
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div class="flex-1">
-            <div class="flex flex-wrap items-center gap-2 mb-3">
+      <div class="series rounded-2xl bg-white/40" id="sparse-attention">
+        <div class="p-7">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="text-xs font-medium text-teal">Series · three parts</span>
+          </div>
+          <h2 class="font-display text-2xl font-semibold mb-3 leading-snug">
+            Sparse Attention Is More Than Top-k
+          </h2>
+          <p class="text-muted text-sm leading-relaxed">
+            Choosing an attention operator, learning its support, finding that support efficiently, and exploiting it computationally are four different problems. This series goes through them one at a time. Part 0 gives the history and the vocabulary, Part I covers the first two problems, and Part II the last two.
+          </p>
+        </div>
+
+        <a href="blog/sparse-attention-0.html" class="series-part">
+          <div class="part-num" aria-hidden="true"><small>Part</small>0</div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
               <time class="text-xs text-muted font-mono" datetime="2026-12">December 2026</time>
               <span class="text-rule">·</span>
-              <span class="text-xs font-medium text-teal">Sparse Attention · Part 0</span>
+              <span class="text-xs text-muted">30 min read</span>
             </div>
-            <h2 class="font-display text-xl font-semibold mb-3 leading-snug">
-              A Short History, and Why Top-k Is Only One Branch
-            </h2>
+            <h3 class="font-display text-xl font-semibold mb-2 leading-snug">
+              <span class="sr-only">Part 0: </span>A Short History, and Why Top-k Is Only One Branch
+            </h3>
             <p class="text-muted text-sm leading-relaxed mb-4">
               Where sparse attention came from and the main ways of doing it: hard attention, fixed patterns, top-k selection and sparse normalizers. Sparsemax was used for attention before the Transformer existed, even though top-k is what most people mean by sparse attention today.
             </p>
             <div class="flex gap-2 flex-wrap">
-              <span class="tag">Sparse Attention</span>
               <span class="tag">History</span>
+              <span class="tag">Taxonomy</span>
               <span class="tag">Interactive</span>
             </div>
           </div>
-          <div class="text-teal text-lg mt-1 shrink-0" aria-hidden="true">
+          <div class="arrow text-teal text-lg mt-1" aria-hidden="true">
             <i class="fas fa-arrow-right"></i>
           </div>
-        </div>
-      </a>
+        </a>
 
-      <a href="blog/sparse-attention.html" class="post-card block rounded-2xl p-7 bg-white/40">
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div class="flex-1">
-            <div class="flex flex-wrap items-center gap-2 mb-3">
+        <a href="blog/sparse-attention.html" class="series-part">
+          <div class="part-num" aria-hidden="true"><small>Part</small>I</div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
               <time class="text-xs text-muted font-mono" datetime="2026-08">August 2026</time>
               <span class="text-rule">·</span>
-              <span class="text-xs font-medium text-teal">Sparse Attention · Part I</span>
+              <span class="text-xs text-muted">40 min read</span>
             </div>
-            <h2 class="font-display text-xl font-semibold mb-3 leading-snug">
-              Why Sparse, Why Adaptive, and the Classical Problem Behind Thresholds
-            </h2>
+            <h3 class="font-display text-xl font-semibold mb-2 leading-snug">
+              <span class="sr-only">Part I: </span>Why Sparse, Why Adaptive, and the Classical Problem Behind Thresholds
+            </h3>
             <p class="text-muted text-sm leading-relaxed mb-4">
-              Softmax and α-entmax from one regularized family, why softmax disperses under fixed score spread and temperature, and the classical allocation problem behind thresholds.
+              Why softmax disperses under a fixed score spread and temperature, what exact zeros change, where softmax and α-entmax come from, and how an adaptive support differs from a fixed budget.
             </p>
             <div class="flex gap-2 flex-wrap">
-              <span class="tag">Sparse Attention</span>
-              <span class="tag">α-entmax</span>
+              <span class="tag"><span><span style="text-transform:none">α</span>-entmax</span></span>
               <span class="tag">Optimization</span>
+              <span class="tag">Length generalization</span>
             </div>
           </div>
-          <div class="text-teal text-lg mt-1 shrink-0" aria-hidden="true">
+          <div class="arrow text-teal text-lg mt-1" aria-hidden="true">
             <i class="fas fa-arrow-right"></i>
           </div>
-        </div>
-      </a>
+        </a>
 
-      <a href="blog/sparse-attention-2.html" class="post-card block rounded-2xl p-7 bg-white/40">
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div class="flex-1">
-            <div class="flex flex-wrap items-center gap-2 mb-3">
+        <a href="blog/sparse-attention-2.html" class="series-part">
+          <div class="part-num" aria-hidden="true"><small>Part</small>II</div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
               <time class="text-xs text-muted font-mono" datetime="2026-08">August 2026</time>
               <span class="text-rule">·</span>
-              <span class="text-xs font-medium text-teal">Sparse Attention · Part II</span>
+              <span class="text-xs text-muted">35 min read</span>
             </div>
-            <h2 class="font-display text-xl font-semibold mb-3 leading-snug">
-              How Sparse Attention Runs Fast and How Frontier Labs Do It
-            </h2>
+            <h3 class="font-display text-xl font-semibold mb-2 leading-snug">
+              <span class="sr-only">Part II: </span>How Sparse Attention Runs Fast and How Frontier Labs Do It
+            </h3>
             <p class="text-muted text-sm leading-relaxed mb-4">
-              How DeepSeek and MiniMax train sparse indexers, when sparsity saves computation, and how AdaSplash-2 uses threshold estimates and block masks.
+              Where a sparse layer spends and saves work, three ways to train a selector (DeepSeek’s DSA, MiniMax’s MSA and DashAttention), and how thresholds and block masks turn sparsity into skipped work.
             </p>
             <div class="flex gap-2 flex-wrap">
-              <span class="tag">Sparse Attention</span>
+              <span class="tag">Indexers</span>
               <span class="tag">GPU Kernels</span>
+              <span class="tag">Interactive</span>
             </div>
           </div>
-          <div class="text-teal text-lg mt-1 shrink-0" aria-hidden="true">
+          <div class="arrow text-teal text-lg mt-1" aria-hidden="true">
             <i class="fas fa-arrow-right"></i>
           </div>
-        </div>
-      </a>
+        </a>
+      </div>
 
       <a href="blog/slurm.html" class="post-card block rounded-2xl p-7 bg-white/40">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
