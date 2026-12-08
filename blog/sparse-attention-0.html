@@ -208,7 +208,7 @@
     </h1>
     <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Part 1 · A short history, and why top-k is only one branch</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
-      Sparse attention is older than the Transformer, and keeping the top-\(k\) tokens is only one way of doing
+      Sparse attention is older than transformers, and keeping the top-\(k\) tokens is only one way of doing
       it. In this post I go over what makes attention sparse, the main families of methods (hard attention, fixed
       patterns, top-\(k\) selection, and sparse normalizers like sparsemax and entmax), and how people tried to
       make each of them fast.
@@ -233,11 +233,11 @@
         </li>
         <li><a href="#history">3. A short history</a>
           <ul>
-            <li><a href="#before">3.1 Before the Transformer</a></li>
+            <li><a href="#before">3.1 Before transformers</a></li>
             <li><a href="#y2016">3.2 2016: sparsemax and Sparse Access Memory</a></li>
             <li><a href="#classical">3.3 An older problem: splitting a fixed budget</a></li>
             <li><a href="#program">3.4 After sparsemax: regularized attention</a></li>
-            <li><a href="#transformers">3.5 Sparse Transformers, 2017–2020</a></li>
+            <li><a href="#transformers">3.5 Sparse transformers, 2017–2020</a></li>
             <li><a href="#predict">3.6 Predicting the support</a></li>
             <li><a href="#llm">3.7 Long-context LLMs</a></li>
           </ul>
@@ -262,17 +262,17 @@
         In all three, a selector scores the context, keeps the top-\(k\) tokens or blocks, and softmax is applied only
         to those. They are great pieces of engineering, and I spend a good part of
         <a href="sparse-attention-2.html#frontier">Part 3</a> on how DSA and MiniMax’s MSA train their selectors.
-        But sparse attention has been around for much longer than these models, and in some form since before the
-        Transformer.
+        But sparse attention has been around for much longer than these models, and in some form since before
+        transformers.
       </p>
       <p>
         Some dates help here. Martins and Astudillo put sparsemax on arXiv on 5 February 2016, about sixteen months
-        before the Transformer paper. The title already says what it was for: <em>From Softmax to Sparsemax: A
+        before the transformer paper. The title already says what it was for: <em>From Softmax to Sparsemax: A
         Sparse Model of Attention and Multi-Label Classification</em>
         <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>. In October of the
         same year, Sparse Access Memory read from a neural memory through an approximate nearest-neighbour index that
         returned only a few rows <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>.
-        Top-\(k\) attention inside a Transformer reached arXiv in December 2019 (an earlier version had been
+        Top-\(k\) attention inside a transformer reached arXiv in December 2019 (an earlier version had been
         submitted to ICLR 2020 that September), and that paper already compared it with
         sparsemax and entmax <a class="cite" href="https://arxiv.org/abs/1912.11637">(Zhao et al., 2019)</a>.
         DeepSeek-V3.2-Exp was released in September 2025.
@@ -286,7 +286,7 @@
         things:
       </p>
       <ul class="pts">
-        <li><strong>Sparse attention is older than the Transformer.</strong> Hard attention, local attention windows,
+        <li><strong>Sparse attention is older than transformers.</strong> Hard attention, local attention windows,
           sparse normalizers and top-\(k\) memory reads all came before it.</li>
         <li><strong>Top-\(k\) is one way to make attention sparse.</strong> Fixed patterns, hard attention and sparse
           normalizers like sparsemax and α-entmax choose the support in different ways, and that affects how the model
@@ -605,7 +605,7 @@
         </figcaption>
       </figure>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="before">3.1 Before the Transformer</h3>
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="before">3.1 Before transformers</h3>
       <p>
         Hard attention is the oldest of these, and it was motivated by computation from the start: a system should not
         need to process its whole input at every step. Schmidhuber and Huber trained a network to move an artificial
@@ -689,7 +689,7 @@
           Sketch of a read in Sparse Access Memory, based on Rae et al. (2016). Purple steps get no gradient; teal steps
           are trained with backpropagation. The strip is a memory with 64 rows, and the \(K=4\) rows returned by the
           index are highlighted. Many of today’s indexer-based attention layers follow the same steps inside a
-          Transformer.
+          transformer.
         </figcaption>
       </figure>
 
@@ -697,7 +697,7 @@
         Figure 4 has basically the same structure as today’s indexer-based sparse attention: a cheap index proposes
         candidates without gradients, and the expensive differentiable computation runs only on those. Sparsemax has
         the structure of the other family: there is no index, and the normalizer itself decides which keys get zero.
-        Both came before the Transformer.
+        Both came before transformers.
       </p>
 
       <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="classical">3.3 An older problem: splitting a fixed budget</h3>
@@ -768,7 +768,7 @@
         &amp; Martins, 2019)</a>. A few months later, the Adaptively Sparse Transformer replaced softmax with α-entmax
         in every attention head, with a separate learned α for each head
         <a class="cite" href="https://arxiv.org/abs/1909.00015">(Correia, Niculae &amp; Martins, 2019)</a>.
-        As far as I know, it was the first Transformer with content-dependent sparse attention everywhere: exact zeros,
+        As far as I know, it was the first transformer with content-dependent sparse attention everywhere: exact zeros,
         a support size that changes with the input, and a level of sparsity learned from the task loss. It also showed
         that different heads end up with very different amounts of sparsity, which I come back to in
         <a href="sparse-attention.html#fixedalso">Part 2 §6.2</a>.
@@ -787,9 +787,9 @@
         <a href="sparse-attention.html#maps">Part 2 §4</a> goes through the core math.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="transformers">3.5 Sparse Transformers, 2017–2020</h3>
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="transformers">3.5 Sparse transformers, 2017–2020</h3>
       <p>
-        The Transformer paper itself already mentions sparse attention. Its complexity table has a row for
+        The transformer paper itself already mentions sparse attention. Its complexity table has a row for
         <em>restricted</em> self-attention, which costs \(O(r\cdot n\cdot d)\) when each position only attends to a
         neighbourhood of size \(r\), and the authors suggest it for very long sequences
         <a class="cite" href="https://arxiv.org/abs/1706.03762">(Vaswani et al., 2017)</a>. A few months later, Graph
@@ -797,7 +797,7 @@
         <a class="cite" href="https://arxiv.org/abs/1710.10903">(Veličković et al., 2018)</a>.
       </p>
       <p>
-        The earliest implementation of a sparse Transformer for sequences that I could find is from January 2018, for
+        The earliest implementation of a sparse transformer for sequences that I could find is from January 2018, for
         generating Wikipedia articles from long source documents
         <a class="cite" href="https://arxiv.org/abs/1801.10198">(Liu et al., 2018)</a>. Its decoder alternates
         <em>local</em> attention, within blocks of 256 tokens, with <em>memory-compressed</em> attention, where keys and
@@ -841,9 +841,9 @@
 
       <!-- FIGURE 5 -->
       <figure class="viz-card" aria-labelledby="fig5-title">
-        <h4 id="fig5-title">Early sparse Transformers</h4>
+        <h4 id="fig5-title">Early sparse transformers</h4>
         <p class="sub">Pick a model to see its attention pattern on the same scores.</p>
-        <div class="seg" id="fig5seg" role="group" aria-label="Choose a sparse Transformer"></div>
+        <div class="seg" id="fig5seg" role="group" aria-label="Choose a sparse transformer"></div>
         <div class="gal">
           <div id="fig5mat"></div>
           <div class="gal-desc" aria-live="polite">
@@ -854,7 +854,7 @@
           </div>
         </div>
         <figcaption class="fig-caption"><span class="fnum">Fig. 5.</span>
-          Attention patterns of early sparse Transformers, drawn as 20 × 20 causal masks so they are easy to compare
+          Attention patterns of early sparse transformers, drawn as 20 × 20 causal masks so they are easy to compare
           (the encoder versions also attend to future tokens). Every model normalizes the same synthetic scores inside
           its own pattern, so the differences only come from how the support is chosen. Colours match Figure 3: blue
           for fixed patterns, purple for content-dependent selection and routing, and teal for sparse normalizers.
@@ -863,7 +863,7 @@
       </figure>
 
       <p>
-        By the end of 2019, all the families in Figure 1 had been tried in Transformers, and people were comparing them
+        By the end of 2019, all the families in Figure 1 had been tried in transformers, and people were comparing them
         directly. The Explicit Sparse Transformer paper compared its top-\(k\) attention with sparsemax, 1.5-entmax and
         the learned-α entmax of Correia et al. on machine translation. Translation quality was similar, except for a
         lower sparsemax score on German–English. Speed was a different story, as Figure 6 shows.
@@ -1029,7 +1029,7 @@
         best-known recent sparse attention papers: NSA, MoBA, DeepSeek-V3.2 and MiniMax Sparse Attention. None of them
         mentions sparsemax or entmax.<span class="mref">†</span> To be fair, they also leave out other older work.
         None of the four cites the Explicit Sparse Transformer, which introduced row-wise top-\(k\) attention in
-        Transformers, or Sparse Access Memory, and only MoBA cites the Sparse Transformer or the Routing Transformer.
+        transformers, or Sparse Access Memory, and only MoBA cites the Sparse Transformer or the Routing Transformer.
         Four papers are not a proper bibliometric study, and none of them is meant to be a survey. Still, it matches
         what I keep seeing in reviews and reading groups.
       </p>
@@ -1522,7 +1522,7 @@ const MAP_NODES = [
 ];
 const MAP_BANDS = {
   2014: ['Soft attention for translation (Bahdanau, Cho & Bengio): a dense softmax over all source positions', 'https://arxiv.org/abs/1409.0473'],
-  2017: ['The Transformer (Vaswani et al., June 2017)', 'https://arxiv.org/abs/1706.03762'],
+  2017: ['The transformer architecture (Vaswani et al., June 2017)', 'https://arxiv.org/abs/1706.03762'],
   2022: ['FlashAttention: exact dense attention becomes IO-aware (Dao et al.)', 'https://arxiv.org/abs/2205.14135'],
 };
 const MAP_LINKS = [
@@ -1641,7 +1641,7 @@ function fig4(){
   svg.append('text').attr('x', W - 4).attr('y', Hh - 1).attr('text-anchor','end').attr('class','tokenlabel').style('font-size','11px').text('teal: the K rows read');
 }
 
-/* ================= Figure 5: early sparse Transformer patterns ================= */
+/* ================= Figure 5: early sparse transformer patterns ================= */
 function fig5(){
   const N = 20, rng = mulberry32(2019);
   // shared synthetic scores (causal), and token vectors for the hashing/clustering designs
@@ -1728,7 +1728,7 @@ function fig5(){
 /* ================= Figure 6: Zhao et al. (2019), Table 4 ================= */
 function fig6(){
   const ROWS = [
-    {name:'Softmax Transformer',         col:COL.soft, train:49, infer:7.0},
+    {name:'Softmax transformer',         col:COL.soft, train:49, infer:7.0},
     {name:'Top-k (Zhao et al.)',         col:COL.topk, train:48, infer:6.6},
     {name:'1.5-entmax',                  col:COL.ent,  train:40, infer:4.9},
     {name:'Sparsemax',                   col:COL.ent,  train:39, infer:3.0},
