@@ -152,16 +152,8 @@
   .map-tip.on{ opacity:1; }
   .map-tip b{ display:block; font-weight:600; margin-bottom:2px; }
   .map-tip span{ display:block; color:var(--muted); margin-top:4px; }
-  /* fig 4: SAM schematic (flow boxes as in Part 3) */
-  .diagram-flow{ display:flex; align-items:stretch; gap:8px; margin:14px 0; }
-  .diagram-flow > span:not(.flow-connector){ flex:1; display:flex; align-items:center; justify-content:center;
-    border:1px solid; border-radius:8px; padding:12px 10px; text-align:center; font-size:.84rem; line-height:1.45; }
-  .flow-chip-box{ background:rgba(10,124,106,.07); border-color:#0A7C6A !important; }
-  .flow-meta-box{ background:rgba(109,40,217,.07); border-color:#6D28D9 !important; }
-  .flow-hbm-box{ background:#F7F1E3; border-color:#AE9360 !important; }
-  .flow-connector{ align-self:center; color:var(--muted); flex:none; }
-  @media(max-width:600px){ .diagram-flow{ flex-direction:column; gap:4px; } .flow-connector{ transform:rotate(90deg); line-height:1; } .viz-card{ padding:16px 12px; } }
-  /* fig 5: pattern gallery */
+  @media(max-width:600px){ .viz-card{ padding:16px 12px; } }
+  /* fig 4: pattern gallery */
   .gal{ display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:22px; align-items:start; margin-top:14px; }
   @media(max-width:640px){ .gal{ grid-template-columns:minmax(0,1fr); } }
   .gal-desc .gy{ font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
@@ -450,23 +442,6 @@
         sparse normalizers are not alternatives to each other. They act at different steps, and they can be used
         together.
       </p>
-      <details class="fn">
-        <summary>A short glossary for the series</summary>
-        <div>
-          <p>
-            <strong>Support</strong>: the keys that get nonzero weight for a query.
-            <strong>Candidate set</strong>: the keys the normalizer is applied to; it contains the support.
-            <strong>Sparsity</strong>: the fraction of eligible keys with zero weight (token sparsity) or the fraction
-            of query–key tiles with no nonzero entry (block sparsity).
-            <strong>Budget</strong>: a limit on the number of candidates or nonzeros, such as \(k\); it can be fixed,
-            depend on the length, or be absent.
-            <strong>Exact</strong>: an implementation is exact when it reproduces the layer the model was trained with,
-            whatever that layer is, up to numerical precision.
-            <strong>Indexer</strong> (or selector): a separate, cheap scorer whose only job is to pick the candidate
-            set.
-          </p>
-        </div>
-      </details>
 
       <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="continuity">2.3 What happens when a score moves</h3>
       <p>
@@ -674,26 +649,8 @@
         updated every time the memory is written to, but the way it searches is fixed and is not learned.
       </p>
 
-      <!-- FIGURE 4 -->
-      <figure class="viz-card" aria-labelledby="fig4-title">
-        <h4 id="fig4-title">Sparse Access Memory, 2016</h4>
-        <div class="diagram-flow" aria-label="Sparse Access Memory read: query, approximate nearest-neighbour index, K rows, sparse read">
-          <span class="flow-chip-box"><span>Query from the controller</span></span><span class="flow-connector" aria-hidden="true">→</span>
-          <span class="flow-meta-box"><span>Approximate nearest-neighbour index<br/>(k-d trees or LSH)</span></span><span class="flow-connector" aria-hidden="true">→</span>
-          <span class="flow-meta-box"><span>\(K\) candidate rows<br/>(\(K\) = 4 or 8)</span></span><span class="flow-connector" aria-hidden="true">→</span>
-          <span class="flow-chip-box"><span>Read with \(K\) nonzero weights</span></span>
-        </div>
-        <div id="fig4mem"></div>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 4.</span>
-          Sketch of a read in Sparse Access Memory, based on Rae et al. (2016). Purple steps get no gradient; teal steps
-          are trained with backpropagation. The strip is a memory with 64 rows, and the \(K=4\) rows returned by the
-          index are highlighted. Many of today’s indexer-based attention layers follow the same steps inside a
-          transformer.
-        </figcaption>
-      </figure>
-
       <p>
-        Figure 4 has basically the same structure as today’s indexer-based sparse attention. A cheap index proposes
+        This is basically the same structure as today’s indexer-based sparse attention. A cheap index proposes
         candidates without gradients, and the expensive differentiable computation runs only on those. Sparsemax has
         the structure of the other family, where there is no index and the normalizer itself decides which keys get zero.
         Both came before transformers.
@@ -807,14 +764,16 @@
       </p>
       <p>
         In 2019, many more patterns appeared. Star-Transformer connected each token to its neighbours and to a shared
-        relay node <a class="cite" href="https://arxiv.org/abs/1902.09113">(Guo et al., 2019)</a>. The Sparse
+        relay node <a class="cite" href="https://arxiv.org/abs/1902.09113">(Guo et al., 2019)</a>. OpenAI’s Sparse
         Transformer split attention into strided patterns and wrote custom block-sparse GPU kernels, bringing the cost
         down to \(O(n\sqrt n)\) <a class="cite" href="https://arxiv.org/abs/1904.10509">(Child et al., 2019)</a>.
         Adaptive Attention Span let each head learn how far back to look, using a soft mask whose length is a learned
         parameter <a class="cite" href="https://arxiv.org/abs/1905.07799">(Sukhbaatar et al., 2019)</a>. Then two
-        content-dependent methods came out: the Adaptively Sparse Transformer in August, and in December the Explicit
-        Sparse Transformer, which keeps only the \(k\) largest scores of each row before the softmax
-        <a class="cite" href="https://arxiv.org/abs/1912.11637">(Zhao et al., 2019)</a>. On their translation tasks
+        content-dependent methods came out: the Adaptively Sparse Transformer in August
+        <a class="cite" href="https://arxiv.org/abs/1909.00015">(Correia, Niculae &amp; Martins, 2019)</a>, and in
+        December the Explicit Sparse Transformer
+        <a class="cite" href="https://arxiv.org/abs/1912.11637">(Zhao et al., 2019)</a>, which keeps only the
+        \(k\) largest scores of each row before the softmax. On their translation tasks
         the authors tried \(k\in\{4,8,16,32\}\), and \(k=8\) gave consistent gains over the dense baseline.
       </p>
       <p>
@@ -835,24 +794,24 @@
         <a class="cite" href="https://arxiv.org/abs/2004.05150">(Longformer; Beltagy, Peters &amp; Cohan, 2020)</a>
         and window, global and random patterns
         <a class="cite" href="https://arxiv.org/abs/2007.14062">(BigBird; Zaheer et al., 2020)</a> became the standard
-        choice for long documents. Figure 5 shows these patterns side by side.
+        choice for long documents. Figure 4 shows these patterns side by side.
       </p>
 
-      <!-- FIGURE 5 -->
-      <figure class="viz-card" aria-labelledby="fig5-title">
-        <h4 id="fig5-title">Early sparse transformers</h4>
+      <!-- FIGURE 4 -->
+      <figure class="viz-card" aria-labelledby="fig4-title">
+        <h4 id="fig4-title">Early sparse transformers</h4>
         <p class="sub">Pick a model to see its attention pattern on the same scores.</p>
-        <div class="seg" id="fig5seg" role="group" aria-label="Choose a sparse transformer"></div>
+        <div class="seg" id="fig4seg" role="group" aria-label="Choose a sparse transformer"></div>
         <div class="gal">
-          <div id="fig5mat"></div>
+          <div id="fig4mat"></div>
           <div class="gal-desc" aria-live="polite">
-            <div class="gy" id="fig5y"></div>
-            <div class="gt" id="fig5t"></div>
-            <p id="fig5d"></p>
-            <div class="gs" id="fig5s"></div>
+            <div class="gy" id="fig4y"></div>
+            <div class="gt" id="fig4t"></div>
+            <p id="fig4d"></p>
+            <div class="gs" id="fig4s"></div>
           </div>
         </div>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 5.</span>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 4.</span>
           Attention patterns of early sparse transformers, drawn as 20 × 20 causal masks so they are easy to compare
           (the encoder versions also attend to future tokens). Every model normalizes the same synthetic scores inside
           its own pattern, so the differences only come from how the support is chosen. Colours match Figure 3: blue
@@ -864,16 +823,17 @@
       <p>
         By the end of 2019, all the families in Figure 1 had been tried in transformers, and people were comparing them
         directly. The Explicit Sparse Transformer paper compared its top-\(k\) attention with sparsemax, 1.5-entmax and
-        the learned-α entmax of Correia et al. on machine translation. Translation quality was similar, except for a
-        lower sparsemax score on German–English. Speed was a different story, as Figure 6 shows.
+        the learned-α entmax of <a class="cite" href="https://arxiv.org/abs/1909.00015">Correia et al. (2019)</a>
+        on machine translation. Translation quality was similar, except for a
+        lower sparsemax score on German–English. Speed was a different story, as Figure 5 shows.
       </p>
 
-      <!-- FIGURE 6 -->
-      <figure class="viz-card" aria-labelledby="fig6-title">
-        <h4 id="fig6-title">Throughput in December 2019</h4>
+      <!-- FIGURE 5 -->
+      <figure class="viz-card" aria-labelledby="fig5-title">
+        <h4 id="fig5-title">Throughput in December 2019</h4>
         <p class="sub">Thousands of tokens per second, as reported by Zhao et al. (2019), Table 4.</p>
-        <div id="fig6"></div>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 6.</span>
+        <div id="fig5"></div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 5.</span>
           Training and inference speed on IWSLT 2014 German–English, measured in PyTorch with an inference batch size
           of 128. The same table reports De–En BLEU scores of 35.3 (softmax), 35.6 (top-\(k\)), 35.6 (1.5-entmax), 31.2
           (sparsemax) and 35.5 (learned α). These numbers come from 2019 implementations, where the sort- or
@@ -920,9 +880,9 @@
         memory, but it still computes every score, so exact top-\(k\) is not subquadratic by itself.
       </p>
 
-      <!-- FIGURE 7 -->
-      <figure class="viz-card" aria-labelledby="fig7-title">
-        <h4 id="fig7-title">One engineering problem, two goals</h4>
+      <!-- FIGURE 6 -->
+      <figure class="viz-card" aria-labelledby="fig6-title">
+        <h4 id="fig6-title">One engineering problem, two goals</h4>
         <svg viewBox="0 0 720 330" role="img" aria-label="Diagram: from queries and keys, a budgeted selector picks k candidates and runs softmax on them; a support predictor recovers the support of an entmax distribution, whose size depends on the scores.">
           <defs>
             <marker id="f7arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -958,7 +918,7 @@
           <text x="170" y="318" text-anchor="middle" style="font:italic 400 12.5px Inter; fill:#6D28D9">exact relative to a top-k model</text>
           <text x="550" y="318" text-anchor="middle" style="font:italic 400 12.5px Inter; fill:#0A7C6A">exact relative to full-context entmax</text>
         </svg>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 7.</span>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 6.</span>
           Two goals that share the same engineering problem. A budgeted selector picks \(k\) candidates and normalizes
           over them; whether this approximates anything else depends on the model it is used in. A support predictor
           tries to recover the support of a sparse distribution, whose size depends on the scores. Missing a key from
@@ -1025,23 +985,12 @@
       <p>
         This post started from something I noticed. I searched the full text, including the references, of four of the
         best-known recent sparse attention papers: NSA, MoBA, DeepSeek-V3.2 and MiniMax Sparse Attention. None of them
-        mentions sparsemax or entmax.<span class="mref">†</span> To be fair, they also leave out other older work.
+        mentions sparsemax or entmax. To be fair, they also leave out other older work.
         None of the four cites the Explicit Sparse Transformer, which introduced row-wise top-\(k\) attention in
         transformers, or Sparse Access Memory, and only MoBA cites the Sparse Transformer or the Routing Transformer.
         Four papers are not a proper bibliometric study, and none of them is meant to be a survey. Still, it matches
         what I keep seeing in reviews and reading groups.
       </p>
-      <details class="fn">
-        <summary>† How I checked</summary>
-        <div>
-          <p>
-            I searched the arXiv HTML versions (NSA v2, MoBA v1, DeepSeek-V3.2 v1, MSA v1), including the reference
-            lists, for “sparsemax,” “entmax,” “Tsallis,” “Adaptively Sparse” and the last names of the sparsemax and
-            entmax authors, in December 2026. The only match was unrelated (an editor of an ACL volume in one of the
-            bibliographies). Later versions of these papers may differ.
-          </p>
-        </div>
-      </details>
       <p>
         This was not always the case. As we saw in Section 3.5, papers from 2019 and 2020 knew about the different
         approaches and compared them. Here are my guesses for what changed, in no particular order. I don’t have
@@ -1049,7 +998,7 @@
       </p>
       <ul class="pts">
         <li><strong>Efficiency became the main goal.</strong> Sparsemax was originally motivated by selectivity and
-          interpretability, and in 2019 its implementations were slower than softmax (Figure 6). That was a fair
+          interpretability, and in 2019 its implementations were slower than softmax (Figure 5). That was a fair
           criticism back then, but it kept being repeated after the kernels got faster, and it became a reason to ignore
           the whole family.</li>
         <li><strong>Softmax became a given.</strong> The question changed from “which normalizer should we use?” to
@@ -1622,21 +1571,8 @@ function fig3(){
   wrap.addEventListener('scroll', hideTip, {passive:true});
 }
 
-/* ================= Figure 4: a SAM read (schematic strip) ================= */
+/* ================= Figure 4: early sparse transformer patterns ================= */
 function fig4(){
-  const N = 64, Ksel = [9, 23, 24, 51], W = 720, Hh = 46, w = (W - 8)/N;
-  const svg = d3.select('#fig4mem').append('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('aria-hidden','true');
-  for (let i = 0; i < N; i++){
-    const on = Ksel.includes(i);
-    svg.append('rect').attr('x', 4 + i*w + 1).attr('y', 6).attr('width', w - 2).attr('height', 26).attr('rx', 2)
-      .attr('fill', on ? '#0A7C6A' : 'rgba(14,31,28,.07)');
-  }
-  svg.append('text').attr('x', 4).attr('y', Hh - 1).attr('class','tokenlabel').style('font-size','11px').text('memory rows 1 … N');
-  svg.append('text').attr('x', W - 4).attr('y', Hh - 1).attr('text-anchor','end').attr('class','tokenlabel').style('font-size','11px').text('teal: the K rows read');
-}
-
-/* ================= Figure 5: early sparse transformer patterns ================= */
-function fig5(){
   const N = 20, rng = mulberry32(2019);
   // shared synthetic scores (causal), and token vectors for the hashing/clustering designs
   const Z = d3.range(N).map(i => d3.range(i + 1).map(j => 0.9*gauss(rng) + (j === i ? 1.0 : 0) + (j === 3 || j === 13 ? 1.3 : 0)));
@@ -1683,10 +1619,10 @@ function fig5(){
       d:'A window, a global token and two random keys per query. The paper proves that this pattern keeps the theoretical guarantees of full attention (universal approximation and Turing completeness).'},
   ];
   const cell = 14, pad = 2, M = N*cell, W = M + 2*pad;
-  const svg = d3.select('#fig5mat').append('svg').attr('viewBox', `0 0 ${W} ${W}`).attr('role','img');
+  const svg = d3.select('#fig4mat').append('svg').attr('viewBox', `0 0 ${W} ${W}`).attr('role','img');
   const rects = d3.range(N).map(i => d3.range(i + 1).map(j => svg.append('rect').attr('x', pad + j*cell + .6).attr('y', pad + i*cell + .6)
     .attr('width', cell - 1.2).attr('height', cell - 1.2).attr('rx', 1.6)));
-  const seg = document.getElementById('fig5seg');
+  const seg = document.getElementById('fig4seg');
   D.forEach((d, k) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = d.btn; b.dataset.k = d.k;
     b.setAttribute('aria-pressed', k === 0 ? 'true' : 'false'); if (k === 0) b.classList.add('on');
@@ -1708,10 +1644,10 @@ function fig5(){
         else r.attr('fill', ZERO_FILL).attr('stroke', ZERO_STROKE).attr('stroke-width', .6);
       });
     }
-    document.getElementById('fig5y').textContent = d.year;
-    document.getElementById('fig5t').textContent = d.name;
-    document.getElementById('fig5d').textContent = d.d;
-    document.getElementById('fig5s').textContent = `Mean support: ${(tot/N).toFixed(1)} of ${((N + 1)/2).toFixed(1)} eligible keys per query.`;
+    document.getElementById('fig4y').textContent = d.year;
+    document.getElementById('fig4t').textContent = d.name;
+    document.getElementById('fig4d').textContent = d.d;
+    document.getElementById('fig4s').textContent = `Mean support: ${(tot/N).toFixed(1)} of ${((N + 1)/2).toFixed(1)} eligible keys per query.`;
     svg.attr('aria-label', `${d.name} support pattern on a 20 by 20 causal grid`);
     seg.querySelectorAll('button').forEach(b => { const on = b.dataset.k === key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   }
@@ -1719,8 +1655,8 @@ function fig5(){
   draw(D[0].k);
 }
 
-/* ================= Figure 6: Zhao et al. (2019), Table 4 ================= */
-function fig6(){
+/* ================= Figure 5: Zhao et al. (2019), Table 4 ================= */
+function fig5(){
   const ROWS = [
     {name:'Softmax transformer',         col:COL.soft, train:49, infer:7.0},
     {name:'Top-k (Zhao et al.)',         col:COL.topk, train:48, infer:6.6},
@@ -1730,7 +1666,7 @@ function fig6(){
   ];
   const W = 720, rowH = 30, mT = 30, lab = 170, gapC = 34, Hh = mT + ROWS.length*rowH + 8;
   const colW = (W - lab - gapC)/2;
-  const svg = d3.select('#fig6').append('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('role','img')
+  const svg = d3.select('#fig5').append('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('role','img')
     .attr('aria-label', 'Training and inference throughput in thousands of tokens per second: softmax 49 and 7.0, top-k 48 and 6.6, 1.5-entmax 40 and 4.9, sparsemax 39 and 3.0, learned-alpha entmax 13 and 0.6');
   [['Training', 'train', 50, lab], ['Inference', 'infer', 7.2, lab + colW + gapC]].forEach(([title, key, max, x0]) => {
     const x = d3.scaleLinear().domain([0, max]).range([0, colW - 40]);
@@ -1747,8 +1683,8 @@ function fig6(){
     .style('font','500 12.5px Inter').style('fill', r.col).text(r.name));
 }
 
-/* ================= Figure 7: token strips for the two branches ================= */
-function fig7(){
+/* ================= Figure 6: token strips for the two branches ================= */
+function fig6(){
   const draw = (gid, cx, col, rows) => {
     const g = d3.select(gid), n = 12, w = 15, gap = 3, x0 = cx - (n*w + (n - 1)*gap)/2;
     rows.forEach((sel, r) => sel.forEach((on, j) => g.append('rect').attr('x', x0 + j*(w + gap)).attr('y', 160 + r*13 - 4)
@@ -1762,7 +1698,7 @@ function fig7(){
 
 /* ================= boot ================= */
 function boot(){
-  [fig1, fig2, fig3, fig4, fig5, fig6, fig7].forEach(f => { try { f(); } catch(e){ console.error(f.name, e); } });
+  [fig1, fig2, fig3, fig4, fig5, fig6].forEach(f => { try { f(); } catch(e){ console.error(f.name, e); } });
   document.getElementById('year').textContent = new Date().getFullYear();
 }
 function renderMath(){ if (window.renderMathInElement) renderMathInElement(document.body, {
