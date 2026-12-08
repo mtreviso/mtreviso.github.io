@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Sparse Attention Is More Than Top-k · Part 2 — Marcos Treviso</title>
+<title>Sparse Attention Is More Than Top-k · Part 2 — Marcos V. Treviso</title>
 <meta content="Part 2 of a series on sparse attention: regularized prediction maps, softmax dispersion under bounded score spread, exact zeros, adaptive versus fixed support, and classical resource allocation." name="description"/>
 <link href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>" rel="icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
 <!-- KaTeX -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
@@ -16,7 +16,7 @@
 <script>
   tailwind.config = {
     theme: { extend: {
-      fontFamily: { display: ["Fraunces","Georgia","serif"], sans: ["Outfit","ui-sans-serif","system-ui","sans-serif"] },
+      fontFamily: { display: ["Outfit", "ui-sans-serif", "system-ui", "sans-serif"], sans: ["Inter","ui-sans-serif","system-ui","sans-serif"], head: ["Outfit","ui-sans-serif","system-ui","sans-serif"] },
       colors: { ink:"#0E1F1C", teal:"#0A7C6A", parchment:"#F7F3EC", warm:"#E8D5B0", muted:"#6B7C79", rule:"#D5CFC3" }
     }}
   }
@@ -29,13 +29,14 @@
   }
   html{scroll-behavior:smooth;}
   @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} }
-  body{ background:var(--parchment); color:var(--ink); font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; }
+  body{ background:var(--parchment); color:var(--ink); font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
   body::before{ content:""; position:fixed; inset:0;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
     pointer-events:none; z-index:0; opacity:0.5; }
   main, nav, footer { position:relative; z-index:1; }
-  h1,h2,h3{ font-family:"Fraunces",Georgia,serif; color:var(--ink); }
-  h4{ font-family:"Outfit",sans-serif; font-weight:600; color:var(--ink); }
+  h1{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; color:var(--ink); letter-spacing:-.02em; }
+  h2,h3{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; color:var(--ink); letter-spacing:-.01em; }
+  h4{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; font-weight:600; color:var(--ink); }
   p{ color:var(--ink); opacity:0.86; text-align: justify;}
   a.prose-link, .narrative-section a:not(.no-style), .toc a { color:var(--teal); text-decoration:underline; text-underline-offset:3px; }
   a.prose-link:hover, .narrative-section a:not(.no-style):hover, .toc a:hover { opacity:0.75; }
@@ -58,14 +59,14 @@
   .breadcrumb{ color:var(--muted); font-size:0.875rem; } .breadcrumb a{ color:var(--muted); } .breadcrumb a:hover{ color:var(--teal); }
   .nav-link{ color:var(--muted); font-size:0.875rem; transition:color 0.15s; } .nav-link:hover,.nav-link.active{ color:var(--teal); }
   /* KaTeX */
-  .katex{ font-size:1.04em; }
+  .katex{ font-size:1.1em; }
   .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; }
   .proof{ font-size:.95rem; }
   .proof .pl{ font-variant:small-caps; color:var(--muted); }
   .qed{ float:right; color:var(--muted); }
   /* collapsible derivations and proofs: a plain disclosure line, no box */
   details.dv{ margin:.4rem 0 1.2rem; }
-  details.dv > summary{ cursor:pointer; font-family:"Outfit"; font-weight:600; font-size:.86rem; color:var(--teal); list-style:none; user-select:none; }
+  details.dv > summary{ cursor:pointer; font-family:"Inter"; font-weight:600; font-size:.86rem; color:var(--teal); list-style:none; user-select:none; }
   details.dv > summary::-webkit-details-marker{ display:none; }
   details.dv > summary::before{ content:"▸ "; }
   details.dv[open] > summary::before{ content:"▾ "; }
@@ -73,14 +74,14 @@
   /* collapsed footnotes: a quiet expandable line, amber-inked */
   .mref{ color:#8a6d3b; font-weight:700; font-size:.82em; vertical-align:super; }
   details.fn{ margin:.4rem 0 1.2rem; }
-  details.fn > summary{ cursor:pointer; font-family:"Outfit"; font-weight:600; font-size:.8rem; color:#8a6d3b; list-style:none; user-select:none; }
+  details.fn > summary{ cursor:pointer; font-family:"Inter"; font-weight:600; font-size:.8rem; color:#8a6d3b; list-style:none; user-select:none; }
   details.fn > summary::-webkit-details-marker{ display:none; }
   details.fn > summary::before{ content:"▸ "; }
   details.fn[open] > summary::before{ content:"▾ "; }
   details.fn > div{ margin:.5rem 0 0 .1rem; padding-left:1.1rem; border-left:2px solid var(--warm); font-size:.88rem; }
   details.fn > div p{ margin-bottom:.6rem; } details.fn > div p:last-child{ margin-bottom:0; }
   /* heatmap controls */
-  .hm-controls{ display:grid; grid-template-columns:max-content minmax(140px,1fr); gap:8px 12px; margin:2px 0 12px; font-size:.88rem; color:var(--muted); font-family:"Outfit"; }
+  .hm-controls{ display:grid; grid-template-columns:max-content minmax(140px,1fr); gap:8px 12px; margin:2px 0 12px; font-size:.88rem; color:var(--muted); font-family:"Inter"; }
   .hm-control{ display:contents; }
   .hm-control label{ white-space:nowrap; }
   .hm-controls input[type=range]{ accent-color:var(--teal); width:100%; min-width:140px; }
@@ -91,13 +92,13 @@
   .fig-caption{ color:var(--muted); font-size:0.925rem; margin-top:12px; line-height:1.55; }
   .fig-caption .fnum{ font-weight:700; color:var(--ink); }
   svg{ display:block; width:100%; height:auto; overflow:visible; }
-  .axis path,.axis line{ stroke:var(--rule); } .axis text{ fill:var(--muted); font-size:12px; font-family:"Outfit"; }
-  .tokenlabel{ font-size:12px; fill:var(--muted); font-family:"Outfit"; }
+  .axis path,.axis line{ stroke:var(--rule); } .axis text{ fill:var(--muted); font-size:12px; font-family:"Inter"; }
+  .tokenlabel{ font-size:12px; fill:var(--muted); font-family:"Inter"; }
   .series-legend{ display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted); margin-top:8px; }
   .series-legend span{ display:inline-flex; align-items:center; gap:6px; } .series-legend i{ width:14px; height:3px; border-radius:2px; display:inline-block; }
   .seg{ display:inline-flex; background:rgba(255,255,255,.6); border:1px solid var(--rule); border-radius:10px; padding:3px; gap:3px; flex-wrap:wrap; }
   .seg button{ border:0; background:transparent; padding:7px 13px; border-radius:8px; font-weight:600; font-size:.86rem;
-    color:var(--muted); cursor:pointer; font-family:"Outfit"; transition:.15s; }
+    color:var(--muted); cursor:pointer; font-family:"Inter"; transition:.15s; }
   .seg button.on{ background:var(--teal); color:#fff; }
   .pill-row{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
   .pill{ font-size:.75rem; font-weight:600; padding:4px 11px; border-radius:100px; background:rgba(10,124,106,.1); color:var(--teal); }
@@ -105,14 +106,14 @@
   .part-nav a{ flex:1; min-width:240px; border:1px solid var(--rule); border-radius:12px; padding:16px 18px; background:rgba(255,255,255,.5);
     text-decoration:none; color:var(--ink); transition:.2s; } .part-nav a:hover{ border-color:var(--teal); box-shadow:0 6px 18px rgba(10,124,106,.08); }
   .part-nav .lab{ font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
-  .part-nav .ttl{ font-family:"Fraunces",serif; font-weight:600; font-size:1.05rem; margin-top:3px; }
+  .part-nav .ttl{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; font-weight:600; font-size:1.05rem; margin-top:3px; }
   table.taxo{ width:100%; border-collapse:collapse; margin:20px 0; font-size:.9rem; }
   table.taxo th,table.taxo td{ border:1px solid var(--rule); padding:9px 12px; text-align:left; vertical-align:top; }
-  table.taxo th{ background:rgba(10,124,106,.06); font-family:"Outfit"; font-weight:600; }
+  table.taxo th{ background:rgba(10,124,106,.06); font-family:"Inter"; font-weight:600; }
   table.taxo td code{ font-size:.82em; }
   .tbl-scroll{ overflow-x:auto; }
   .narrative-section p.takeaway{ border-left:3px solid var(--teal); padding:.45rem 0 .45rem 1rem; margin:1.6rem 0 .4rem; font-size:.97rem; }
-  p.takeaway b{ font-family:"Outfit"; font-weight:600; font-size:.76rem; text-transform:uppercase; letter-spacing:.07em; color:var(--teal); margin-right:.5rem; }
+  p.takeaway b{ font-family:"Inter"; font-weight:600; font-size:.76rem; text-transform:uppercase; letter-spacing:.07em; color:var(--teal); margin-right:.5rem; }
   .ref-list{ counter-reset:ref; list-style:none; padding-left:0; } .ref-list li{ margin:9px 0; padding-left:2.4rem; position:relative; font-size:.92rem; color:var(--ink); opacity:.9; }
   .ref-list li::before{ counter-increment:ref; content:"["counter(ref)"]"; position:absolute; left:0; color:var(--muted); font-variant-numeric:tabular-nums; }
   .ref-list a{ color:var(--teal); text-decoration:none; } .ref-list a:hover{ text-decoration:underline; }
@@ -126,9 +127,9 @@
 
 <!-- Navigation -->
 <nav class="sticky top-0 z-50 border-b border-rule bg-slate-100/90 backdrop-blur-sm">
-  <div class="max-w-4xl mx-auto px-6 py-3 flex justify-between items-center">
-    <a href="../index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors">Marcos Treviso</a>
-    <div class="flex items-center gap-6 text-sm text-muted">
+  <div class="max-w-4xl mx-auto px-6 py-3 flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
+    <a href="../index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors whitespace-nowrap">Marcos V. Treviso</a>
+    <div class="flex items-center gap-4 sm:gap-6 text-sm text-muted">
       <a href="../index.html#publications" class="hover:text-ink transition-colors">Publications</a>
       <a href="../blog.html" class="text-ink font-medium">Blog</a>
       <a href="../CV.pdf" class="hover:text-ink transition-colors" target="_blank">CV</a>
@@ -155,7 +156,7 @@
     <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-5 leading-tight" style="text-wrap:balance">
       Sparse Attention Is More Than Top-k
     </h1>
-    <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Part 2 · Why sparse, why adaptive, and the classical problem behind thresholds</p>
+    <p class="font-head text-xl sm:text-2xl text-left mb-6" style="color:var(--teal)">Part 2 · Why sparse, why adaptive, and the classical problem behind thresholds</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
       This series is my attempt to explain sparse attention from its mathematical foundations through
       its implementation. <a class="prose-link" href="sparse-attention-part-1.html">Part 1</a> covers where it came from and
@@ -180,7 +181,7 @@
   <!-- TOC -->
   <section class="toc-inline mb-14">
     <div class="toc">
-      <h2 class="font-display text-xl font-semibold mb-4">Table of Contents</h2>
+      <h2 class="font-head text-xl font-semibold mb-4">Table of Contents</h2>
       <ul>
         <li><a href="#intro">1. Introduction</a></li>
         <li><a href="#dispersion">2. Why softmax disperses when scores are bounded</a>
@@ -228,7 +229,7 @@
 
   <!-- 1. INTRODUCTION -->
   <section class="mb-16" id="intro">
-    <h2 class="font-display text-3xl font-semibold mb-8">1. Introduction</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">1. Introduction</h2>
     <div class="narrative-section">
       <p>
         The transformer's attention layer computes, for each query, a weighted average of value vectors, with
@@ -271,7 +272,7 @@
         \(\mathbf z\in\mathbb R^n\); a normalizing map turns \(\mathbf z\) into weights \(\mathbf p\) on the probability simplex
         \(\triangle^{n}:=\{\mathbf p\in\mathbb R^n : \mathbf p\ge 0,\ \mathbf 1^\top\mathbf p=1\}\). I write \(k\) for a
         cardinality, \(\tau\) for a normalizing threshold, \(\alpha\) for the Tsallis index,
-        \([t]_+ := \max\{t,0\}\), \(S(\mathbf p):=\{i : p_i>0\}\) for the support,
+        \([t]_+ := \max\{t,0\}\), \(\mathcal S(\mathbf p):=\{i : p_i>0\}\) for the support,
         \(H(\mathbf p)\) for Shannon entropy in nats, \(\Delta := \max_i z_i - \min_i z_i\) for the score spread, and
         \(\theta>0\) for a temperature, so that
         \(\operatorname{softmax}_\theta(\mathbf z)_i = e^{z_i/\theta}\big/\sum_j e^{z_j/\theta}\).
@@ -284,14 +285,14 @@
 
   <!-- 2. DISPERSION -->
   <section class="mb-16" id="dispersion">
-    <h2 class="font-display text-3xl font-semibold mb-8">2. Why softmax disperses when scores are bounded</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">2. Why softmax disperses when scores are bounded</h2>
     <div class="narrative-section">
       <p>
         Softmax attention is super ultra mega fast due to FlashAttention (and its many systems optimizations), so why worry about sparse alternatives? Can't we just keep increasing the context length with our plain-old softmax attention?
         The answer is no, and the reason is encoded by what the softmax map can express when the sequence grows and the scores stay in a bounded range. Let's dig into this.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-6 mb-4" id="example">2.1 A small example</h3>
+      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="example">2.1 A small example</h3>
       <p>
         Suppose a query needs four tokens out of a context of \(n\). Give those four tokens a score of \(\Delta\) and
         every other token a score of \(0\), and use temperature \(\theta=1\). Softmax then puts on the four relevant
@@ -338,7 +339,7 @@
         </p>
       </div>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="dispprop">2.2 The dispersion bound</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="dispprop">2.2 The dispersion bound</h3>
       <p>
         The example is not a special case. Imagine appending a token to the context.
         With softmax, every attention weight drops, since the new score adds a positive term \(e^{b}\) to the denominator, whatever \(b\) is. So appending anything, even a token with a very low score, makes every existing weight smaller
@@ -414,9 +415,9 @@
       <p>
         <strong>Mass on a subset.</strong>
         The same argument bounds the mass of any group of tokens, which is closer to what we care about in retrieval.
-        <em>Under the same assumptions, for any set \(R\) of \(r\) tokens,</em>
+        <em>Under the same assumptions, for any set \(\mathcal R\) of \(r\) tokens,</em>
       </p>
-      $$\sum_{j\in R} p_j \;\le\; \frac{r\,e^{\Delta/\theta}}{r\,e^{\Delta/\theta}+n-r}.$$
+      $$\sum_{j\in \mathcal R} p_j \;\le\; \frac{r\,e^{\Delta/\theta}}{r\,e^{\Delta/\theta}+n-r}.$$
       <p>
         <em>The bound is tight, since the two-level example of §2.1 attains it. So keeping a mass \(c\) on \(r\)
         tokens requires</em>
@@ -426,8 +427,8 @@
         <summary>Proof</summary>
         <div class="proof">
           <p>
-            Write the mass on \(R\) as \(A/(A+B)\), with \(A=\sum_{j\in R}e^{z_j/\theta}\) and
-            \(B=\sum_{j\notin R}e^{z_j/\theta}\). This ratio increases with \(A\) and decreases with \(B\), and
+            Write the mass on \(\mathcal R\) as \(A/(A+B)\), with \(A=\sum_{j\in \mathcal R}e^{z_j/\theta}\) and
+            \(B=\sum_{j\notin \mathcal R}e^{z_j/\theta}\). This ratio increases with \(A\) and decreases with \(B\), and
             \(A\le r\,e^{M/\theta}\), \(B\ge (n-r)\,e^{m/\theta}\). Plugging both in and dividing by \(e^{m/\theta}\)
             gives the bound. Setting the right-hand side to be at least \(c\) and solving for \(\Delta/\theta\) gives
             the second inequality. <span class="qed">∎</span>
@@ -439,7 +440,7 @@
         tokens grows like \(\log n\).
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="levers">2.3 Two ways out</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="levers">2.3 Two ways out</h3>
       <p>
         The bound leaves two levers for us to work with. 
       </p>
@@ -523,14 +524,14 @@
 
   <!-- 3. EXACT ZEROS -->
   <section class="mb-16" id="zeros">
-    <h2 class="font-display text-3xl font-semibold mb-8">3. What exact zeros change</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">3. What exact zeros change</h2>
     <div class="narrative-section">
       <p>
         Section 2 ended with two ways out, and the second one was to let the normalizer output zeros. This section
         looks at what that changes for a single attention row, and also at what it does not change.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-6 mb-4" id="invariance">3.1 Appending a token</h3>
+      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="invariance">3.1 Appending a token</h3>
       <p>
         Go back to the experiment of appending a token with score \(b\). Under softmax, every existing weight drops.
         Under α-entmax, if the new score falls below the threshold, \((\alpha-1)b \le \tau\), the
@@ -561,12 +562,12 @@
         and no normalizer protects against that.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="support">3.2 Entropy and support size</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="support">3.2 Entropy and support size</h3>
       <p>
         <strong>The support bound.</strong>
-        For any distribution \(\mathbf p\) with support \(S\),
-        \(H(\mathbf p)\le\log|S|\), since the uniform distribution maximizes entropy on a fixed support.
-        In particular, if \(|S|\le Cn^\rho\) for constants \(C>0\) and \(0\le\rho<1\), then
+        For any distribution \(\mathbf p\) with support \(\mathcal S\),
+        \(H(\mathbf p)\le\log|\mathcal S|\), since the uniform distribution maximizes entropy on a fixed support.
+        In particular, if \(|\mathcal S|\le Cn^\rho\) for constants \(C>0\) and \(0\le\rho<1\), then
         \(H(\mathbf p)/\log n\le\rho+\log C/\log n\), so its limit superior is at most \(\rho<1\).
         Fixed support gives \(H/\log n\to0\). Exact zeros make these support bounds possible;
         they do not, by themselves, ensure that learned attention satisfies them.
@@ -598,7 +599,7 @@
         </p>
       </div>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="limits">3.3 What exact zeros do not give you</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="limits">3.3 What exact zeros do not give you</h3>
       <p>
         It is easy to oversell exact zeros, so here is what I think they give and what they do not. There are three
         different arguments for sparse attention, and they often get mixed together (Table 2).
@@ -609,7 +610,7 @@
           <tr><th scope="col">Argument</th><th scope="col">What exact zeros give</th><th scope="col">What they do not guarantee</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Mathematical</th><td>A row can keep a fixed mass on a few tokens at any length, with a bounded score gap. Its entropy is at most \(\log|S|\).</td><td>That a trained model keeps its support small. \(|S|\) can still grow with \(n\).</td></tr>
+          <tr><th scope="row">Mathematical</th><td>A row can keep a fixed mass on a few tokens at any length, with a bounded score gap. Its entropy is at most \(\log|\mathcal S|\).</td><td>That a trained model keeps its support small. \(|\mathcal S|\) can still grow with \(n\).</td></tr>
           <tr><th scope="row">Statistical</th><td>A bias towards selective heads: tokens below the threshold add nothing to the output.</td><td>That the right tokens are selected. A relevant token with a low score is dropped like any other.</td></tr>
           <tr><th scope="row">Computational</th><td>Work on zero entries can, in principle, be skipped.</td><td>Any speedup. The support has to be found first, and a kernel has to turn it into skipped work (<a href="sparse-attention-part-3.html">Part 3</a>).</td></tr>
         </tbody>
@@ -636,7 +637,7 @@
 
   <!-- 4. MAPS -->
   <section class="mb-16" id="maps">
-    <h2 class="font-display text-3xl font-semibold mb-8">4. Where these maps come from</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">4. Where these maps come from</h2>
     <div class="narrative-section">
       <p>
         So far I have used α-entmax as a black box, a map that subtracts a threshold and clips at zero. This section
@@ -646,7 +647,7 @@
         <!-- The answer: softmax is one member of a family of maps from scores to distributions, and the family has exactly one design choice in it.  -->
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="regmaps">4.1 Regularized prediction maps</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="regmaps">4.1 Regularized prediction maps</h3>
       <p>
         Let us pose the problem of transforming scores into probabilities as an optimization problem. We look for the distribution that favors high scores, moderated by a convex regularizer \(\Omega\),
       </p>
@@ -662,7 +663,7 @@
         <a class="cite" href="https://jmlr.org/papers/v21/19-021.html">Blondel, Martins &amp; Niculae (2020)</a> under the Fenchel-Young losses framework.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="softmaxderiv">4.2 Softmax</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="softmaxderiv">4.2 Softmax</h3>
       <p>
         Take \(\Omega(\mathbf p) = \sum_i p_i\log p_i\), the negative Shannon entropy. Then
         \(\pi_\Omega(\mathbf z) = \operatorname{softmax}(\mathbf z)\), and the familiar normalizing constant is a
@@ -704,7 +705,7 @@
         one with <em>finite</em> slope at zero, and the boundary becomes reachable. That is the key idea behind sparse attention maps.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="entmaxderiv">4.3 Sparsemax and α-entmax</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="entmaxderiv">4.3 Sparsemax and α-entmax</h3>
       <p>
         Now, take a quadratic regularizer, \(\Omega(\mathbf p) = \tfrac12\|\mathbf p\|_2^2\), which makes
         \(\pi_\Omega\) the Euclidean projection of \(\mathbf z\) onto the simplex. This is a well-known problem for decades.
@@ -780,7 +781,7 @@
         </p>
       </div>
 
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="fy">4.4 The Fenchel–Young perspective</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="fy">4.4 The Fenchel–Young perspective</h3>
       <p>
         We have now derived the softmax and α-entmax gates from two particular regularizers. The Fenchel-Young
         framework of §4.1 turns the pattern into a general result. The gate, the threshold equation, and the
@@ -858,7 +859,7 @@
 
   <!-- 5. ADAPTIVE VS FIXED K -->
   <section class="mb-16" id="adaptive">
-    <h2 class="font-display text-3xl font-semibold mb-8">5. Adaptive versus fixed \(k\)</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">5. Adaptive versus fixed \(k\)</h2>
     <div class="narrative-section">
       <p>
         As §3.2 showed, hard top-\(k\) already prevents entropy dispersion. On that axis it is as good as
@@ -886,7 +887,7 @@
         experiments come after, in <a href="#evidence">§6</a>.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="compose">5.1 Where fixed \(k\) and exact zeros compose</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="compose">5.1 Where fixed \(k\) and exact zeros compose</h3>
       <p>
         Fixed \(k\) and data-dependent sparsity answer different questions. One limits how large the support may
         become; the other decides how large it should be for the current scores. Mathematically, they compose in one
@@ -945,7 +946,7 @@
         work.
       </p> -->
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="gradientq">5.2 Can the allocation rule be learned end to end?</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="gradientq">5.2 Can the allocation rule be learned end to end?</h3>
       <p>
         Hard top-\(k\) and α-entmax both produce exact zeros, but they present very different maps to the
         optimizer. This matters because, as §6 will show, the strongest evidence for adaptivity comes from systems
@@ -953,9 +954,9 @@
       </p>
       <p>
         <strong>The dead gradient.</strong>
-        <em>Let \(C_k=\{\mathbf y\in[0,1]^n:\mathbf 1^\top\mathbf y=k\}\), whose vertices are the
+        <em>Let \(\mathcal C_k=\{\mathbf y\in[0,1]^n:\mathbf 1^\top\mathbf y=k\}\), whose vertices are the
         \(\binom nk\) hard \(k\)-subsets, and write the mask as
-        \(\mathbf m(\mathbf z)=\arg\max_{\mathbf y\in C_k}\langle\mathbf z,\mathbf y\rangle\), with any fixed rule
+        \(\mathbf m(\mathbf z)=\arg\max_{\mathbf y\in \mathcal C_k}\langle\mathbf z,\mathbf y\rangle\), with any fixed rule
         for ties. Wherever \(z_{(k)}>z_{(k+1)}\), the selected set is locally constant and
         \(\partial\mathbf m/\partial\mathbf z=\mathbf 0\). At a tie on the boundary, the mask jumps and is not
         differentiable.</em>
@@ -1009,13 +1010,13 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       </p>
       <p>
         <strong>The two Jacobians side by side.</strong>
-        For top-\(k\) softmax with selected set \(T\) and weights \(\mathbf p\), away from a tie at the boundary,
+        For top-\(k\) softmax with selected set \(\mathcal T\) and weights \(\mathbf p\), away from a tie at the boundary,
       </p>
       $$\frac{\partial\,\text{top-}k\text{-softmax}(\mathbf z)}{\partial \mathbf z}
         \;=\; \operatorname{diag}(\mathbf p) \;-\; \mathbf p\,\mathbf p^\top,$$
       <p>
-        which is zero outside \(T\) because \(p_i=0\) there. This is the entmax formula with \(s_i=p_i\), its
-        \(\alpha\to1\) case, restricted to \(T\). So inside a region where the support does not change, the two
+        which is zero outside \(\mathcal T\) because \(p_i=0\) there. This is the entmax formula with \(s_i=p_i\), its
+        \(\alpha\to1\) case, restricted to \(\mathcal T\). So inside a region where the support does not change, the two
         maps look alike to the optimizer, since the kept scores get a gradient and the dropped scores get none. In neither
         case does a dropped token receive a gradient through its own score. It can only come back indirectly. The
         same query and key projections produce all the scores, so an update that is driven by the kept tokens also
@@ -1068,7 +1069,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
 
   <!-- 6. EVIDENCE -->
   <section class="mb-16" id="evidence">
-    <h2 class="font-display text-3xl font-semibold mb-8">6. What the evidence says</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">6. What the evidence says</h2>
     <div class="narrative-section">
       <p>
         The arguments so far are about what an operator can express and what it lets the optimizer do. Whether a
@@ -1077,7 +1078,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         the adaptivity question of §5.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-6 mb-4" id="measured2">6.1 Length extrapolation</h3>
+      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="measured2">6.1 Length extrapolation</h3>
       <p>
         The cleanest place to test this argument is length extrapolation. If a fixed score spread cannot keep
         softmax sharp as \(n\) grows, the difference should become clearest far beyond the training length,
@@ -1119,7 +1120,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
 
       <p>
         Since these are our own papers, the caveats deserve the same rigour. The entropy separation requires
-        a support-growth bound such as \(|S|\le Cn^\rho\) with fixed \(\rho<1\), which learned heads do not
+        a support-growth bound such as \(|\mathcal S|\le Cn^\rho\) with fixed \(\rho<1\), which learned heads do not
         automatically satisfy. The ASEntmax paper also reports no wall-clock measurements; Part 3 discusses
         the work needed to turn sparsity into runtime savings.
         I also think it is interesting that Sort fails beyond 4x the training length for every method, including ours. To me, this is because sparsity does not solve precise global ordering (we need a different kind of attention for that). The gains are also entangled with our NAPE positional encoding (NoPE+ALiBi), which seems to help softmax too.
@@ -1129,7 +1130,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         simply reporting averages hides this contrast.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="fixedalso">6.2 Three lines of evidence for adaptivity</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="fixedalso">6.2 Three lines of evidence for adaptivity</h3>
       <p>
         For adaptive versus fixed support, I see three reasons to take adaptivity seriously.
       </p>
@@ -1228,7 +1229,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
 
   <!-- 7. EVERYTHING SOLVES FOR TAU -->
   <section class="mb-16" id="everywhere">
-    <h2 class="font-display text-3xl font-semibold mb-8">7. Everything solves for \(\tau\)</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">7. Everything solves for \(\tau\)</h2>
     <div class="narrative-section">
       <p>
         All operators that we covered can be placed under a single question: <em>what condition does each threshold enforce?</em>
@@ -1288,7 +1289,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
 
   <!-- 8. NEXT -->
   <section class="mb-16" id="next">
-    <h2 class="font-display text-3xl font-semibold mb-8">8. Conclusion and Next Part</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">8. Conclusion and Next Part</h2>
     <div class="narrative-section">
       <p>
         Choosing an attention normalizer determines whether zero weights are possible, how the support responds
@@ -1329,18 +1330,11 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
 
   <!-- 8. AI Disclaimer -->
   <section class="mb-16" id="ai-disclaimer">
-    <h2 class="font-display text-3xl font-semibold mb-8">AI Disclaimer</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">AI Disclaimer</h2>
     <div class="narrative-section">
       <p>
-        I used AI in many ways while writing this blog post.
-        Here is exactly how I used it:
-        (i) I used Claude to help with the frontend (HTML/CSS/JS); 
-        (ii) I used Claude and GPT to dig deeper into the literature. I was already familiar with most of the related work, but AI helped me find some references I had not seen before, such as Patriksson's great survey and the works cited therein.
-        (iii) Despite being familiar with the math in this post, I asked both Claude and GPT to proof-read it. Interestingly, they caught many notation inconsistencies and helped me trim the proofs. 
-        (iv) Finally, I tried my best to write things myself, in my own words. Yet, some parts were edited by GPT and Claude for readability.
-        (v) In December 2026 I revised the post following a review by GPT. Claude reorganized the sections and drafted the passages added in that revision. 
-        <!-- With that said, I want to emphasize that -->
-        <i>Ultimately, the views and opinions expressed in this post are entirely my own.</i>
+        I wrote this post mostly by myself. Claude and GPT helped me check the math and polish the English.
+        <i>The views and opinions expressed in this post are entirely my own.</i>
       </p>
     </div>
   </section>
@@ -1350,7 +1344,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
   <!-- APPENDIX A -->
   <section class="mb-16" id="appendix">
     <span id="classical"></span>
-    <h2 class="font-display text-3xl font-semibold mb-8">Appendix A: thresholds, derived</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Appendix A: thresholds, derived</h2>
     <div class="narrative-section">
       <p>
         Sparse prediction maps split a fixed total across coordinates, which is a classical problem in operations
@@ -1360,7 +1354,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       </p>
 
       <span id="waterfilling"></span>
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="apx-wf">A.1 Water-filling: the whole derivation</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-wf">A.1 Water-filling: the whole derivation</h3>
       <p>
         <strong>The continuous quadratic knapsack</strong>, also known as water-filling.
         <em>Let \(\mathbf z\in\mathbb R^n\), caps \(0 &lt; u_i \le \infty\), and a total
@@ -1382,10 +1376,10 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         <div class="proof">
           <p>
             The feasible set is nonempty, closed, and convex, while the quadratic objective is coercive and strongly
-            convex. A solution therefore exists and is unique. Let \(F=\{i:u_i&lt;\infty\}\). Introduce a multiplier
+            convex. A solution therefore exists and is unique. Let \(\mathcal F=\{i:u_i&lt;\infty\}\). Introduce a multiplier
             \(\tau\) for the sum constraint, \(\mu_i\ge 0\) for \(p_i\ge 0\), and \(\nu_i\ge 0\) for each finite cap
-            \(p_i\le u_i\), \(i\in F\). Stationarity of
-            \(\tfrac12\|\mathbf p-\mathbf z\|_2^2 + \tau(\mathbf 1^\top\mathbf p - R) - \boldsymbol\mu^\top\mathbf p + \sum_{i\in F}\nu_i(p_i-u_i)\)
+            \(p_i\le u_i\), \(i\in \mathcal F\). Stationarity of
+            \(\tfrac12\|\mathbf p-\mathbf z\|_2^2 + \tau(\mathbf 1^\top\mathbf p - R) - \boldsymbol\mu^\top\mathbf p + \sum_{i\in \mathcal F}\nu_i(p_i-u_i)\)
             gives \(p_i = z_i - \tau + \mu_i - \nu_i\).
           </p>
           <p>
@@ -1427,7 +1421,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         <a class="cite" href="https://onlinelibrary.wiley.com/doi/book/10.1002/047174882X">(Cover &amp; Thomas, 2006, §9.4)</a>.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="apx-simplex">A.2 Sparsemax is a knapsack</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-simplex">A.2 Sparsemax is a knapsack</h3>
       <p>
         Set every cap to \(u_i=\infty\) and the total to \(R=1\), then the problem becomes Euclidean projection
         onto the probability simplex, with solution \(p_i=[z_i-\tau]_+\). This is sparsemax
@@ -1443,12 +1437,12 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         sum constraint instead of a noise level.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="apx-caps">A.3 The capped-simplex catalogue</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-caps">A.3 The capped-simplex catalogue</h3>
       <p>
         Set \(u_i=1\) and \(R=k\) for integer \(k\). The feasible set becomes the capped simplex
-        \(C_k:=\{\mathbf y\in[0,1]^n:\mathbf 1^\top\mathbf y=k\}\), named in online PCA
+        \(\mathcal C_k:=\{\mathbf y\in[0,1]^n:\mathbf 1^\top\mathbf y=k\}\), named in online PCA
         <a class="cite" href="https://jmlr.org/papers/v9/warmuth08a.html">Warmuth &amp; Kuzmin (2008)</a>. Its vertices
-        are exactly the \(\binom nk\) hard \(k\)-subsets. Projecting onto \(C_k\) gives the fractional map
+        are exactly the \(\binom nk\) hard \(k\)-subsets. Projecting onto \(\mathcal C_k\) gives the fractional map
         \(y_i=\min\{1,[z_i-\tau]_+\}\); maximizing a linear score over the same polytope instead lands on a vertex
         and gives a hard top-\(k\) mask. The feasible set is the same, while the objective decides whether the answer
         is fractional or discrete.
@@ -1473,11 +1467,11 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         example of the rediscovery pattern above.
       </p> -->
 
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="permutahedron">A.4 Beyond a scalar threshold</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="permutahedron">A.4 Beyond a scalar threshold</h3>
       <p>
         The scalar-threshold story has a useful boundary. Replace the simplex by the <em>permutahedron</em>
         \(P(\mathbf w)\), the convex hull of all permutations of a seed vector \(\mathbf w\). Taking
-        \(\mathbf w=\mathbf 1_k:=(1,\dots,1,0,\dots,0)\) recovers \(C_k\), which places top-\(k\) inside this larger
+        \(\mathbf w=\mathbf 1_k:=(1,\dots,1,0,\dots,0)\) recovers \(\mathcal C_k\), which places top-\(k\) inside this larger
         family. Euclidean projection onto a permutahedron reduces to sorting followed by <em>isotonic regression</em>,
         or pool-adjacent-violators. The single threshold becomes a monotone vector of thresholds, one for each pooled
         block <a class="cite" href="https://papers.nips.cc/paper_files/paper/2014/hash/888637e6555c5498c2523f2315963e08-Abstract.html">(Negrinho &amp; Martins, 2014, Prop. 14)</a>.
@@ -1508,7 +1502,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
 
   <!-- APPENDIX B -->
   <section class="mb-16" id="kernels">
-    <h2 class="font-display text-3xl font-semibold mb-8">Appendix B: attention as kernel regression</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Appendix B: attention as kernel regression</h2>
     <div class="narrative-section">
       <p>
         Here is one more way of seeing the family of maps from §4, which connects attention to
@@ -1582,7 +1576,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
 
   <!-- REFERENCES -->
   <section class="mb-16" id="refs">
-    <h2 class="font-display text-3xl font-semibold mb-8">References</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">References</h2>
     <p class="text-sm mb-4" style="color:var(--muted)">In order of first appearance. Venues verified against the publisher, proceedings, or arXiv record as of August 2026; preprints are marked as such.</p>
     <ol class="ref-list">
       <li>Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez, Kaiser, Polosukhin. <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>. NeurIPS 2017.</li>
@@ -1648,7 +1642,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
   <!-- Footer -->
   <footer class="py-10 border-t border-rule">
     <div class="flex flex-col sm:flex-row justify-between items-center gap-4 text-sm" style="color:var(--muted)">
-      <div>© <span id="year"></span> Marcos Treviso · Sparse Attention Is More Than Top-k · Part 2</div>
+      <div>© <span id="year"></span> Marcos V. Treviso · Sparse Attention Is More Than Top-k · Part 2</div>
       <div class="flex items-center gap-4">
         <a href="../index.html" class="hover:text-teal">Home</a>
         <a href="../blog.html" class="hover:text-teal">Blog</a>

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>SLURM in the Wild – Marcos Treviso</title>
+<title>SLURM in the Wild – Marcos V. Treviso</title>
 <meta content="Complete guide to setting up SLURM job scheduler for academic research clusters. GPU scheduling, QoS policies, multi-node configuration, monitoring, and production optimizations." name="description"/>
 <link href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>" rel="icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet"/>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -17,8 +17,8 @@
     theme: {
       extend: {
         fontFamily: {
-          display: ["Fraunces", "Georgia", "serif"],
-          sans: ["Outfit", "ui-sans-serif", "system-ui", "sans-serif"],
+          display: ["Outfit", "ui-sans-serif", "system-ui", "sans-serif"],
+          sans: ["Inter","ui-sans-serif","system-ui","sans-serif"], head: ["Outfit","ui-sans-serif","system-ui","sans-serif"],
         },
         colors: {
           ink:   "#0E1F1C",
@@ -48,7 +48,7 @@
   body {
     background: var(--parchment);
     color: var(--ink);
-    font-family: "Outfit", ui-sans-serif, system-ui, sans-serif;
+    font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
   }
 
   /* ── Grain texture ── */
@@ -65,8 +65,9 @@
   main, nav, footer { position: relative; z-index: 1; }
 
   /* ── Typography ── */
-  h1, h2, h3 { font-family: "Fraunces", Georgia, serif; color: var(--ink); }
-  h4 { font-family: "Outfit", sans-serif; font-weight: 600; color: var(--ink); }
+  h1{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; color:var(--ink); letter-spacing:-.02em; }
+  h2,h3{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; color:var(--ink); letter-spacing:-.01em; }
+  h4{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; font-weight: 600; color: var(--ink); }
 
   p { color: var(--ink); opacity: 0.85; }
 
@@ -275,16 +276,12 @@
 
   <!-- Navigation -->
   <nav class="sticky top-0 z-50 border-b border-rule bg-slate-100/90 backdrop-blur-sm">
-    <div class="max-w-4xl mx-auto px-6 py-3 flex justify-between items-center">
-      <a href="../index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors">Marcos Treviso</a>
-      <div class="flex items-center gap-6 text-sm text-muted">
-        <a href="#news" class="hover:text-ink transition-colors">News</a>
-        <a href="#publications" class="hover:text-ink transition-colors">Publications</a>
-        <a href="#students" class="hover:text-ink transition-colors">Students</a>
-        <a href="#teaching" class="hover:text-ink transition-colors">Teaching</a>
-        <!-- <a href="#projects" class="hover:text-ink transition-colors">Projects</a> -->
-        <a href="blog.html" class="text-ink font-medium">Blog</a>
-        <a href="CV.pdf" class="hover:text-ink transition-colors" target="_blank">CV</a>
+    <div class="max-w-4xl mx-auto px-6 py-3 flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
+      <a href="../index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors whitespace-nowrap">Marcos V. Treviso</a>
+      <div class="flex items-center gap-4 sm:gap-6 text-sm text-muted">
+        <a href="../index.html#publications" class="hover:text-ink transition-colors">Publications</a>
+        <a href="../blog.html" class="text-ink font-medium">Blog</a>
+        <a href="../CV.pdf" class="hover:text-ink transition-colors" target="_blank">CV</a>
       </div>
     </div>
   </nav>
@@ -326,7 +323,7 @@
   <!-- ── Table of Contents ─────────────────────────────────── -->
   <section class="toc-inline mb-16">
     <div class="toc">
-      <h2 class="font-display text-xl font-semibold mb-4">Table of Contents</h2>
+      <h2 class="font-head text-xl font-semibold mb-4">Table of Contents</h2>
       <ul>
         <li><a href="#introduction">1. How We Improved Our Infrastructure</a></li>
         <li>
@@ -414,7 +411,7 @@
 
   <!-- ── 1. Introduction ───────────────────────────────────── -->
   <section class="mb-16" id="introduction">
-    <h2 class="font-display text-3xl font-semibold mb-8">How We Improved Our Infrastructure</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">How We Improved Our Infrastructure</h2>
     <div class="narrative-section">
       <p>
         When I joined the <a href="https://sardine-lab.github.io/" rel="noopener" target="_blank">SARDINE Lab</a>
@@ -442,13 +439,13 @@
 
   <!-- ── 2. Core Concepts ──────────────────────────────────── -->
   <section class="mb-16" id="concepts">
-    <h2 class="font-display text-3xl font-semibold mb-8">Understanding SLURM Core Concepts</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Understanding SLURM Core Concepts</h2>
     <div class="narrative-section">
       <p class="text-lg">
         Before diving into installation, you need to understand SLURM's key concepts. Think of SLURM as an intelligent resource broker that sits between users and hardware, making decisions about who gets what resources and when. The magic happens through three core concepts that work together: cgroups for isolation, partitions for organization, and Quality of Service (QoS) for fairness.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Cgroups: The Foundation of Resource Control</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">Cgroups: The Foundation of Resource Control</h3>
       <p>
         The first thing to understand is that SLURM doesn't just schedule jobs, it can also enforce resource limits. This is extremely useful, because without proper enforcement, a user requesting 1 GPU could accidentally (or intentionally) use all GPUs on a node, completely defeating the purpose of scheduling. This is where Linux control groups (cgroups) come in. Cgroups are Linux kernel features that isolate and limit resource usage for groups of processes. SLURM uses them to create "containers" around jobs, ensuring they can only access the CPU cores, memory, and devices they were allocated.
       </p>
@@ -489,7 +486,7 @@ ConstrainDevices=yes     # Control device access</code></pre>
 /dev/pts/*
 /dev/nvidia*    # Allow GPU access</code></pre>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Partitions: Organizing Your Hardware</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">Partitions: Organizing Your Hardware</h3>
       <p>
         Once you have resource enforcement working, you need to organize your hardware logically. SLURM partitions are like job queues, but more powerful. They group nodes with similar characteristics and can have different policies, priorities, and access controls.
       </p>
@@ -497,7 +494,7 @@ ConstrainDevices=yes     # Control device access</code></pre>
         In our lab, we organize partitions primarily by GPU type, since that's usually the limiting factor for our workloads. This allows researchers to request specific hardware for their experiments: <code>sbatch --partition=h100 my_large_model_job.sh</code> ensures the job runs on our high-memory H100 nodes, while <code>--partition=a6000</code> targets our more numerous A6000 nodes for less intensive training runs.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-4">Quality of Service: The Art of Fair Scheduling</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-4">Quality of Service: The Art of Fair Scheduling</h3>
       <p>
         Here's where SLURM gets really interesting. Quality of Service (QoS) policies are templates that define resource limits, priorities, and time constraints. But they're much more than simple quotas—they're tools for shaping user behavior and encouraging efficient resource usage.
       </p>
@@ -505,7 +502,7 @@ ConstrainDevices=yes     # Control device access</code></pre>
         The key insight is that good QoS design creates incentive alignment. Short jobs get high priority and generous resource limits, encouraging users to break large experiments into smaller pieces when possible. Long jobs get lower priority but extended time limits, ensuring important work can still complete. Emergency QoS levels provide escape hatches for urgent deadlines. We will talk more about Partitions and QoSs later.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-4">The SLURM Ecosystem</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-4">The SLURM Ecosystem</h3>
       <p>
         SLURM's architecture is elegantly simple yet powerful. At its core, you have <code>slurmd</code> daemons running on each compute node, communicating with a central <code>slurmctld</code> daemon on the management node. For a project like ours, you'll also run <code>slurmdbd</code> for accounting and historical data. The figure below illustrates how each daemon interacts with each other.
       </p>
@@ -563,18 +560,18 @@ ConstrainDevices=yes     # Control device access</code></pre>
 
   <!-- ── 3. Installation ───────────────────────────────────── -->
   <section class="mb-16" id="installation">
-    <h2 class="font-display text-3xl font-semibold mb-8">Installation and Basic Setup</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Installation and Basic Setup</h2>
     <div class="narrative-section">
       <p class="text-lg">
         Now that you understand the concepts, let's build the actual system. My recommendation is to start simple: set up a single controller node that also runs compute jobs, get that working perfectly, then add additional compute nodes. This incremental approach makes debugging much easier. Plan for <strong>2–4 hours</strong> for initial setup and testing. SLURM has many interdependent components, and rushing through the installation often leads to hard-to-debug authentication and configuration issues.
       </p>
 
-      <h3 class="font-display text-xl font-semibold mb-4 mt-8">Prerequisites and Planning</h3>
+      <h3 class="font-head text-xl font-semibold mb-4 mt-8">Prerequisites and Planning</h3>
       <p>
         Before installing anything, ensure your environment meets the basic requirements. <strong>It's important that all nodes use the same Linux kernel and OS version.</strong> I recommend using Ubuntu with an LTS version (e.g., 22.04 LTS). At this point, we should have NVIDIA GPU drivers installed already. More critically, you need <strong>consistent user management</strong> across nodes. That is, all users should have the same UID and GID in <code>/etc/passwd</code>, including slurm-related accounts such as <code>munge</code> and <code>slurm</code>. Otherwise, authentication will fail in mysterious ways.
       </p>
 
-      <h3 class="font-display text-xl font-semibold mb-4 mt-8">Server Organization</h3>
+      <h3 class="font-head text-xl font-semibold mb-4 mt-8">Server Organization</h3>
       <p>To make this guide more concrete, let's pretend we have a setup with 3 servers (with Ancient Greek God names, of course) in 2 different physical locations:</p>
 
       <div class="grid grid-cols-1 gap-5 md:grid-cols-2 my-6">
@@ -629,7 +626,7 @@ ConstrainDevices=yes     # Control device access</code></pre>
 
       <p>All servers are compute nodes since all of them have GPUs to run jobs. However, we need to select one of them to be a <strong>controller node</strong>. In our case, it's <strong>artemis</strong>.</p>
 
-      <h3 class="font-display text-xl font-semibold mb-4 mt-8">Controller Node Installation</h3>
+      <h3 class="font-head text-xl font-semibold mb-4 mt-8">Controller Node Installation</h3>
       <p>
         The controller node runs the central scheduling daemon (<code>slurmctld</code>), the accounting database daemon (<code>slurmdbd</code>), and typically a compute daemon (<code>slurmd</code>) if it also runs jobs. Start by installing all the necessary packages:
       </p>
@@ -686,7 +683,7 @@ innodb_lock_wait_timeout=900     # Longer timeouts for batch operations
 sudo rm /var/lib/mysql/ib_logfile?  # Remove old log files
 sudo systemctl start mariadb</code></pre>
 
-      <h3 class="font-display text-xl font-semibold mb-4 mt-8">Compute Nodes Installation</h3>
+      <h3 class="font-head text-xl font-semibold mb-4 mt-8">Compute Nodes Installation</h3>
       <p>Compute nodes are simpler: they only need the compute daemon and authentication. So, on each compute node, run:</p>
 
       <div class="code-block-header"><i class="fa-solid fa-terminal"></i></div>
@@ -700,13 +697,13 @@ sudo systemctl enable slurmd munge</code></pre>
 
   <!-- ── 4. Multi-Node ─────────────────────────────────────── -->
   <section class="mb-16" id="multi-node">
-    <h2 class="font-display text-3xl font-semibold mb-8">Multi-Node Setup and Authentication</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Multi-Node Setup and Authentication</h2>
     <div class="narrative-section">
       <p class="text-lg">
         Single-node SLURM is relatively straightforward, but multi-node deployments introduce authentication complexity that can be frustrating to debug. The key is understanding that SLURM components need to authenticate with each other constantly: the controller talks to compute nodes, nodes report back to the controller, and the database tracks everything.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-4">Munge: The Authentication Backbone</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-4">Munge: The Authentication Backbone</h3>
       <p>
         SLURM uses <a href="https://dun.github.io/munge" rel="noopener" target="_blank">Munge</a>, and so each message between SLURM daemons gets signed with a shared secret key, ensuring that only authorized processes can communicate.
       </p>
@@ -760,7 +757,7 @@ munge -n | unmunge
 # Test cross-node authentication
 ssh compute-node "munge -n" | unmunge</code></pre>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">User and Group Synchronization</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">User and Group Synchronization</h3>
       <p>
         Here's where many SLURM deployments fail: user and group IDs must be synchronized across all nodes. When the controller tells a compute node to run a job as user ID 1001, that ID must refer to the same user on both machines. More subtly, the <code>munge</code> and <code>slurm</code> system users must also have consistent IDs.
       </p>
@@ -778,7 +775,7 @@ sudo groupmod -g 64029 munge
 sudo usermod -u 64030 slurm
 sudo groupmod -g 64030 slurm</code></pre>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Network Configuration</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">Network Configuration</h3>
 
       <div class="edit-box">
         <span class="edit-tag">Edit · November 2026</span>
@@ -864,7 +861,7 @@ nc -vz -w3 NODE_PUBLIC_IP 6818
 
   <!-- ── 5. Configuration ──────────────────────────────────── -->
   <section class="mb-16" id="configuration">
-    <h2 class="font-display text-3xl font-semibold mb-8">Configuration Files Deep Dive</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Configuration Files Deep Dive</h2>
 
     <div class="file-callout text-sm mb-6" style="color:var(--muted)">
       <strong class="text-ink">Files to edit:</strong>
@@ -883,7 +880,7 @@ nc -vz -w3 NODE_PUBLIC_IP 6818
         SLURM's behavior is controlled by several interconnected configuration files, and getting these right is crucial for a successful deployment. The main configuration file, <code>slurm.conf</code>, must be identical on all nodes (any mismatch will cause nodes to appear as "drained" and refuse to accept jobs). Before that, we will define how many GPUs we have available and from which type.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Database Configuration: slurmdbd.conf</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">Database Configuration: slurmdbd.conf</h3>
       <p>The database configuration is only needed on the controller node and requires careful attention to security:</p>
 
       <div class="code-block-header"><i class="fa-solid fa-file-code"></i><a href="https://github.com/mtreviso/slurm-setup/blob/main/confs/slurmdbd.conf">/etc/slurm/slurmdbd.conf</a></div>
@@ -907,7 +904,7 @@ PidFile=/run/slurmdbd.pid</code></pre>
 <pre><code class="language-bash">sudo chmod 600 /etc/slurm/slurmdbd.conf
 sudo chown slurm:slurm /etc/slurm/slurmdbd.conf</code></pre>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">GPU Resource Mapping: gres.conf</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">GPU Resource Mapping: gres.conf</h3>
       <p>This file maps physical GPU devices to SLURM resources and must be created on all nodes:</p>
 
       <div class="code-block-header"><i class="fa-solid fa-file-code"></i><a href="https://github.com/mtreviso/slurm-setup/blob/main/confs/gres.conf">/etc/slurm/gres.conf</a></div>
@@ -940,7 +937,7 @@ NodeName=hades Type=h200 Name=gpu File=/dev/nvidia5
 NodeName=hades Type=h200 Name=gpu File=/dev/nvidia6
 NodeName=hades Type=h200 Name=gpu File=/dev/nvidia7</code></pre>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-4">Primary Configuration: slurm.conf</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-4">Primary Configuration: slurm.conf</h3>
       <p>Let's build the main configuration file section by section. This file defines your entire cluster topology, scheduling policies, and resource management settings:</p>
 
       <div class="code-block-header"><i class="fa-solid fa-file-code"></i><a href="https://github.com/mtreviso/slurm-setup/blob/main/confs/slurm.conf">/etc/slurm/slurm.conf</a></div>
@@ -1013,7 +1010,7 @@ PartitionName=h200  Nodes=hades    Default=NO MaxTime=INFINITE State=UP OverSubs
 
       <p>There are many options in this file. I removed many commented options for the sake of clarity. Check out the original file to see all commented options: <a href="https://github.com/mtreviso/slurm-setup/blob/main/confs/slurm.conf" rel="noopener" target="_blank">github.com/mtreviso/slurm-setup</a>. Let's dive into some of the most important options.</p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Node and Partition Definitions</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">Node and Partition Definitions</h3>
       <p>
         Hardware specifications in SLURM must match reality <strong>exactly</strong>, or nodes will enter drained state. Use <code>sudo slurmd -C</code> on each node to get accurate specifications:
       </p>
@@ -1061,13 +1058,13 @@ PartitionName=h200  Nodes=hades    Default=NO MaxTime=INFINITE \
 
   <!-- ── 6. QoS ─────────────────────────────────────────────── -->
   <section class="mb-16" id="qos">
-    <h2 class="font-display text-3xl font-semibold mb-8">Quality of Service Policies</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Quality of Service Policies</h2>
     <div class="narrative-section">
       <p class="text-lg">
         QoS policies are where SLURM transforms from a simple job scheduler into an intelligent resource management system. I believe that QoS is something that needs to be discussed with the whole group and should not be set in stone. In our group, we consistently monitor SLURM usage and update our QoSs in order to maximize resource usage. The key insight: make the right thing to do also the easiest thing to do.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-4">Initialize the Accounting System</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-4">Initialize the Accounting System</h3>
       <p>Before creating QoS policies, initialize the accounting database:</p>
 
       <div class="code-block-header"><i class="fa-solid fa-terminal"></i></div>
@@ -1077,7 +1074,7 @@ sudo sacctmgr add account sardine Description="Research Account" Organization=un
 
       <p>Note that the cluster name needs to match the one defined in <code>/etc/slurm/slurm.conf</code>.</p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">QoS Design Philosophy</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">QoS Design Philosophy</h3>
       <p>
         In our cluster, the QoS system creates a time-versus-priority trade-off. Short-running jobs get high priority and generous resource limits, encouraging users to break large experiments into smaller pieces. Long jobs get lower priority but extended time limits. Emergency QoS provides escape hatches for urgent deadlines. We also have specific QoSs granted on a per-user basis to control access to specific resources (e.g., H100s and H200s).
       </p>
@@ -1174,7 +1171,7 @@ sudo sacctmgr add account sardine Description="Research Account" Organization=un
         </div>
       </div>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Creating QoS Policies</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">Creating QoS Policies</h3>
       <p>To add a QoS, use <code>sacctmgr</code>. Here is an example:</p>
 
       <div class="code-block-header"><i class="fa-solid fa-terminal"></i></div>
@@ -1253,13 +1250,13 @@ sudo systemctl status slurmd
 
   <!-- ── 7. Monitoring ─────────────────────────────────────── -->
   <section class="mb-16" id="monitoring">
-    <h2 class="font-display text-3xl font-semibold mb-8">Advanced Monitoring and Analytics</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Advanced Monitoring and Analytics</h2>
     <div class="narrative-section">
       <p class="text-lg">
         Standard SLURM commands like <code>squeue</code> and <code>sinfo</code> are functional but provide a poor user experience. The output is hard to read, lacks crucial information like GPU allocations, and doesn't highlight relevant information for the current user. We can do much better.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-4">Enhanced Queue Viewer: psqueue</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-4">Enhanced Queue Viewer: psqueue</h3>
       <p>
         I've developed enhanced replacements that provide beautiful tabular output, GPU allocation details, memory usage information, and user highlighting. The difference is quite dramatic.
       </p>
@@ -1308,7 +1305,7 @@ h200         up   infinite      1    mix hades
 └──────────┴──────────────────┴─────────┴────────────┴────────────┴──────────┴──────┴───────┴────────────────┘
 </code></pre>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Installing Enhanced Tools</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">Installing Enhanced Tools</h3>
       <p>
         The tools are standalone Python packages that require the <a href="https://github.com/Textualize/rich" rel="noopener" target="_blank">rich library</a>, installable per-user via <code>pip install --user rich</code>.
       </p>
@@ -1353,13 +1350,13 @@ psinfo --plain</code></pre>
 
   <!-- ── 8. Usage ───────────────────────────────────────────── -->
   <section class="mb-16" id="usage">
-    <h2 class="font-display text-3xl font-semibold mb-8">Real-World Usage Examples</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Real-World Usage Examples</h2>
     <div class="narrative-section">
       <p class="text-lg">
         Here are some common examples that researchers actually use, from quick debugging sessions to large-scale training runs.
       </p>
 
-      <h3 class="font-display text-xl font-semibold mb-5 mt-4">Interactive Development Workflows</h3>
+      <h3 class="font-head text-xl font-semibold mb-5 mt-4">Interactive Development Workflows</h3>
       <p>
         Interactive sessions are crucial for research work — debugging code, testing models, and exploring datasets. The key is making these sessions fast to obtain (high priority) but limited in scope to prevent abuse. To launch an interactive session, pass <code>--pty bash</code> to <code>srun</code>:
       </p>
@@ -1378,7 +1375,7 @@ srun -p h100 -w dionysus --gres=gpu:h100:2 --qos=gpu-h100 --pty bash
 </code></pre>
       </div>
 
-      <h3 class="font-display text-xl font-semibold mb-5 mt-8">Production Batch Jobs</h3>
+      <h3 class="font-head text-xl font-semibold mb-5 mt-8">Production Batch Jobs</h3>
       <p>
         Batch jobs are where SLURM really shines. A well-written job script includes proper resource requests, environment setup, logging, and error handling. Here's a complete example:
       </p>
@@ -1442,11 +1439,11 @@ echo "Job finished at: $(date)"
 
   <!-- ── 9. Troubleshooting ─────────────────────────────────── -->
   <section class="mb-16" id="troubleshooting">
-    <h2 class="font-display text-3xl font-semibold mb-8">Troubleshooting and Maintenance</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Troubleshooting and Maintenance</h2>
     <div class="narrative-section">
       <p class="text-lg">Most problems fall into a few categories: hardware specification mismatches, authentication failures, resource conflicts, and performance bottlenecks.</p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-4">Node in DRAIN State</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-4">Node in DRAIN State</h3>
       <p>
         This is by far the most common issue. When this happens, nodes appear as "drain", "drng", or "down" in <code>psinfo</code> output. This almost always indicates a mismatch between the hardware specifications in <code>slurm.conf</code> and the actual hardware SLURM detects on the node.
       </p>
@@ -1461,7 +1458,7 @@ echo "Job finished at: $(date)"
 
       <p>If that doesn't work, check logs via <code>sudo journalctl -u slurmd --since "1 hour ago"</code> or directly in <code>/var/log/slurm/*</code>.</p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">Jobs Stuck PENDING</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">Jobs Stuck PENDING</h3>
       <p>The enhanced queue viewer makes diagnosing pending jobs much easier by showing detailed reasons:</p>
 
       <div class="code-block-header"><i class="fa-solid fa-terminal"></i></div>
@@ -1483,7 +1480,7 @@ psqueue --states=PENDING</code></pre>
 
   <!-- ── 10. Reporting ─────────────────────────────────────── -->
   <section class="mb-16" id="reporting">
-    <h2 class="font-display text-3xl font-semibold mb-8">Interactive HTML Reports</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Interactive HTML Reports</h2>
     <div class="narrative-section">
       <p class="text-lg">
         Production clusters generate vast amounts of usage data that can provide insights into user behavior, resource efficiency, and policy effectiveness. Automated reporting transforms this raw data into actionable insights for capacity planning and optimization.
@@ -1511,7 +1508,7 @@ sudo python3 slurm_report.py --start-date 2025-01-01
 
   <!-- ── 11. Conclusion ────────────────────────────────────── -->
   <section class="mb-16" id="conclusion">
-    <h2 class="font-display text-3xl font-semibold mb-8">Conclusion</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">Conclusion</h2>
     <div class="narrative-section">
       <p class="text-lg">
         This guide has taken you from basic concepts to a fully operational, production-ready SLURM cluster with advanced monitoring, analytics, and optimization features. What started as a solution to our lab's spreadsheet chaos has become a robust system that fairly allocates resources, encourages efficient usage patterns, and provides valuable insights into research computing patterns.
@@ -1520,7 +1517,7 @@ sudo python3 slurm_report.py --start-date 2025-01-01
         You now have a production-ready SLURM cluster with sophisticated QoS policies, beautiful monitoring tools, automated reporting, and optimization features that rival commercial HPC installations 🚀
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mb-5 mt-8">What's next?</h3>
+      <h3 class="font-head text-2xl font-semibold mb-5 mt-8">What's next?</h3>
       <p class="text-lg">
         A cluster is only as good as its management. Regular monitoring, user feedback, and continuous optimization will ensure your SLURM deployment remains effective and valuable for your research community. I strongly believe that the time invested in proper setup pays off in research productivity, fair resource access, and reduced administrative overhead (trust me, life is so much better with SLURM).
       </p>
@@ -1574,7 +1571,7 @@ sudo python3 slurm_report.py --start-date 2025-01-01
   <!-- ── Comments ──────────────────────────────────────────── -->
   <div class="section-divider"></div>
   <section id="comments" class="mt-10 mb-16">
-    <h2 class="font-display text-2xl font-semibold mb-6">Comments</h2>
+    <h2 class="font-head text-2xl font-semibold mb-6">Comments</h2>
     <div class="rounded-xl border p-4" style="border-color:var(--rule);background:rgba(255,255,255,0.4)">
       <script src="https://giscus.app/client.js"
           data-repo="mtreviso/slurm-setup"
@@ -1599,7 +1596,7 @@ sudo python3 slurm_report.py --start-date 2025-01-01
 <footer class="border-t py-10 mt-4" style="border-color:var(--rule)">
   <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
     <p class="text-sm" style="color:var(--muted)">
-      © <span id="year"></span> Marcos Treviso · Lisbon, Portugal
+      © <span id="year"></span> Marcos V. Treviso · Lisbon, Portugal
     </p>
     <div class="flex gap-4">
       <a href="https://scholar.google.com/citations?user=puR_FskAAAAJ" target="_blank" aria-label="Google Scholar" class="text-xl transition-colors hover:text-teal" style="color:var(--muted)"><i class="fas fa-graduation-cap"></i></a>

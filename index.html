@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='12' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -17,8 +17,9 @@
       theme: {
         extend: {
           fontFamily: {
-            display: ['Fraunces', 'Georgia', 'serif'],
-            sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Helvetica', 'Arial', 'sans-serif'],
+            head: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
           },
           colors: {
             ink: '#0E1F1C',
@@ -127,12 +128,11 @@
 
   <!-- Navigation -->
   <nav class="sticky top-0 z-50 border-b border-rule bg-slate-100/90 backdrop-blur-sm">
-    <div class="max-w-4xl mx-auto px-6 py-3 flex justify-between items-center">
-      <a href="index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors">
-        <span class="hidden sm:inline">Marcos V. Treviso</span>
-        <span class="sm:hidden">M. V. Treviso</span>
+    <div class="max-w-4xl mx-auto px-6 py-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-x-4 gap-y-1.5">
+      <a href="index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors whitespace-nowrap">
+        Marcos V. Treviso
       </a>
-      <div class="flex items-center gap-6 text-sm text-muted">
+      <div class="flex flex-wrap justify-between sm:justify-end items-center gap-x-2 sm:gap-x-6 gap-y-1 text-[13px] sm:text-sm text-muted">
         <a href="#news" class="hover:text-ink transition-colors">News</a>
         <a href="#publications" class="hover:text-ink transition-colors">Publications</a>
         <a href="#students" class="hover:text-ink transition-colors">Students</a>
@@ -215,7 +215,7 @@
 
     <!-- ── NEWS ─────────────────────────────────────── -->
     <section id="news" class="mb-14 fade-up delay-2">
-      <h2 class="font-display text-2xl font-semibold mb-6">News</h2>
+      <h2 class="font-head text-2xl font-semibold mb-6">News</h2>
       <div class="space-y-3 text-sm">
 
         <div class="flex gap-4">
@@ -345,7 +345,7 @@
     <!-- ── PUBLICATIONS ──────────────────────────────── -->
     <section id="publications" class="mb-14 fade-up delay-3">
       <div class="flex justify-between items-baseline mb-8">
-        <h2 class="font-display text-2xl font-semibold">Recent Publications</h2>
+        <h2 class="font-head text-2xl font-semibold">Recent Publications</h2>
         <a href="https://scholar.google.com/citations?user=puR_FskAAAAJ&sortby=pubdate" target="_blank"
            class="text-sm text-teal hover:underline underline-offset-2">Full list on Google Scholar →</a>
       </div>
@@ -476,14 +476,14 @@
 
     <!-- ── STUDENTS ───────────────────────────────────── -->
     <section id="students" class="mb-10 fade-up delay-4">
-      <h2 class="font-display text-2xl font-semibold mb-8">Students</h2>
+      <h2 class="font-head text-2xl font-semibold mb-8">Students</h2>
 
       <!-- Current -->
       <h3 class="text-xs font-semibold uppercase tracking-widest text-muted mb-3">Current</h3>
       <div class="divide-y divide-rule mb-8">
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">PV</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">PV</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://github.com/vapavlo" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Pavlo Vasylenko</span>
@@ -495,7 +495,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">HP</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">HP</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://pitorro.de/" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Hugo Pitorro</span>
@@ -506,7 +506,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">AB</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">AB</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://scholar.google.com/citations?user=P-cyHFkAAAAJ&hl=en" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Afonso Baldo</span>
@@ -517,7 +517,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">NG</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">NG</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://nunomtg.github.io/" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Nuno Gonçalves</span>
@@ -528,7 +528,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">GD</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">GD</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Gonçalo Duarte</span>
@@ -539,7 +539,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">TS</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">TS</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Tomás Simões</span>
@@ -550,7 +550,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">TB</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">TB</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Tomás Brogueira</span>
@@ -561,7 +561,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">FR</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">FR</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Francisco Redondo</span>
@@ -572,7 +572,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">NA</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">NA</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Nuno Aguilar</span>
@@ -583,7 +583,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">RG</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">RG</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Rafael Garcia</span>
@@ -594,7 +594,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">FN</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">FN</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Francisco Neves</span>
@@ -605,7 +605,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">JN</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">JN</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">João Neves</span>
@@ -616,7 +616,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">JG</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">JG</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://usp-br1.academia.edu/JulioCesarGaldino" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Julio Galdino</span>
@@ -628,7 +628,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">RL</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">RL</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Rodrigo Lima</span>
@@ -639,7 +639,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">WL</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">WL</div>
           <div>
             <a class="hover:underline underline-offset-2" href="#" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Weiming Li</span>
@@ -650,7 +650,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-display">EJ</div>
+          <div class="shrink-0 w-7 h-7 rounded-full bg-teal/10 flex items-center justify-center text-teal text-[10px] font-bold font-head">EJ</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://scholar.google.com/citations?user=cg7qxqYAAAAJ&hl=en" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Erik Jhones</span>
@@ -667,7 +667,7 @@
       <div class="divide-y divide-rule">
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold font-display" style="background:rgba(14,31,28,0.06);color:var(--muted)">TN</div>
+          <div class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold font-head" style="background:rgba(14,31,28,0.06);color:var(--muted)">TN</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://github.com/tnaber" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Titus Naber</span>
@@ -678,7 +678,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold font-display" style="background:rgba(14,31,28,0.06);color:var(--muted)">HP</div>
+          <div class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold font-head" style="background:rgba(14,31,28,0.06);color:var(--muted)">HP</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://pitorro.de/" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Hugo Pitorro</span>
@@ -689,7 +689,7 @@
         </div>
 
         <div class="flex items-center gap-4 px-5 py-3.5">
-          <div class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold font-display" style="background:rgba(14,31,28,0.06);color:var(--muted)">NG</div>
+          <div class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold font-head" style="background:rgba(14,31,28,0.06);color:var(--muted)">NG</div>
           <div>
             <a class="hover:underline underline-offset-2" href="https://nunomtg.github.io/" target="_blank" rel="noopener">
               <span class="font-medium text-sm text-ink">Nuno Gonçalves</span>
@@ -711,7 +711,7 @@
 
     <!-- ── PROJECTS ──────────────────────────────────── -->
     <section id="projects" class="mb-14 fade-up delay-4">
-      <h2 class="font-display text-2xl font-semibold mb-8">Tools, Tutorials, and Puzzles</h2>
+      <h2 class="font-head text-2xl font-semibold mb-8">Tools, Tutorials, and Puzzles</h2>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
         <a href="https://github.com/deep-spin/triton-tutorial" target="_blank" rel="noopener" class="project-card rounded-xl p-5 bg-white/50 block">
@@ -757,7 +757,7 @@
 
     <!-- ── TEACHING ───────────────────────────────────── -->
     <section id="teaching" class="mb-14 fade-up delay-4">
-      <h2 class="font-display text-2xl font-semibold mb-5">Teaching</h2>
+      <h2 class="font-head text-2xl font-semibold mb-5">Teaching</h2>
       <div class="text-sm text-muted leading-relaxed space-y-4">
         <div>
           <p class="font-medium text-ink mb-1">Assistant Professor</p>
@@ -788,7 +788,7 @@
 
     <!-- ── SERVICE ────────────────────────────────────── -->
     <section id="service" class="mb-14 fade-up delay-4">
-      <h2 class="font-display text-2xl font-semibold mb-5">Service</h2>
+      <h2 class="font-head text-2xl font-semibold mb-5">Service</h2>
       <div class="text-sm text-muted leading-relaxed space-y-4">
         <div>
           <p class="font-medium text-ink mb-1">Reviewer</p>
@@ -818,7 +818,7 @@
 
     <!-- ── RESEARCH PROJECTS ───────────────────────────── -->
     <section id="projects-research" class="mb-14 fade-up delay-4">
-      <h2 class="font-display text-2xl font-semibold mb-8">Research Projects</h2>
+      <h2 class="font-head text-2xl font-semibold mb-8">Research Projects</h2>
 
       <div class="space-y-5">
 
@@ -827,7 +827,7 @@
           <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
             <div>
               <div class="flex flex-wrap items-center gap-2 mb-1">
-                <h3 class="font-display text-lg font-semibold">SMURF4EU</h3>
+                <h3 class="font-head text-lg font-semibold">SMURF4EU</h3>
                 <span class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-teal/10 text-teal border border-teal/20">Co-PI</span>
                 <span class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full" style="background:rgba(14,31,28,0.07);color:var(--muted)">EuroHPC · 2026–2027</span>
               </div>
@@ -845,7 +845,7 @@
           <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
             <div>
               <div class="flex flex-wrap items-center gap-2 mb-1">
-                <h3 class="font-display text-lg font-semibold">AMALIA</h3>
+                <h3 class="font-head text-lg font-semibold">AMALIA</h3>
                 <span class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-teal/10 text-teal border border-teal/20">Team member</span>
                 <span class="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full" style="background:rgba(14,31,28,0.07);color:var(--muted)">Portugal · 2025–2026</span>
               </div>
@@ -867,7 +867,7 @@
 
     <!-- ── FOOTER ────────────────────────────────────── -->
     <footer class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-sm text-muted">
-      <p class="font-display italic">Lisbon, Portugal &mdash; <span id="year"></span></p>
+      <p class="italic">Lisbon, Portugal &mdash; <span id="year"></span></p>
       <div class="flex gap-4">
         <a href="mailto:marcos.treviso@tecnico.ulisboa.pt" class="hover:text-teal transition-colors"><i class="fas fa-envelope"></i></a>
         <a href="https://github.com/mtreviso" target="_blank" class="hover:text-teal transition-colors"><i class="fab fa-github"></i></a>

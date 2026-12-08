@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Blog — Marcos Treviso</title>
+  <title>Blog — Marcos V. Treviso</title>
   <meta name="description" content="Technical guides and insights on ML research infrastructure, efficiency, and academic computing." />
   <meta name="theme-color" content="#F7F3EC" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='12' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -17,8 +17,9 @@
       theme: {
         extend: {
           fontFamily: {
-            display: ['Fraunces', 'Georgia', 'serif'],
-            sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Helvetica', 'Arial', 'sans-serif'],
+            head: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
           },
           colors: {
             ink: '#0E1F1C',
@@ -64,10 +65,10 @@
     }
     .series-part {
       display: grid;
-      grid-template-columns: 3.5rem minmax(0, 1fr) auto;
-      column-gap: 1.1rem;
-      align-items: start;
-      padding: 1.5rem 1.75rem;
+      grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+      column-gap: 1.25rem;
+      align-items: center;
+      padding: 1.25rem 1.75rem;
       border-top: 1px solid #D5CFC3;
       transition: background-color 0.2s ease;
     }
@@ -77,28 +78,25 @@
     .series-part .arrow { transition: transform 0.2s ease; }
     .series-part:hover .arrow { transform: translateX(4px); }
     .series-part:focus-visible { outline: 2px solid #0A7C6A; outline-offset: -3px; }
-    .part-num {
-      font-family: 'Fraunces', Georgia, serif;
-      font-size: 2.1rem;
-      line-height: 1;
+    .part-thumb {
+      aspect-ratio: 3 / 2;
+      border: 1px solid #D5CFC3;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.7);
+      overflow: hidden;
+    }
+    .part-thumb svg { display: block; width: 100%; height: 100%; }
+    .part-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       font-weight: 600;
       color: #0A7C6A;
     }
-    .part-num small {
-      display: block;
-      font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
-      font-size: 0.62rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      font-weight: 600;
-      color: #6B7C79;
-      margin-bottom: 0.4rem;
-    }
     @media (max-width: 639px) {
-      .series-part { display: block; padding: 1.4rem 1.75rem; }
+      .series-part { grid-template-columns: 5.25rem minmax(0, 1fr); column-gap: 0.9rem; padding: 1.1rem 1.25rem; align-items: start; }
+      .part-thumb { margin-top: 0.2rem; }
       .series-part .arrow { display: none; }
-      .part-num { display: flex; align-items: baseline; gap: 0.45rem; font-size: 1.5rem; margin-bottom: 0.6rem; }
-      .part-num small { display: inline; margin: 0; }
     }
 
     .tag {
@@ -130,9 +128,9 @@
 
   <!-- Navigation -->
   <nav class="sticky top-0 z-50 border-b border-rule bg-slate-100/90 backdrop-blur-sm">
-    <div class="max-w-4xl mx-auto px-6 py-3 flex justify-between items-center">
-      <a href="index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors">Marcos Treviso</a>
-      <div class="flex items-center gap-6 text-sm text-muted">
+    <div class="max-w-4xl mx-auto px-6 py-3 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-x-4 gap-y-1.5">
+      <a href="index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors whitespace-nowrap">Marcos V. Treviso</a>
+      <div class="flex flex-wrap justify-between sm:justify-end items-center gap-x-2 sm:gap-x-6 gap-y-1 text-[13px] sm:text-sm text-muted">
         <a href="index.html#news" class="hover:text-ink transition-colors">News</a>
         <a href="index.html#publications" class="hover:text-ink transition-colors">Publications</a>
         <a href="index.html#students" class="hover:text-ink transition-colors">Students</a>
@@ -150,7 +148,7 @@
     <!-- Header -->
     <header class="mb-16 fade-up">
       <h1 class="font-display text-4xl sm:text-5xl font-semibold mb-4">Blog</h1>
-      <p class="text-muted text-lg font-display italic">
+      <p class="text-muted text-lg font-head">
         Fragments of code, concepts, and curiosity.
       </p>
     </header>
@@ -161,35 +159,36 @@
       <div class="series rounded-2xl bg-white/40" id="sparse-attention">
         <div class="p-7">
           <div class="flex flex-wrap items-center gap-2 mb-3">
-            <span class="text-xs font-medium text-teal">Series · three parts</span>
+            <time class="text-xs text-muted font-mono" datetime="2026-12">December 2026</time>
+            <span class="text-rule">·</span>
+            <span class="text-xs font-medium text-teal">Series in three parts</span>
           </div>
-          <h2 class="font-display text-2xl font-semibold mb-3 leading-snug">
+          <h2 class="font-head text-2xl font-semibold mb-3 leading-snug">
             Sparse Attention Is More Than Top-k
           </h2>
-          <p class="text-muted text-sm leading-relaxed">
+          <p class="text-muted text-sm leading-relaxed mb-4">
             Choosing an attention operator, learning its support, finding that support efficiently, and exploiting it computationally are four different problems. This series goes through them one at a time. Part 1 gives the history and the vocabulary, Part 2 covers the first two problems, and Part 3 the last two.
           </p>
+          <div class="flex gap-2 flex-wrap">
+            <span class="tag">Sparse attention</span>
+            <span class="tag"><span><span style="text-transform:none">α</span>-entmax</span></span>
+            <span class="tag">Length generalization</span>
+            <span class="tag">GPU Kernels</span>
+            <span class="tag">Efficiency</span>
+          </div>
         </div>
 
         <a href="blog/sparse-attention-part-1.html" class="series-part">
-          <div class="part-num" aria-hidden="true"><small>Part</small>1</div>
+          <div class="part-thumb" aria-hidden="true"><svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg" focusable="false"><line x1="12" y1="67" x2="108" y2="67" stroke="#D5CFC3" stroke-width="1.5" stroke-linecap="round"/><line x1="12.0" y1="67" x2="12.0" y2="70" stroke="#D5CFC3" stroke-width="1.5" stroke-linecap="round"/><line x1="31.2" y1="67" x2="31.2" y2="70" stroke="#D5CFC3" stroke-width="1.5" stroke-linecap="round"/><line x1="50.4" y1="67" x2="50.4" y2="70" stroke="#D5CFC3" stroke-width="1.5" stroke-linecap="round"/><line x1="69.6" y1="67" x2="69.6" y2="70" stroke="#D5CFC3" stroke-width="1.5" stroke-linecap="round"/><line x1="88.8" y1="67" x2="88.8" y2="70" stroke="#D5CFC3" stroke-width="1.5" stroke-linecap="round"/><line x1="108.0" y1="67" x2="108.0" y2="70" stroke="#D5CFC3" stroke-width="1.5" stroke-linecap="round"/><line x1="40.8" y1="20" x2="83.0" y2="20" stroke="#8A9A97" stroke-width="1.5" opacity=".28" stroke-linecap="round"/><circle cx="40.8" cy="20" r="3" fill="#8A9A97"/><circle cx="48.5" cy="20" r="3" fill="#8A9A97"/><circle cx="56.2" cy="20" r="3" fill="#8A9A97"/><circle cx="67.7" cy="20" r="3" fill="#8A9A97"/><circle cx="83.0" cy="20" r="3" fill="#8A9A97"/><line x1="19.7" y1="32" x2="104.2" y2="32" stroke="#6D28D9" stroke-width="1.5" opacity=".28" stroke-linecap="round"/><circle cx="19.7" cy="32" r="3" fill="#6D28D9"/><circle cx="52.3" cy="32" r="3" fill="#6D28D9"/><circle cx="64.8" cy="32" r="3" fill="#6D28D9"/><circle cx="88.8" cy="32" r="3" fill="#6D28D9"/><circle cx="96.5" cy="32" r="3" fill="#6D28D9"/><circle cx="104.2" cy="32" r="3" fill="#6D28D9"/><line x1="21.6" y1="44" x2="71.5" y2="44" stroke="#B45309" stroke-width="1.5" opacity=".28" stroke-linecap="round"/><circle cx="21.6" cy="44" r="3" fill="#B45309"/><circle cx="44.6" cy="44" r="3" fill="#B45309"/><circle cx="71.5" cy="44" r="3" fill="#B45309"/><line x1="38.9" y1="56" x2="103.2" y2="56" stroke="#0A7C6A" stroke-width="1.5" opacity=".28" stroke-linecap="round"/><circle cx="38.9" cy="56" r="3" fill="#0A7C6A"/><circle cx="60.0" cy="56" r="3" fill="#0A7C6A"/><circle cx="79.2" cy="56" r="3" fill="#0A7C6A"/><circle cx="92.6" cy="56" r="3" fill="#0A7C6A"/><circle cx="103.2" cy="56" r="3" fill="#0A7C6A"/></svg></div>
           <div>
-            <div class="flex flex-wrap items-center gap-2 mb-2">
-              <time class="text-xs text-muted font-mono" datetime="2026-12">December 2026</time>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span class="part-label">Part 1</span>
               <span class="text-rule">·</span>
               <span class="text-xs text-muted">30 min read</span>
             </div>
-            <h3 class="font-display text-xl font-semibold mb-2 leading-snug">
-              <span class="sr-only">Part 1: </span>A Short History, and Why Top-k Is Only One Branch
+            <h3 class="font-head text-lg sm:text-xl font-semibold leading-snug">
+              A Short History, and Why Top-k Is Only One Branch
             </h3>
-            <p class="text-muted text-sm leading-relaxed mb-4">
-              Where sparse attention came from and the main ways of doing it: hard attention, fixed patterns, top-k selection and sparse normalizers. Sparsemax was used for attention before transformers existed, even though top-k is what most people mean by sparse attention today.
-            </p>
-            <div class="flex gap-2 flex-wrap">
-              <span class="tag">History</span>
-              <span class="tag">Taxonomy</span>
-              <span class="tag">Interactive</span>
-            </div>
           </div>
           <div class="arrow text-teal text-lg mt-1" aria-hidden="true">
             <i class="fas fa-arrow-right"></i>
@@ -197,24 +196,16 @@
         </a>
 
         <a href="blog/sparse-attention-part-2.html" class="series-part">
-          <div class="part-num" aria-hidden="true"><small>Part</small>2</div>
+          <div class="part-thumb" aria-hidden="true"><svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg" focusable="false"><line x1="12" y1="66" x2="108" y2="66" stroke="#D5CFC3" stroke-width="1.5" stroke-linecap="round"/><line x1="12" y1="14" x2="108" y2="14" stroke="#D5CFC3" stroke-width="1" stroke-linecap="round" opacity=".7"/><path d="M12.0,65.1 L13.2,65.0 L14.4,64.9 L15.6,64.7 L16.8,64.6 L18.0,64.5 L19.2,64.3 L20.4,64.2 L21.6,64.0 L22.8,63.8 L24.0,63.5 L25.2,63.3 L26.4,63.0 L27.6,62.7 L28.8,62.4 L30.0,62.1 L31.2,61.7 L32.4,61.3 L33.6,60.8 L34.8,60.3 L36.0,59.8 L37.2,59.2 L38.4,58.6 L39.6,58.0 L40.8,57.3 L42.0,56.5 L43.2,55.7 L44.4,54.9 L45.6,54.0 L46.8,53.0 L48.0,52.0 L49.2,51.0 L50.4,49.9 L51.6,48.7 L52.8,47.6 L54.0,46.4 L55.2,45.1 L56.4,43.9 L57.6,42.6 L58.8,41.3 L60.0,40.0 L61.2,38.7 L62.4,37.4 L63.6,36.1 L64.8,34.9 L66.0,33.6 L67.2,32.4 L68.4,31.3 L69.6,30.1 L70.8,29.0 L72.0,28.0 L73.2,27.0 L74.4,26.0 L75.6,25.1 L76.8,24.3 L78.0,23.5 L79.2,22.7 L80.4,22.0 L81.6,21.4 L82.8,20.8 L84.0,20.2 L85.2,19.7 L86.4,19.2 L87.6,18.7 L88.8,18.3 L90.0,17.9 L91.2,17.6 L92.4,17.3 L93.6,17.0 L94.8,16.7 L96.0,16.5 L97.2,16.2 L98.4,16.0 L99.6,15.8 L100.8,15.7 L102.0,15.5 L103.2,15.4 L104.4,15.3 L105.6,15.1 L106.8,15.0 L108.0,14.9" fill="none" stroke="#4B5D59" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.0,66.0 L13.2,66.0 L14.4,66.0 L15.6,66.0 L16.8,66.0 L18.0,66.0 L19.2,66.0 L20.4,66.0 L21.6,66.0 L22.8,66.0 L24.0,66.0 L25.2,66.0 L26.4,66.0 L27.6,66.0 L28.8,66.0 L30.0,66.0 L31.2,66.0 L32.4,66.0 L33.6,66.0 L34.8,66.0 L36.0,66.0 L37.2,65.9 L38.4,65.5 L39.6,65.0 L40.8,64.3 L42.0,63.4 L43.2,62.4 L44.4,61.2 L45.6,60.0 L46.8,58.6 L48.0,57.2 L49.2,55.7 L50.4,54.1 L51.6,52.5 L52.8,50.8 L54.0,49.0 L55.2,47.3 L56.4,45.5 L57.6,43.7 L58.8,41.8 L60.0,40.0 L61.2,38.2 L62.4,36.3 L63.6,34.5 L64.8,32.7 L66.0,31.0 L67.2,29.2 L68.4,27.5 L69.6,25.9 L70.8,24.3 L72.0,22.8 L73.2,21.4 L74.4,20.0 L75.6,18.8 L76.8,17.6 L78.0,16.6 L79.2,15.7 L80.4,15.0 L81.6,14.5 L82.8,14.1 L84.0,14.0 L85.2,14.0 L86.4,14.0 L87.6,14.0 L88.8,14.0 L90.0,14.0 L91.2,14.0 L92.4,14.0 L93.6,14.0 L94.8,14.0 L96.0,14.0 L97.2,14.0 L98.4,14.0 L99.6,14.0 L100.8,14.0 L102.0,14.0 L103.2,14.0 L104.4,14.0 L105.6,14.0 L106.8,14.0 L108.0,14.0" fill="none" stroke="#0A7C6A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.0,66.0 L13.2,66.0 L14.4,66.0 L15.6,66.0 L16.8,66.0 L18.0,66.0 L19.2,66.0 L20.4,66.0 L21.6,66.0 L22.8,66.0 L24.0,66.0 L25.2,66.0 L26.4,66.0 L27.6,66.0 L28.8,66.0 L30.0,66.0 L31.2,66.0 L32.4,66.0 L33.6,66.0 L34.8,66.0 L36.0,66.0 L37.2,66.0 L38.4,66.0 L39.6,66.0 L40.8,66.0 L42.0,66.0 L43.2,66.0 L44.4,66.0 L45.6,66.0 L46.8,66.0 L48.0,66.0 L49.2,63.4 L50.4,60.8 L51.6,58.2 L52.8,55.6 L54.0,53.0 L55.2,50.4 L56.4,47.8 L57.6,45.2 L58.8,42.6 L60.0,40.0 L61.2,37.4 L62.4,34.8 L63.6,32.2 L64.8,29.6 L66.0,27.0 L67.2,24.4 L68.4,21.8 L69.6,19.2 L70.8,16.6 L72.0,14.0 L73.2,14.0 L74.4,14.0 L75.6,14.0 L76.8,14.0 L78.0,14.0 L79.2,14.0 L80.4,14.0 L81.6,14.0 L82.8,14.0 L84.0,14.0 L85.2,14.0 L86.4,14.0 L87.6,14.0 L88.8,14.0 L90.0,14.0 L91.2,14.0 L92.4,14.0 L93.6,14.0 L94.8,14.0 L96.0,14.0 L97.2,14.0 L98.4,14.0 L99.6,14.0 L100.8,14.0 L102.0,14.0 L103.2,14.0 L104.4,14.0 L105.6,14.0 L106.8,14.0 L108.0,14.0" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           <div>
-            <div class="flex flex-wrap items-center gap-2 mb-2">
-              <time class="text-xs text-muted font-mono" datetime="2026-08">August 2026</time>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span class="part-label">Part 2</span>
               <span class="text-rule">·</span>
               <span class="text-xs text-muted">40 min read</span>
             </div>
-            <h3 class="font-display text-xl font-semibold mb-2 leading-snug">
-              <span class="sr-only">Part 2: </span>Why Sparse, Why Adaptive, and the Classical Problem Behind Thresholds
+            <h3 class="font-head text-lg sm:text-xl font-semibold leading-snug">
+              Why Sparse, Why Adaptive, and the Classical Problem Behind Thresholds
             </h3>
-            <p class="text-muted text-sm leading-relaxed mb-4">
-              Why softmax disperses under a fixed score spread and temperature, what exact zeros change, where softmax and α-entmax come from, and how an adaptive support differs from a fixed budget.
-            </p>
-            <div class="flex gap-2 flex-wrap">
-              <span class="tag"><span><span style="text-transform:none">α</span>-entmax</span></span>
-              <span class="tag">Optimization</span>
-              <span class="tag">Length generalization</span>
-            </div>
           </div>
           <div class="arrow text-teal text-lg mt-1" aria-hidden="true">
             <i class="fas fa-arrow-right"></i>
@@ -222,24 +213,16 @@
         </a>
 
         <a href="blog/sparse-attention-part-3.html" class="series-part">
-          <div class="part-num" aria-hidden="true"><small>Part</small>3</div>
+          <div class="part-thumb" aria-hidden="true"><svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg" focusable="false"><rect x="11.2" y="10.0" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="24.2" y="10.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="36.8" y="10.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="49.2" y="10.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="61.8" y="10.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="74.2" y="10.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="86.8" y="10.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="99.2" y="10.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="11.2" y="22.5" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="23.8" y="22.5" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="36.8" y="23.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="49.2" y="23.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="61.8" y="23.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="74.2" y="23.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="86.8" y="23.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="99.2" y="23.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="11.2" y="35.0" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="24.2" y="35.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="36.2" y="35.0" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="48.8" y="35.0" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="61.8" y="35.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="74.2" y="35.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="86.8" y="35.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="99.2" y="35.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="11.8" y="48.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="23.8" y="47.5" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="36.8" y="48.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="49.2" y="48.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="61.2" y="47.5" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="73.8" y="47.5" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="86.8" y="48.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="99.2" y="48.0" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="11.2" y="60.0" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="24.2" y="60.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="36.8" y="60.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="48.8" y="60.0" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="61.8" y="60.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="74.2" y="60.5" width="9" height="9" rx="2" fill="#fff" stroke="#D5CFC3"/><rect x="86.2" y="60.0" width="10" height="10" rx="2" fill="#0A7C6A"/><rect x="98.8" y="60.0" width="10" height="10" rx="2" fill="#0A7C6A"/></svg></div>
           <div>
-            <div class="flex flex-wrap items-center gap-2 mb-2">
-              <time class="text-xs text-muted font-mono" datetime="2026-08">August 2026</time>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span class="part-label">Part 3</span>
               <span class="text-rule">·</span>
               <span class="text-xs text-muted">35 min read</span>
             </div>
-            <h3 class="font-display text-xl font-semibold mb-2 leading-snug">
-              <span class="sr-only">Part 3: </span>How Sparse Attention Runs Fast and How Frontier Labs Do It
+            <h3 class="font-head text-lg sm:text-xl font-semibold leading-snug">
+              How Sparse Attention Runs Fast and How Frontier Labs Do It
             </h3>
-            <p class="text-muted text-sm leading-relaxed mb-4">
-              Where a sparse layer spends and saves work, three ways to train a selector (DeepSeek’s DSA, MiniMax’s MSA and DashAttention), and how thresholds and block masks turn sparsity into skipped work.
-            </p>
-            <div class="flex gap-2 flex-wrap">
-              <span class="tag">Indexers</span>
-              <span class="tag">GPU Kernels</span>
-              <span class="tag">Interactive</span>
-            </div>
           </div>
           <div class="arrow text-teal text-lg mt-1" aria-hidden="true">
             <i class="fas fa-arrow-right"></i>
@@ -255,7 +238,7 @@
               <span class="text-rule">·</span>
               <span class="text-xs text-muted">50 min read</span>
             </div>
-            <h2 class="font-display text-xl font-semibold mb-3 leading-snug">
+            <h2 class="font-head text-xl font-semibold mb-3 leading-snug">
               SLURM in the Wild: A Practical Guide for Academic Labs
             </h2>
             <p class="text-muted text-sm leading-relaxed mb-4">
@@ -278,7 +261,7 @@
     </section>
 
     <!-- Empty state nudge -->
-    <div class="mt-16 fade-up delay-2 text-center text-muted text-sm font-display italic">
+    <div class="mt-16 fade-up delay-2 text-center text-muted text-sm italic">
       More posts coming soon.
     </div>
 
@@ -286,7 +269,7 @@
 
     <!-- Footer -->
     <footer class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-sm text-muted">
-      <p class="font-display italic">Lisbon, Portugal &mdash; <span id="year"></span></p>
+      <p class="italic">Lisbon, Portugal &mdash; <span id="year"></span></p>
       <div class="flex gap-4">
         <a href="mailto:marcos.treviso@tecnico.ulisboa.pt" class="hover:text-teal transition-colors"><i class="fas fa-envelope"></i></a>
         <a href="https://github.com/mtreviso" target="_blank" class="hover:text-teal transition-colors"><i class="fab fa-github"></i></a>

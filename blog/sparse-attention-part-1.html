@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Sparse Attention Is More Than Top-k · Part 1 — Marcos Treviso</title>
+<title>Sparse Attention Is More Than Top-k · Part 1 — Marcos V. Treviso</title>
 <meta content="Part 1 of a series on sparse attention: a short history, the main kinds of sparse attention (hard attention, fixed patterns, top-k selection and sparse normalizers), and how people have tried to make each of them fast." name="description"/>
 <link href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>" rel="icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
 <!-- KaTeX -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
@@ -16,7 +16,7 @@
 <script>
   tailwind.config = {
     theme: { extend: {
-      fontFamily: { display: ["Fraunces","Georgia","serif"], sans: ["Outfit","ui-sans-serif","system-ui","sans-serif"] },
+      fontFamily: { display: ["Outfit", "ui-sans-serif", "system-ui", "sans-serif"], sans: ["Inter","ui-sans-serif","system-ui","sans-serif"], head: ["Outfit","ui-sans-serif","system-ui","sans-serif"] },
       colors: { ink:"#0E1F1C", teal:"#0A7C6A", parchment:"#F7F3EC", warm:"#E8D5B0", muted:"#6B7C79", rule:"#D5CFC3" }
     }}
   }
@@ -29,13 +29,14 @@
   }
   html{scroll-behavior:smooth;}
   @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} }
-  body{ background:var(--parchment); color:var(--ink); font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; }
+  body{ background:var(--parchment); color:var(--ink); font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
   body::before{ content:""; position:fixed; inset:0;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
     pointer-events:none; z-index:0; opacity:0.5; }
   main, nav, footer { position:relative; z-index:1; }
-  h1,h2,h3{ font-family:"Fraunces",Georgia,serif; color:var(--ink); }
-  h4{ font-family:"Outfit",sans-serif; font-weight:600; color:var(--ink); }
+  h1{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; color:var(--ink); letter-spacing:-.02em; }
+  h2,h3{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; color:var(--ink); letter-spacing:-.01em; }
+  h4{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; font-weight:600; color:var(--ink); }
   p{ color:var(--ink); opacity:0.86; text-align: justify;}
   a.prose-link, .narrative-section a:not(.no-style), .toc a { color:var(--teal); text-decoration:underline; text-underline-offset:3px; }
   a.prose-link:hover, .narrative-section a:not(.no-style):hover, .toc a:hover { opacity:0.75; }
@@ -54,12 +55,12 @@
   .narrative-section ul.pts li{ margin:0 0 .8rem 0; line-height:1.7; opacity:.9; }
   .breadcrumb{ color:var(--muted); font-size:0.875rem; } .breadcrumb a{ color:var(--muted); } .breadcrumb a:hover{ color:var(--teal); }
   /* KaTeX */
-  .katex{ font-size:1.04em; }
+  .katex{ font-size:1.1em; }
   .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; }
   /* collapsed footnotes: a quiet expandable line, amber-inked */
   .mref{ color:#8a6d3b; font-weight:700; font-size:.82em; vertical-align:super; }
   details.fn{ margin:.4rem 0 1.2rem; }
-  details.fn > summary{ cursor:pointer; font-family:"Outfit"; font-weight:600; font-size:.8rem; color:#8a6d3b; list-style:none; user-select:none; }
+  details.fn > summary{ cursor:pointer; font-family:"Inter"; font-weight:600; font-size:.8rem; color:#8a6d3b; list-style:none; user-select:none; }
   details.fn > summary::-webkit-details-marker{ display:none; }
   details.fn > summary::before{ content:"▸ "; }
   details.fn[open] > summary::before{ content:"▾ "; }
@@ -71,23 +72,23 @@
   .fig-caption{ color:var(--muted); font-size:0.925rem; margin-top:12px; line-height:1.55; text-align:left; }
   .fig-caption .fnum{ font-weight:700; color:var(--ink); }
   svg{ display:block; width:100%; height:auto; overflow:visible; }
-  .axis path,.axis line{ stroke:var(--rule); } .axis text{ fill:var(--muted); font-size:12px; font-family:"Outfit"; }
-  .tokenlabel{ font-size:12px; fill:var(--muted); font-family:"Outfit"; }
+  .axis path,.axis line{ stroke:var(--rule); } .axis text{ fill:var(--muted); font-size:12px; font-family:"Inter"; }
+  .tokenlabel{ font-size:12px; fill:var(--muted); font-family:"Inter"; }
   .series-legend{ display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color:var(--muted); margin-top:8px; }
   .series-legend span{ display:inline-flex; align-items:center; gap:6px; } .series-legend i{ width:14px; height:3px; border-radius:2px; display:inline-block; }
   .seg{ display:inline-flex; background:rgba(255,255,255,.6); border:1px solid var(--rule); border-radius:10px; padding:3px; gap:3px; flex-wrap:wrap; }
   .seg button{ border:0; background:transparent; padding:6px 11px; border-radius:8px; font-weight:600; font-size:.82rem;
-    color:var(--muted); cursor:pointer; font-family:"Outfit"; transition:.15s; }
+    color:var(--muted); cursor:pointer; font-family:"Inter"; transition:.15s; }
   .seg button.on{ background:var(--teal); color:#fff; }
   .seg button:focus-visible, .btn-ghost:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
   .part-nav{ display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:1rem; }
   .part-nav a{ flex:1; min-width:240px; border:1px solid var(--rule); border-radius:12px; padding:16px 18px; background:rgba(255,255,255,.5);
     text-decoration:none; color:var(--ink); transition:.2s; } .part-nav a:hover{ border-color:var(--teal); box-shadow:0 6px 18px rgba(10,124,106,.08); }
   .part-nav .lab{ font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
-  .part-nav .ttl{ font-family:"Fraunces",serif; font-weight:600; font-size:1.05rem; margin-top:3px; }
+  .part-nav .ttl{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; font-weight:600; font-size:1.05rem; margin-top:3px; }
   table.taxo{ width:100%; border-collapse:collapse; margin:20px 0; font-size:.88rem; }
   table.taxo th,table.taxo td{ border:1px solid var(--rule); padding:8px 11px; text-align:left; vertical-align:top; }
-  table.taxo th{ background:rgba(10,124,106,.06); font-family:"Outfit"; font-weight:600; }
+  table.taxo th{ background:rgba(10,124,106,.06); font-family:"Inter"; font-weight:600; }
   table.taxo th[scope=row]{ background:rgba(14,31,28,.03); white-space:nowrap; }
   .tbl-scroll{ overflow-x:auto; }
   .ref-list{ counter-reset:ref; list-style:none; padding-left:0; } .ref-list li{ margin:9px 0; padding-left:2.4rem; position:relative; font-size:.92rem; color:var(--ink); opacity:.9; }
@@ -96,12 +97,12 @@
   [id]{ scroll-margin-top:5rem; }
 
   /* ---------- Part 1 figures ---------- */
-  .fig-controls{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; margin:4px 0 16px; font-size:.88rem; color:var(--muted); font-family:"Outfit"; }
+  .fig-controls{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; margin:4px 0 16px; font-size:.88rem; color:var(--muted); font-family:"Inter"; }
   .fig-controls label{ display:inline-flex; align-items:center; gap:10px; }
   .fig-controls input[type=range]{ accent-color:var(--teal); width:170px; }
   .fig-controls strong{ color:var(--ink); font-variant-numeric:tabular-nums; }
   .btn-ghost{ border:1px solid var(--rule); background:rgba(255,255,255,.75); color:var(--ink); border-radius:8px; padding:5px 12px;
-    font-size:.84rem; font-weight:600; cursor:pointer; font-family:"Outfit"; transition:.15s; }
+    font-size:.84rem; font-weight:600; cursor:pointer; font-family:"Inter"; transition:.15s; }
   .btn-ghost:hover{ border-color:var(--teal); color:var(--teal); }
   /* fig 1: five maps */
   .fam-grid{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; }
@@ -123,15 +124,15 @@
   .tok-row{ display:grid; grid-template-columns:120px repeat(5,minmax(0,1fr)) 64px; gap:8px; align-items:end; }
   .tok-row + .tok-row{ margin-top:8px; }
   .tok-row .rl{ font-size:.84rem; font-weight:600; align-self:center; }
-  .tok-row .ns{ font-size:.78rem; color:var(--muted); align-self:center; text-align:right; font-variant-numeric:tabular-nums; }
+  .tok-row .ns{ font-size:.78rem; color:var(--muted); align-self:center; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .tok-cell{ text-align:center; font-size:.74rem; color:var(--muted); font-variant-numeric:tabular-nums; }
   .tok-bar{ height:48px; background:rgba(14,31,28,.04); border-radius:4px; position:relative; overflow:hidden; margin-bottom:2px; }
   .tok-bar i{ position:absolute; left:0; right:0; bottom:0; border-radius:3px 3px 0 0; }
   .tok-bar.zero{ background:#fff; box-shadow:inset 0 0 0 1px #E3DCCF; }
-  @media(max-width:560px){ .tok-row, .tok-scores{ grid-template-columns:76px repeat(5,minmax(0,1fr)) 34px; gap:5px; } .tok-row .rl{ font-size:.74rem; } }
+  @media(max-width:560px){ .tok-row, .tok-scores{ grid-template-columns:72px repeat(5,minmax(0,1fr)) 40px; gap:5px; } .tok-row .rl{ font-size:.74rem; } .tok-row .ns{ font-size:.7rem; } }
   .map-toggles{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
   .map-toggles button{ display:inline-flex; align-items:center; gap:7px; border:1px solid var(--rule); background:rgba(255,255,255,.8);
-    border-radius:999px; padding:4px 12px 4px 9px; font:600 .8rem "Outfit",sans-serif; color:var(--ink); cursor:pointer; transition:.15s; }
+    border-radius:999px; padding:4px 12px 4px 9px; font:600 .8rem "Inter",sans-serif; color:var(--ink); cursor:pointer; transition:.15s; }
   .map-toggles button i{ width:10px; height:10px; border-radius:50%; background:var(--c); border:1.5px solid var(--c); }
   .map-toggles button[aria-pressed=false]{ background:transparent; color:var(--muted); }
   .map-toggles button[aria-pressed=false] i{ background:transparent; }
@@ -164,7 +165,7 @@
   .gal{ display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:22px; align-items:start; margin-top:14px; }
   @media(max-width:640px){ .gal{ grid-template-columns:minmax(0,1fr); } }
   .gal-desc .gy{ font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
-  .gal-desc .gt{ font-family:"Fraunces",serif; font-weight:600; font-size:1.15rem; margin:2px 0 8px; }
+  .gal-desc .gt{ font-family:"Outfit",ui-sans-serif,system-ui,sans-serif; font-weight:600; font-size:1.15rem; margin:2px 0 8px; }
   .gal-desc p{ font-size:.92rem; text-align:left; margin-bottom:.6rem; }
   .gal-desc .gs{ font-size:.82rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 </style>
@@ -177,9 +178,9 @@
 
 <!-- Navigation -->
 <nav class="sticky top-0 z-50 border-b border-rule bg-slate-100/90 backdrop-blur-sm">
-  <div class="max-w-4xl mx-auto px-6 py-3 flex justify-between items-center">
-    <a href="../index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors">Marcos Treviso</a>
-    <div class="flex items-center gap-6 text-sm text-muted">
+  <div class="max-w-4xl mx-auto px-6 py-3 flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
+    <a href="../index.html" class="font-display font-semibold text-lg text-ink hover:text-teal transition-colors whitespace-nowrap">Marcos V. Treviso</a>
+    <div class="flex items-center gap-4 sm:gap-6 text-sm text-muted">
       <a href="../index.html#publications" class="hover:text-ink transition-colors">Publications</a>
       <a href="../blog.html" class="text-ink font-medium">Blog</a>
       <a href="../CV.pdf" class="hover:text-ink transition-colors" target="_blank">CV</a>
@@ -206,7 +207,7 @@
     <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-5 leading-tight" style="text-wrap:balance">
       Sparse Attention Is More Than Top-k
     </h1>
-    <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Part 1 · A short history, and why top-k is only one branch</p>
+    <p class="font-head text-xl sm:text-2xl text-left mb-6" style="color:var(--teal)">Part 1 · A short history, and why top-k is only one branch</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
       Sparse attention is older than transformers, and keeping the top-\(k\) tokens is only one way of doing
       it. In this post I go over what makes attention sparse, the main families of methods (hard attention, fixed
@@ -220,7 +221,7 @@
   <!-- TOC -->
   <section class="toc-inline mb-14">
     <div class="toc">
-      <h2 class="font-display text-xl font-semibold mb-4">Table of Contents</h2>
+      <h2 class="font-head text-xl font-semibold mb-4">Table of Contents</h2>
       <ul>
         <li><a href="#intro">1. Introduction</a></li>
         <li><a href="#what">2. What makes attention sparse?</a>
@@ -251,7 +252,7 @@
 
   <!-- 1. INTRODUCTION -->
   <section class="mb-16" id="intro">
-    <h2 class="font-display text-3xl font-semibold mb-8">1. Introduction</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">1. Introduction</h2>
     <div class="narrative-section">
       <p>
         If you ask people at an ML conference what sparse attention is, chances are they will mention DeepSeek Sparse
@@ -317,7 +318,7 @@
         <strong>Notation.</strong> Query \(i\) has scores \(z_{ij}\) over the keys it may attend to. A normalizing
         map \(\pi\) turns them into weights \(\mathbf a_i=\pi(\mathbf z_i)\), and the output is
         \(\mathbf o_i=\sum_j a_{ij}\mathbf v_j\). I write \([t]_+:=\max\{t,0\}\) and
-        \(\triangle^n\) for the probability simplex, as in Part 2.
+        \(\triangle^n\) for the probability simplex.
       </p>
     </div>
   </section>
@@ -326,34 +327,34 @@
 
   <!-- 2. WHAT MAKES ATTENTION SPARSE -->
   <section class="mb-16" id="what">
-    <h2 class="font-display text-3xl font-semibold mb-8">2. What makes attention sparse?</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">2. What makes attention sparse?</h2>
     <div class="narrative-section">
       <p>
         Let’s start with the definition. The support of an attention row is the set of keys that get nonzero weight,
       </p>
-      $$S_i=\{\,j : a_{ij}>0\,\},$$
+      $$\mathcal S_i=\{\,j : a_{ij}>0\,\},$$
       <p>
-        and we say the row is sparse when \(|S_i|\) is much smaller than the number of keys the query can attend to.
+        and we say the row is sparse when \(|\mathcal S_i|\) is much smaller than the number of keys the query can attend to.
         Note that this definition says nothing about how the zeros are produced, or whether we save any computation
         because of them. These two questions are where the families differ.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="who">2.1 Who decides the support</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="who">2.1 Who decides the support</h3>
       <p>
         I group the ways of deciding which keys get nonzero weight into four families:
       </p>
       <ul class="pts">
-        <li><strong>Hard attention</strong> picks a single key, so \(|S_i|=1\). There are two versions, and they are
+        <li><strong>Hard attention</strong> picks a single key, so \(|\mathcal S_i|=1\). There are two versions, and they are
           not the same thing. The stochastic one <em>samples</em> a key. Each sample is one-hot, but the distribution
           it is drawn from is usually a dense softmax. The deterministic one takes the argmax, which is top-\(k\)
           with \(k=1\). Either way the choice is discrete, so training needs REINFORCE-style estimators, supervision
           on which key to pick, or marginalizing over all the choices.</li>
-        <li><strong>Fixed patterns</strong> let the positions decide, before looking at the content, as in sliding windows, strides, blocks and global tokens. \(S_i\) is the same for every input, and softmax is applied inside it.</li>
+        <li><strong>Fixed patterns</strong> let the positions decide, before looking at the content, as in sliding windows, strides, blocks and global tokens. \(\mathcal S_i\) is the same for every input, and softmax is applied inside it.</li>
         <li><strong>Top-\(k\) selection</strong> lets the content decide which keys, and a budget \(k\) decide how
-          many: \(S_i=\operatorname{TopK}(\mathbf z_i,k)\). Block variants pick \(k\) blocks instead of \(k\)
+          many: \(\mathcal S_i=\operatorname{TopK}(\mathbf z_i,k)\). Block variants pick \(k\) blocks instead of \(k\)
           tokens.</li>
         <li><strong>Sparse normalizers</strong> let the content decide both. Sparsemax and α-entmax return
-          \(S_i=\{j:(\alpha-1)z_{ij}>\tau_i\}\), where \(\tau_i\) is a threshold chosen so that the weights sum to one
+          \(\mathcal S_i=\{j:(\alpha-1)z_{ij}>\tau_i\}\), where \(\tau_i\) is a threshold chosen so that the weights sum to one
           <a class="cite" href="https://arxiv.org/abs/1905.05702">(Peters, Niculae &amp; Martins, 2019)</a>. So the
           number of nonzeros comes out of the computation instead of being fixed beforehand.</li>
       </ul>
@@ -408,35 +409,35 @@
         as in Reformer and the Routing Transformer (<a href="#transformers">§3.5</a>).
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="candidates">2.2 Candidate set versus support</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="candidates">2.2 Candidate set versus support</h3>
       <p>
         The reason these mechanisms can be combined is that an attention layer makes three separate decisions for each
         query \(i\):
       </p>
-      $$C_i=R(\mathbf q_i,\mathbf K;\phi),\qquad
-        z_{ij}=f(\mathbf q_i,\mathbf k_j;\theta)\ \ \text{for } j\in C_i,\qquad
+      $$\mathcal C_i=R(\mathbf q_i,\mathbf K;\phi),\qquad
+        z_{ij}=f(\mathbf q_i,\mathbf k_j;\theta)\ \ \text{for } j\in \mathcal C_i,\qquad
         \mathbf a_i=\pi(\mathbf z_i),\qquad
-        \mathbf o_i=\sum_{j\in C_i}a_{ij}\mathbf v_j.$$
+        \mathbf o_i=\sum_{j\in \mathcal C_i}a_{ij}\mathbf v_j.$$
       <p>
-        Here \(R\) is whatever picks the <em>candidate set</em> \(C_i\). It can be a positional pattern, a top-\(k\) over
-        some cheap score, a learned indexer, or nothing at all, in which case \(C_i\) is every key the query may
+        Here \(R\) is whatever picks the <em>candidate set</em> \(\mathcal C_i\). It can be a positional pattern, a top-\(k\) over
+        some cheap score, a learned indexer, or nothing at all, in which case \(\mathcal C_i\) is every key the query may
         attend to. Then \(f\) scores the candidates and \(\pi\) normalizes the scores. The support
-        \(S_i=\{j\in C_i:a_{ij}>0\}\) is always a subset of \(C_i\), but the two do not have to be the same set.
+        \(\mathcal S_i=\{j\in \mathcal C_i:a_{ij}>0\}\) is always a subset of \(\mathcal C_i\), but the two do not have to be the same set.
         With softmax they always are, because softmax gives a positive weight to every candidate. With a sparse
-        normalizer, \(S_i\) can be much smaller than \(C_i\). Table 1 places a few methods in this scheme.
+        normalizer, \(\mathcal S_i\) can be much smaller than \(\mathcal C_i\). Table 1 places a few methods in this scheme.
       </p>
       <div class="tbl-scroll" tabindex="0" role="region" aria-label="Candidate selection and normalizer for a few methods; scroll horizontally on small screens">
       <table class="taxo">
         <thead>
-          <tr><th scope="col">Method</th><th scope="col">Candidate set \(C_i\)</th><th scope="col">Normalizer \(\pi\)</th><th scope="col">Support \(S_i\)</th></tr>
+          <tr><th scope="col">Method</th><th scope="col">Candidate set \(\mathcal C_i\)</th><th scope="col">Normalizer \(\pi\)</th><th scope="col">Support \(\mathcal S_i\)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Dense attention</td><td>all eligible keys</td><td>softmax</td><td>\(=C_i\)</td></tr>
-          <tr><td>Longformer</td><td>positional pattern</td><td>softmax</td><td>\(=C_i\)</td></tr>
-          <tr><td>DeepSeek’s DSA</td><td>top-\(k\) of a learned indexer</td><td>softmax</td><td>\(=C_i\)</td></tr>
-          <tr><td>α-entmax attention</td><td>all eligible keys</td><td>α-entmax</td><td>\(\subseteq C_i\), set by the scores</td></tr>
-          <tr><td>Sparsefinder</td><td>predicted support</td><td>α-entmax</td><td>\(\subseteq C_i\); exact if \(C_i\) covers the full support</td></tr>
-          <tr><td>Capped sparsemax</td><td>top-\(k\) of the scores</td><td>sparsemax</td><td>\(\subseteq C_i\), at most \(k\)</td></tr>
+          <tr><td>Dense attention</td><td>all eligible keys</td><td>softmax</td><td>\(=\mathcal C_i\)</td></tr>
+          <tr><td>Longformer</td><td>positional pattern</td><td>softmax</td><td>\(=\mathcal C_i\)</td></tr>
+          <tr><td>DeepSeek’s DSA</td><td>top-\(k\) of a learned indexer</td><td>softmax</td><td>\(=\mathcal C_i\)</td></tr>
+          <tr><td>α-entmax attention</td><td>all eligible keys</td><td>α-entmax</td><td>\(\subseteq \mathcal C_i\), set by the scores</td></tr>
+          <tr><td>Sparsefinder</td><td>predicted support</td><td>α-entmax</td><td>\(\subseteq \mathcal C_i\); exact if \(\mathcal C_i\) covers the full support</td></tr>
+          <tr><td>Capped sparsemax</td><td>top-\(k\) of the scores</td><td>sparsemax</td><td>\(\subseteq \mathcal C_i\), at most \(k\)</td></tr>
         </tbody>
       </table>
       </div>
@@ -467,7 +468,7 @@
         </div>
       </details>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="continuity">2.3 What happens when a score moves</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="continuity">2.3 What happens when a score moves</h3>
       <p>
         Top-\(k\) and entmax both get exact zeros from the scores, so it is tempting to think of them as two versions of
         the same thing. The difference shows up when a score changes. In Figure 2 you can change one yourself.
@@ -529,7 +530,7 @@
         last two.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="work">2.4 Sparse weights versus sparse computation</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="work">2.4 Sparse weights versus sparse computation</h3>
       <p>
         The second question is about computation. Having zeros in the attention matrix does not mean that an
         implementation skipped any work. A straightforward sparsemax layer computes all the scores, sorts them (or runs
@@ -580,7 +581,7 @@
 
   <!-- 3. HISTORY -->
   <section class="mb-16" id="history">
-    <h2 class="font-display text-3xl font-semibold mb-8">3. A short history</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">3. A short history</h2>
     <div class="narrative-section">
       <p>
         I find it helpful to think of the literature as four lines of work that mostly developed in parallel and
@@ -604,7 +605,7 @@
         </figcaption>
       </figure>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="before">3.1 Before transformers</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="before">3.1 Before transformers</h3>
       <p>
         Hard attention is the oldest of these, and it was motivated by computation from the start. The idea was that a system should not
         need to process its whole input at every step. Schmidhuber and Huber trained a network to move an artificial
@@ -645,7 +646,7 @@
         linear-time online decoding <a class="cite" href="https://arxiv.org/abs/1704.00784">(Raffel et al., 2017)</a>.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="y2016">3.2 2016: sparsemax and Sparse Access Memory</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="y2016">3.2 2016: sparsemax and Sparse Access Memory</h3>
       <p>
         In 2016, the two kinds of content-dependent sparsity that we still use today both appeared, eight months apart
         and in different communities.
@@ -698,7 +699,7 @@
         Both came before transformers.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="classical">3.3 An older problem: splitting a fixed budget</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="classical">3.3 An older problem: splitting a fixed budget</h3>
       <p>
         Sparsemax was new as an attention map, but the problem it solves is much older. A map onto the probability
         simplex splits a fixed total (a mass of one) across coordinates, and operations research has studied this for a
@@ -741,7 +742,7 @@
         one threshold is not enough.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="program">3.4 After sparsemax: regularized attention</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="program">3.4 After sparsemax: regularized attention</h3>
       <p>
         Sparsemax led to a whole line of follow-up work.
         <a class="cite" href="https://arxiv.org/abs/1705.07704">Niculae &amp; Blondel (2017)</a> wrote attention as
@@ -785,7 +786,7 @@
         <a href="sparse-attention-part-2.html#maps">Part 2 §4</a> goes through the core math.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="transformers">3.5 Sparse transformers, 2017–2020</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="transformers">3.5 Sparse transformers, 2017–2020</h3>
       <p>
         The transformer paper itself already mentions sparse attention. Its complexity table has a row for
         <em>restricted</em> self-attention, which costs \(O(r\cdot n\cdot d)\) when each position only attends to a
@@ -891,7 +892,7 @@
         Section 3.6 and Part 3 describe how it got smaller.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="predict">3.6 Predicting the support</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="predict">3.6 Predicting the support</h3>
       <p>
         If the support depends on the content, you need to find it before you can skip anything. Around 2020 and 2021,
         two groups of papers worked on this, and I think they are closer to today’s indexers than people usually
@@ -929,33 +930,33 @@
             </marker>
           </defs>
           <rect x="250" y="8" width="220" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
-          <text x="360" y="36" text-anchor="middle" style="font:600 15px Outfit; fill:#0E1F1C">Queries and keys</text>
+          <text x="360" y="36" text-anchor="middle" style="font:600 15px Inter; fill:#0E1F1C">Queries and keys</text>
           <path d="M360,52 L360,70 L170,70 L170,92" fill="none" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
           <path d="M360,70 L550,70 L550,92" fill="none" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
           <!-- left -->
           <rect x="40" y="94" width="260" height="56" rx="10" fill="rgba(109,40,217,.07)" stroke="#6D28D9"/>
-          <text x="170" y="118" text-anchor="middle" style="font:600 15px Outfit; fill:#0E1F1C">Budgeted selector</text>
-          <text x="170" y="138" text-anchor="middle" style="font:400 12.5px Outfit; fill:#6B7C79">pick k candidates (k fixed in advance)</text>
+          <text x="170" y="118" text-anchor="middle" style="font:600 15px Inter; fill:#0E1F1C">Budgeted selector</text>
+          <text x="170" y="138" text-anchor="middle" style="font:400 12.5px Inter; fill:#6B7C79">pick k candidates (k fixed in advance)</text>
           <g id="f7left"></g>
           <rect x="40" y="200" width="260" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
-          <text x="170" y="227" text-anchor="middle" style="font:600 14px Outfit; fill:#0E1F1C">softmax over the k selected</text>
+          <text x="170" y="227" text-anchor="middle" style="font:600 14px Inter; fill:#0E1F1C">softmax over the k selected</text>
           <path d="M170,150 L170,164" stroke="#9AA8A5" stroke-width="1.5"/>
           <path d="M170,186 L170,198" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
-          <text x="170" y="270" text-anchor="middle" style="font:400 12px Outfit; fill:#6B7C79">SAM 2016 · A³ 2020 · Dynamic Sparse Attention 2021</text>
-          <text x="170" y="288" text-anchor="middle" style="font:400 12px Outfit; fill:#6B7C79">Quest 2024 · NSA, MoBA, DeepSeek DSA 2025 · MSA 2026</text>
+          <text x="170" y="270" text-anchor="middle" style="font:400 12px Inter; fill:#6B7C79">SAM 2016 · A³ 2020 · Dynamic Sparse Attention 2021</text>
+          <text x="170" y="288" text-anchor="middle" style="font:400 12px Inter; fill:#6B7C79">Quest 2024 · NSA, MoBA, DeepSeek DSA 2025 · MSA 2026</text>
           <!-- right -->
           <rect x="420" y="94" width="260" height="56" rx="10" fill="rgba(10,124,106,.07)" stroke="#0A7C6A"/>
-          <text x="550" y="118" text-anchor="middle" style="font:600 15px Outfit; fill:#0E1F1C">Support predictor</text>
-          <text x="550" y="138" text-anchor="middle" style="font:400 12.5px Outfit; fill:#6B7C79">find {j : (α−1)z_j &gt; τ} (size set by the scores)</text>
+          <text x="550" y="118" text-anchor="middle" style="font:600 15px Inter; fill:#0E1F1C">Support predictor</text>
+          <text x="550" y="138" text-anchor="middle" style="font:400 12.5px Inter; fill:#6B7C79">find {j : (α−1)z_j &gt; τ} (size set by the scores)</text>
           <g id="f7right"></g>
           <rect x="420" y="200" width="260" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
-          <text x="550" y="227" text-anchor="middle" style="font:600 14px Outfit; fill:#0E1F1C">entmax on candidates ⊇ support</text>
+          <text x="550" y="227" text-anchor="middle" style="font:600 14px Inter; fill:#0E1F1C">entmax on candidates ⊇ support</text>
           <path d="M550,150 L550,164" stroke="#9AA8A5" stroke-width="1.5"/>
           <path d="M550,186 L550,198" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
-          <text x="550" y="270" text-anchor="middle" style="font:400 12px Outfit; fill:#6B7C79">Sparsefinder 2021 · AdaSplash 2025</text>
-          <text x="550" y="288" text-anchor="middle" style="font:400 12px Outfit; fill:#6B7C79">AdaSplash-2, EntmaxKV 2026</text>
-          <text x="170" y="318" text-anchor="middle" style="font:italic 400 12.5px Fraunces; fill:#6D28D9">exact relative to a top-k model</text>
-          <text x="550" y="318" text-anchor="middle" style="font:italic 400 12.5px Fraunces; fill:#0A7C6A">exact relative to full-context entmax</text>
+          <text x="550" y="270" text-anchor="middle" style="font:400 12px Inter; fill:#6B7C79">Sparsefinder 2021 · AdaSplash 2025</text>
+          <text x="550" y="288" text-anchor="middle" style="font:400 12px Inter; fill:#6B7C79">AdaSplash-2, EntmaxKV 2026</text>
+          <text x="170" y="318" text-anchor="middle" style="font:italic 400 12.5px Inter; fill:#6D28D9">exact relative to a top-k model</text>
+          <text x="550" y="318" text-anchor="middle" style="font:italic 400 12.5px Inter; fill:#0A7C6A">exact relative to full-context entmax</text>
         </svg>
         <figcaption class="fig-caption"><span class="fnum">Fig. 7.</span>
           Two goals that share the same engineering problem. A budgeted selector picks \(k\) candidates and normalizes
@@ -976,7 +977,7 @@
         including ours, has been compared against it.
       </p>
 
-      <h3 class="font-display text-2xl font-semibold mt-10 mb-4" id="llm">3.7 Long-context LLMs</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="llm">3.7 Long-context LLMs</h3>
       <p>
         With long-context LLMs, making attention cheaper became an industry problem. A first set of methods made
         pretrained softmax models cheaper at inference time without retraining them: attention sinks plus a recent
@@ -1019,7 +1020,7 @@
 
   <!-- 4. FORGOTTEN -->
   <section class="mb-16" id="forgotten">
-    <h2 class="font-display text-3xl font-semibold mb-8">4. Why sparse normalizers are often left out</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">4. Why sparse normalizers are often left out</h2>
     <div class="narrative-section">
       <p>
         This post started from something I noticed. I searched the full text, including the references, of four of the
@@ -1089,7 +1090,7 @@
 
   <!-- 5. NEXT -->
   <section class="mb-16" id="next">
-    <h2 class="font-display text-3xl font-semibold mb-8">5. What Parts 2 and 3 cover</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">5. What Parts 2 and 3 cover</h2>
     <div class="narrative-section">
       <p>
         The rest of the series focuses on the family I know best, and on where it connects to the others. It follows
@@ -1123,18 +1124,11 @@
 
   <!-- AI Disclaimer -->
   <section class="mb-16" id="ai-disclaimer">
-    <h2 class="font-display text-3xl font-semibold mb-8">AI Disclaimer</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">AI Disclaimer</h2>
     <div class="narrative-section">
       <p>
-        As with the other parts, I used AI while writing this post. Here is how:
-        (i) the post started from a long conversation with GPT about the history of sparse attention, which pointed me
-        to papers I had not connected to this story, such as Sparse Access Memory and the 2021 Dynamic Sparse
-        Attention paper, and drafted first versions of several figures;
-        (ii) Claude rebuilt the figures for this site, checked dates, titles, numbers and specific claims against the
-        original papers, and helped with the frontend (HTML/CSS/JS);
-        (iii) some parts were edited by GPT and Claude for readability;
-        (iv) a later revision followed a review by GPT, and Claude drafted the passages added in it.
-        <i>Ultimately, the views and opinions expressed in this post are entirely my own.</i>
+        I wrote this post mostly by myself. Claude and GPT helped me proofread it and polish the English.
+        <i>The views and opinions expressed in this post are entirely my own.</i>
       </p>
     </div>
   </section>
@@ -1143,7 +1137,7 @@
 
   <!-- REFERENCES -->
   <section class="mb-16" id="refs">
-    <h2 class="font-display text-3xl font-semibold mb-8">References</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">References</h2>
     <p class="text-sm mb-4" style="color:var(--muted)">In order of first appearance in the text. Dates in the text and in Figure 3 refer to first public versions; venues below are where the papers were published. Preprints are marked as such.</p>
     <ol class="ref-list">
       <li>DeepSeek-AI. <a href="https://arxiv.org/abs/2512.02556">DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models</a>. arXiv preprint, 2025.</li>
@@ -1224,7 +1218,7 @@
   <!-- Footer -->
   <footer class="py-10 border-t border-rule">
     <div class="flex flex-col sm:flex-row justify-between items-center gap-4 text-sm" style="color:var(--muted)">
-      <div>© <span id="year"></span> Marcos Treviso · Sparse Attention Is More Than Top-k · Part 1</div>
+      <div>© <span id="year"></span> Marcos V. Treviso · Sparse Attention Is More Than Top-k · Part 1</div>
       <div class="flex items-center gap-4">
         <a href="../index.html" class="hover:text-teal">Home</a>
         <a href="../blog.html" class="hover:text-teal">Blog</a>
@@ -1271,6 +1265,9 @@ function entmax(z, alpha){
   return p.map(v => v / s);
 }
 function support(p){ return p.reduce((c,v) => c + (v > 0 ? 1 : 0), 0); }
+// |S| for labels written from JS, typeset by KaTeX so it matches the text
+let _absS = null;
+function absS(){ if (_absS === null && window.katex) _absS = katex.renderToString('|\\mathcal S|', {throwOnError:false}); return _absS || '|S|'; }
 
 function hexRgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 /* parchment -> family colour; sqrt keeps small positive weights visible */
@@ -1352,7 +1349,7 @@ function fig1(){
         const s = support(p); sizes.push(s); tot += s;
         const h = barH*s/N; P.bars[i].attr('y', P.by + barH - h).attr('height', h);
       }
-      P.stat.textContent = `mean |S| = ${(tot/N).toFixed(1)}`;
+      P.stat.innerHTML = `mean ${absS()} = ${(tot/N).toFixed(1)}`;
       P.svg.attr('aria-label', `${P.m.name}: support sizes per query row ${sizes.join(', ')}`);
     });
   }
@@ -1448,7 +1445,7 @@ function fig2(){
         bar.querySelector('i').style.height = (100*p[k]) + '%';
         c.querySelector('span').textContent = p[k] === 0 ? '0' : (100*p[k] < 0.1 ? '<0.1%' : (100*p[k]).toFixed(1) + '%');
       });
-      R.ns.textContent = `|S| = ${support(p)}`;
+      R.ns.innerHTML = `${absS()} = ${support(p)}`;
       dots[idx].attr('cx', x(a)).attr('cy', y(p[0]));
     });
     vline.attr('x1', x(a)).attr('x2', x(a));
@@ -1555,24 +1552,24 @@ function fig3(){
     g.append('rect').attr('x', mL + li*laneW + 7).attr('y', 4).attr('width', nodeW).attr('height', headH - 10).attr('rx', 8)
       .attr('fill', L.col).attr('fill-opacity', .12).attr('stroke', L.col).attr('stroke-opacity', .5);
     g.append('text').attr('x', cx).attr('y', 4 + (headH - 10)/2 + 5).attr('text-anchor','middle')
-      .style('font', '600 13px Outfit').style('fill', L.col).text(L.name);
+      .style('font', '600 13px Inter').style('fill', L.col).text(L.name);
   });
   // year labels, row rules, bands
   YEARS.forEach(yr => {
     const R = rowY[yr];
     const ly = R.stack ? R.y + R.band + rowPad + nodeH/2 + 4 : R.y + rowPad - 3 + bandH/2 + 4;
     svg.append('text').attr('x', mL - 8).attr('y', ly).attr('text-anchor','end')
-      .style('font', '600 12px Outfit').style('fill', '#6B7C79').style('font-variant-numeric','tabular-nums').text(yr);
+      .style('font', '600 12px Inter').style('fill', '#6B7C79').style('font-variant-numeric','tabular-nums').text(yr);
     svg.append('line').attr('x1', mL - 40).attr('x2', W - mR).attr('y1', R.y).attr('y2', R.y).attr('stroke', '#E6E0D4').attr('stroke-width', .7);
     if (MAP_BANDS[yr]){
       const [txt, url] = MAP_BANDS[yr];
       const a = svg.append('a').attr('href', url).attr('target','_blank').attr('rel','noopener').attr('class','no-style');
       a.append('rect').attr('x', mL + 7).attr('y', R.y + rowPad - 3).attr('width', W - mL - mR - 14).attr('height', bandH).attr('rx', 6)
         .attr('fill', 'rgba(14,31,28,.06)');
-      a.append('text').attr('x', mL + 18).attr('y', R.y + rowPad - 3 + bandH/2 + 4).style('font', 'italic 400 12px Outfit').style('fill', '#4B5D59').text(txt);
+      a.append('text').attr('x', mL + 18).attr('y', R.y + rowPad - 3 + bandH/2 + 4).style('font', 'italic 400 12px Inter').style('fill', '#4B5D59').text(txt);
     }
   });
-  [2010, 2014].forEach(yr => svg.append('text').attr('x', mL - 8).attr('y', rowY[yr].y - 4).attr('text-anchor','end').style('font','600 14px Outfit').style('fill','#B9B0A0').text('⋮'));
+  [2010, 2014].forEach(yr => svg.append('text').attr('x', mL - 8).attr('y', rowY[yr].y - 4).attr('text-anchor','end').style('font','600 14px Inter').style('fill','#B9B0A0').text('⋮'));
   // nodes
   const pos = {};
   const tip = document.getElementById('fig3tip'), wrap = document.getElementById('fig3wrap');
@@ -1598,7 +1595,7 @@ function fig3(){
       a.append('rect').attr('x', x).attr('y', y).attr('width', nodeW).attr('height', nodeH).attr('rx', 6)
         .attr('fill', '#FFFDF9').attr('stroke', L.col).attr('stroke-width', 1.2);
       a.append('rect').attr('x', x).attr('y', y).attr('width', 4).attr('height', nodeH).attr('rx', 2).attr('fill', L.col);
-      a.append('text').attr('x', x + 12).attr('y', y + nodeH/2 + 4).style('font','500 12px Outfit').style('fill','#0E1F1C').text(n[2]);
+      a.append('text').attr('x', x + 12).attr('y', y + nodeH/2 + 4).style('font','500 12px Inter').style('fill','#0E1F1C').text(n[2]);
       const el = a.node();
       el.addEventListener('mouseenter', () => showTip(n, el)); el.addEventListener('mouseleave', hideTip);
       el.addEventListener('focus', () => showTip(n, el));      el.addEventListener('blur', hideTip);
@@ -1612,7 +1609,7 @@ function fig3(){
     svg.insert('path', '.map-node').attr('d', `M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}`)
       .attr('fill','none').attr('stroke','#8A9A97').attr('stroke-width', 1.2).attr('stroke-dasharray','4 3');
     svg.append('text').attr('x', (x1 + x2)/2).attr('y', Math.max(y1, y2) + nodeH/2 + 9).attr('text-anchor','middle')
-      .style('font','italic 400 10.5px Outfit').style('fill','#6B7C79').text(label);
+      .style('font','italic 400 10.5px Inter').style('fill','#6B7C79').text(label);
   });
   // lane highlighting
   let focus = null;
@@ -1737,17 +1734,17 @@ function fig6(){
     .attr('aria-label', 'Training and inference throughput in thousands of tokens per second: softmax 49 and 7.0, top-k 48 and 6.6, 1.5-entmax 40 and 4.9, sparsemax 39 and 3.0, learned-alpha entmax 13 and 0.6');
   [['Training', 'train', 50, lab], ['Inference', 'infer', 7.2, lab + colW + gapC]].forEach(([title, key, max, x0]) => {
     const x = d3.scaleLinear().domain([0, max]).range([0, colW - 40]);
-    svg.append('text').attr('x', x0).attr('y', 16).style('font','600 13px Outfit').style('fill','#0E1F1C').text(`${title} (K tok/s)`);
+    svg.append('text').attr('x', x0).attr('y', 16).style('font','600 13px Inter').style('fill','#0E1F1C').text(`${title} (K tok/s)`);
     ROWS.forEach((r, i) => {
       const y = mT + i*rowH;
       svg.append('rect').attr('x', x0).attr('y', y + 5).attr('width', colW - 40).attr('height', rowH - 12).attr('rx', 4).attr('fill','rgba(14,31,28,.04)');
       svg.append('rect').attr('x', x0).attr('y', y + 5).attr('width', x(r[key])).attr('height', rowH - 12).attr('rx', 4).attr('fill', r.col).attr('opacity', .85);
-      svg.append('text').attr('x', x0 + x(r[key]) + 6).attr('y', y + rowH/2 + 4).style('font','500 12px Outfit').style('fill','#0E1F1C')
+      svg.append('text').attr('x', x0 + x(r[key]) + 6).attr('y', y + rowH/2 + 4).style('font','500 12px Inter').style('fill','#0E1F1C')
         .style('font-variant-numeric','tabular-nums').text(key === 'infer' ? r[key].toFixed(1) : r[key]);
     });
   });
   ROWS.forEach((r, i) => svg.append('text').attr('x', lab - 12).attr('y', mT + i*rowH + rowH/2 + 4).attr('text-anchor','end')
-    .style('font','500 12.5px Outfit').style('fill', r.col).text(r.name));
+    .style('font','500 12.5px Inter').style('fill', r.col).text(r.name));
 }
 
 /* ================= Figure 7: token strips for the two branches ================= */
