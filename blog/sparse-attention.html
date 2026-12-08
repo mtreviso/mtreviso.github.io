@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Sparse Attention Is More Than Top-k · Part I — Marcos Treviso</title>
-<meta content="Part I of a series on sparse attention: regularized prediction maps, softmax dispersion under bounded score spread, exact zeros, adaptive versus fixed support, and classical resource allocation." name="description"/>
+<title>Sparse Attention Is More Than Top-k · Part 2 — Marcos Treviso</title>
+<meta content="Part 2 of a series on sparse attention: regularized prediction maps, softmax dispersion under bounded score spread, exact zeros, adaptive versus fixed support, and classical resource allocation." name="description"/>
 <link href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>" rel="icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
@@ -141,7 +141,7 @@
   <nav class="breadcrumb">
     <a href="../index.html">Home</a><span class="mx-2 text-rule">›</span>
     <a href="../blog.html">Blog</a><span class="mx-2 text-rule">›</span>
-    <span class="text-ink">Sparse Attention · Part I</span>
+    <span class="text-ink">Sparse Attention · Part 2</span>
   </nav>
 </div>
 
@@ -150,21 +150,21 @@
   <!-- Header -->
   <header class="mb-12">
     <div class="text-sm mb-4" style="color:var(--muted)">
-      Essay · Part I of the series · <span id="reading">~40 min read</span> · August 2026
+      Essay · Part 2 of the series · <span id="reading">~40 min read</span> · August 2026
     </div>
     <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-5 leading-tight" style="text-wrap:balance">
       Sparse Attention Is More Than Top-k
     </h1>
-    <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Part I · Why sparse, why adaptive, and the classical problem behind thresholds</p>
+    <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Part 2 · Why sparse, why adaptive, and the classical problem behind thresholds</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
       This series is my attempt to explain sparse attention from its mathematical foundations through
-      its implementation. <a class="prose-link" href="sparse-attention-0.html">Part 0</a> covers where it came from and
+      its implementation. <a class="prose-link" href="sparse-attention-0.html">Part 1</a> covers where it came from and
       the main kinds of sparse attention, and separates four problems: choosing an attention operator, learning its
-      support, finding that support efficiently, and exploiting it computationally. Part I is about the first two.
+      support, finding that support efficiently, and exploiting it computationally. Part 2 is about the first two.
       I start with what happens to softmax attention as the context grows while the score spread and temperature
       stay fixed. Then I look at what changes when the normalizer can produce exact zeros, where these normalizers
       come from, and how an adaptive support differs from a fixed budget, both in the math and in what the model
-      can learn. <a class="prose-link" href="sparse-attention-2.html">Part II</a> takes the other two problems into
+      can learn. <a class="prose-link" href="sparse-attention-2.html">Part 3</a> takes the other two problems into
       training and GPU execution.
     </p>
     <!-- <div class="pill-row">
@@ -250,7 +250,7 @@
         Sparsemax and α-entmax are useful examples of sparse attention beyond fixed patterns and hard top-k.
         Sparsemax has been used for attention since
         <a class="cite" href="https://arxiv.org/abs/1602.02068">Martins and Astudillo (2016)</a>, more than a year
-        before the transformer (more on that in <a href="sparse-attention-0.html#history">Part 0</a>), and α-entmax
+        before the transformer (more on that in <a href="sparse-attention-0.html#history">Part 1</a>), and α-entmax
         connects it to softmax through a family of regularizers
         <a class="cite" href="https://arxiv.org/abs/1905.05702">(Peters, Niculae and Martins, 2019)</a>.
         Their exact zeros can also help an implementation skip work, provided the support leaves whole tiles
@@ -258,7 +258,7 @@
         the cost of finding it. Fused entmax kernels demonstrate that this can be practical
         <a class="cite" href="https://arxiv.org/abs/2502.12082">(Gonçalves et al., 2025</a>,
         <a class="cite" href="https://arxiv.org/abs/2604.15180">2026)</a>.
-        <a href="sparse-attention-2.html">Part II</a> explains the threshold estimates, block masks and bit operations
+        <a href="sparse-attention-2.html">Part 3</a> explains the threshold estimates, block masks and bit operations
         behind those savings, and the workloads in which they pay off.
       </p>
       <!-- <p>
@@ -614,7 +614,7 @@
         <tbody>
           <tr><th scope="row">Mathematical</th><td>A row can keep a fixed mass on a few tokens at any length, with a bounded score gap. Its entropy is at most \(\log|S|\).</td><td>That a trained model keeps its support small. \(|S|\) can still grow with \(n\).</td></tr>
           <tr><th scope="row">Statistical</th><td>A bias towards selective heads: tokens below the threshold add nothing to the output.</td><td>That the right tokens are selected. A relevant token with a low score is dropped like any other.</td></tr>
-          <tr><th scope="row">Computational</th><td>Work on zero entries can, in principle, be skipped.</td><td>Any speedup. The support has to be found first, and a kernel has to turn it into skipped work (<a href="sparse-attention-2.html">Part II</a>).</td></tr>
+          <tr><th scope="row">Computational</th><td>Work on zero entries can, in principle, be skipped.</td><td>Any speedup. The support has to be found first, and a kernel has to turn it into skipped work (<a href="sparse-attention-2.html">Part 3</a>).</td></tr>
         </tbody>
       </table>
       </div>
@@ -944,7 +944,7 @@
         A fixed \(k\) still buys something real. <a class="cite" href="https://arxiv.org/abs/2606.13392">Lai et al.
         (2026)</a> describe MSA's per-token selection cost as "fixed as the sequence length increases." Fixed shapes
         make memory use predictable and tiling regular. Adaptive supports make the systems work harder, which is why
-        Part II spends so much time on threshold search, compact metadata, and kernels that can tolerate variable
+        Part 3 spends so much time on threshold search, compact metadata, and kernels that can tolerate variable
         work.
       </p> -->
 
@@ -991,7 +991,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         is nonzero exactly at the selected coordinates), while the indices do not exist for autograd at all. That
         is the whole point. Everything downstream of <code>topv</code> is trainable; the <em>membership</em> is
         not, and no loss, however clever, can ask it to change through this operation.
-        This obstruction becomes decisive when a separate indexer affects the loss only by emitting the mask. The task loss can train everything downstream of that mask, but it provides no local signal saying how the membership should change. This is exactly the problem that the frontier models engineer around and that I will cover in <a href="sparse-attention-2.html">Part II</a>. 
+        This obstruction becomes decisive when a separate indexer affects the loss only by emitting the mask. The task loss can train everything downstream of that mask, but it provides no local signal saying how the membership should change. This is exactly the problem that the frontier models engineer around and that I will cover in <a href="sparse-attention-2.html">Part 3</a>. 
       </p>
       <p>
         <strong>The α-entmax Jacobian</strong>
@@ -1033,7 +1033,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         the swap says that the jump is coming or whether it will help.
       </p>
       <p>
-        Relaxations and gradient estimators for hard top-k are outside the scope of this series. <a href="sparse-attention-2.html">Part II</a>
+        Relaxations and gradient estimators for hard top-k are outside the scope of this series. <a href="sparse-attention-2.html">Part 3</a>
         instead follows two concrete training designs: DSA and MSA train separate indexers with KL alignment
         while detaching the teacher and indexer inputs from the auxiliary gradient. It then explains how
         conservative threshold estimates and block masks turn a sparse operator into skipped computation.
@@ -1125,7 +1125,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <p>
         Since these are our own papers, the caveats deserve the same rigour. The entropy separation requires
         a support-growth bound such as \(|S|\le Cn^\rho\) with fixed \(\rho<1\), which learned heads do not
-        automatically satisfy. The ASEntmax paper also reports no wall-clock measurements; Part II discusses
+        automatically satisfy. The ASEntmax paper also reports no wall-clock measurements; Part 3 discusses
         the work needed to turn sparsity into runtime savings.
         I also think it is interesting that Sort fails beyond 4x the training length for every method, including ours. To me, this is because sparsity does not solve precise global ordering (we need a different kind of attention for that). The gains are also entangled with our NAPE positional encoding (NoPE+ALiBi), which seems to help softmax too.
         The per-task results are not uniformly favorable either. In the AdaSplash-2 paper, entmax scores 1.8 on MK-2 at 32K, compared with 4.2 for softmax. 
@@ -1283,7 +1283,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         <a href="#entmaxderiv" class="prose-link">Figure 3</a> makes the second question visible. Softmax is smooth but never
         reaches zero. α-entmax reaches zero continuously; sparsemax, its \(\alpha=2\) member, remains continuous but
         has kinks at support boundaries. Hard top-\(k\) is the odd one out because its selected set jumps when a
-        token enters or leaves the top \(k\). <a href="sparse-attention-2.html">Part II</a> picks up at that jump, with the question of how to train a selector, and then turns to the third question and the systems problem of finding
+        token enters or leaves the top \(k\). <a href="sparse-attention-2.html">Part 3</a> picks up at that jump, with the question of how to train a selector, and then turns to the third question and the systems problem of finding
         a threshold without materializing dense attention.
       </p>
     </div>
@@ -1303,8 +1303,8 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         about how to allocate it, with evidence that depends on the task and training setup.
       </p>
       <p>
-        Of the four problems from <a href="sparse-attention-0.html">Part 0</a>, this part covered the first two: the
-        operator, and what it lets the model learn. <a href="sparse-attention-2.html">Part II</a> is about the other
+        Of the four problems from <a href="sparse-attention-0.html">Part 1</a>, this part covered the first two: the
+        operator, and what it lets the model learn. <a href="sparse-attention-2.html">Part 3</a> is about the other
         two, finding the support and exploiting it. It starts with where a sparse layer spends and saves work, and
         then with the training question. DeepSeek’s DSA and MiniMax’s MSA use separate indexers whose discrete
         selections block the task gradient, and they train those indexers by aligning them with the main attention
@@ -1319,11 +1319,11 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       </p>
       <div class="part-nav">
         <a href="sparse-attention-0.html">
-          <div class="lab">← Part 0</div>
+          <div class="lab">← Part 1</div>
           <div class="ttl">A short history, and why top-k is only one branch</div>
         </a>
         <a href="sparse-attention-2.html">
-          <div class="lab">Next · Part II</div>
+          <div class="lab">Next · Part 3</div>
           <div class="ttl">How sparse attention runs fast and how frontier labs do it →</div>
         </a>
       </div>
@@ -1362,7 +1362,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         Sparse prediction maps split a fixed total across coordinates, which is a classical problem in operations
         research called <em>continuous resource allocation</em>. This appendix works through the derivations behind
         the threshold view of §7. For the history of these problems, and how sparsemax connects to it, see
-        <a href="sparse-attention-0.html#classical">Part 0 §3.3</a>.
+        <a href="sparse-attention-0.html#classical">Part 1 §3.3</a>.
       </p>
 
       <span id="waterfilling"></span>
@@ -1655,12 +1655,12 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
   <!-- Footer -->
   <footer class="py-10 border-t border-rule">
     <div class="flex flex-col sm:flex-row justify-between items-center gap-4 text-sm" style="color:var(--muted)">
-      <div>© <span id="year"></span> Marcos Treviso · Sparse Attention Is More Than Top-k · Part I</div>
+      <div>© <span id="year"></span> Marcos Treviso · Sparse Attention Is More Than Top-k · Part 2</div>
       <div class="flex items-center gap-4">
         <a href="../index.html" class="hover:text-teal">Home</a>
         <a href="../blog.html" class="hover:text-teal">Blog</a>
-        <a href="sparse-attention-0.html" class="hover:text-teal">← Part 0</a>
-        <a href="sparse-attention-2.html" class="hover:text-teal">Part II →</a>
+        <a href="sparse-attention-0.html" class="hover:text-teal">← Part 1</a>
+        <a href="sparse-attention-2.html" class="hover:text-teal">Part 3 →</a>
       </div>
     </div>
   </footer>

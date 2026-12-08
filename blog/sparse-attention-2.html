@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Sparse Attention Is More Than Top-k · Part II — Marcos Treviso</title>
+<title>Sparse Attention Is More Than Top-k · Part 3 — Marcos Treviso</title>
 <meta content="How sparse attention is trained and executed: DSA and MSA gradient paths, conservative thresholds, bit-packed block masks, and the cost of selecting what to skip." name="description"/>
 <link href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230E1F1C'/><text x='50' y='65' font-size='52' text-anchor='middle' fill='%23E8D5B0' font-family='Georgia,serif' font-weight='bold'>MT</text></svg>" rel="icon"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
@@ -175,7 +175,7 @@
   <nav class="breadcrumb">
     <a href="../index.html">Home</a><span class="mx-2 text-rule">›</span>
     <a href="../blog.html">Blog</a><span class="mx-2 text-rule">›</span>
-    <span class="text-ink">Sparse Attention · Part II</span>
+    <span class="text-ink">Sparse Attention · Part 3</span>
   </nav>
 </div>
 
@@ -184,17 +184,17 @@
   <!-- Header -->
   <header class="mb-12">
     <div class="text-sm mb-4" style="color:var(--muted)">
-      Essay · Part II of the series · <span id="reading">~35 min read</span> · August 2026
+      Essay · Part 3 of the series · <span id="reading">~35 min read</span> · August 2026
     </div>
     <h1 class="font-display text-4xl sm:text-5xl font-semibold tracking-tight mb-5 leading-tight" style="text-wrap:balance">
       Sparse Attention Is More Than Top-k
     </h1>
-    <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Part II · How sparse attention runs fast and how frontier labs do it</p>
+    <p class="font-display text-2xl italic mb-6" style="color:var(--teal)">Part 3 · How sparse attention runs fast and how frontier labs do it</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
-      <a class="prose-link" href="sparse-attention-0.html">Part 0</a> covered the history of sparse attention, and
-      <a class="prose-link" href="sparse-attention.html">Part I</a> its mathematics:
+      <a class="prose-link" href="sparse-attention-0.html">Part 1</a> covered the history of sparse attention, and
+      <a class="prose-link" href="sparse-attention.html">Part 2</a> its mathematics:
       how a normalizer produces exact zeros, how its support changes with the scores, and what gradients it provides.
-      Of the four problems from Part 0 (choosing an operator, learning its support, finding that support, and
+      Of the four problems from Part 1 (choosing an operator, learning its support, finding that support, and
       exploiting it), this part is about the last two. I start with where a sparse layer spends and saves work. Then
       I look at how a selector gets trained when the task loss cannot differentiate through its indices: DeepSeek’s
       DSA and MiniMax’s MSA distill it, and other designs let the task loss reach it. After that we will see how
@@ -241,7 +241,7 @@
       </ul>
     </div>
     <p style="color:var(--muted); font-size:.9rem">
-      Notation follows Part I: scores \(\mathbf z\in\mathbb R^n\), attention weights \(\mathbf p\),
+      Notation follows Part 2: scores \(\mathbf z\in\mathbb R^n\), attention weights \(\mathbf p\),
       support \(S=\{i:p_i>0\}\), and \([t]_+=\max\{t,0\}\). For \(\alpha>1\),
       \(\alpha\text{-entmax}(\mathbf z)=[(\alpha-1)\mathbf z-\tau\mathbf1]_+^{1/(\alpha-1)}\),
       with \(\tau\) chosen so that the weights sum to one. Other notation is introduced as needed.
@@ -253,15 +253,15 @@
     <h2 class="font-display text-3xl font-semibold mb-8">1. Introduction</h2>
     <div class="narrative-section">
       <p>
-        <a href="sparse-attention-0.html#intro">Part 0</a> separated four problems: choosing an attention operator,
-        learning its support, finding that support efficiently, and exploiting it computationally. Part I was mostly
+        <a href="sparse-attention-0.html#intro">Part 1</a> separated four problems: choosing an attention operator,
+        learning its support, finding that support efficiently, and exploiting it computationally. Part 2 was mostly
         about the first two. This part is about the last two, and about the place where learning and finding meet,
         which is the selector. So there are two practical questions. How does the model
         learn what to select? And once it has selected something, which operations can the implementation avoid?
         A good answer to the first does not automatically give a good answer to the second.
       </p>
       <p>
-        Recall the distinction from <a href="sparse-attention.html#gradientq">Part I §5.2</a>.
+        Recall the distinction from <a href="sparse-attention.html#gradientq">Part 2 §5.2</a>.
         A hard top-\(k\) mask stays constant under small changes to the scores, until a ranking swaps. Its
         membership has zero derivative away from ties. The attention weights computed <em>within</em> that
         selection can still receive gradients. This becomes a problem for a separate indexer whose only
@@ -594,7 +594,7 @@
         Transformer. Sparse Access Memory used an approximate nearest-neighbour index, whose search procedure is not
         learned, to find a few rows of a neural memory and read only those
         <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>.
-        <a href="sparse-attention-0.html#predict">Part 0</a> has more on this.
+        <a href="sparse-attention-0.html#predict">Part 1</a> has more on this.
       </p>
 
       <h3 class="font-display text-2xl font-semibold mt-8 mb-4" id="dash">3.4 Continuous sparse routing: DashAttention</h3>
@@ -625,7 +625,7 @@
       <p>
         Because the routing weights are part of the output, the language-modeling loss reaches the router through
         \(g\), all the way back to the summary query. There is no auxiliary loss and no distillation. The same
-        caveat as in <a href="sparse-attention.html#gradientq">Part I §5.2</a> applies: chunks outside the routing
+        caveat as in <a href="sparse-attention.html#gradientq">Part 2 §5.2</a> applies: chunks outside the routing
         support get no gradient through their own score. There is also a trade-off in the prior strength
         \(\sigma\). We use a weak prior (a large \(\sigma\)), and in the limit \(\sigma\to\infty\) the prior
         becomes a binary mask and the gradient to the router vanishes, which brings back the problem of this section.
@@ -659,12 +659,12 @@
         stability it buys. It also leaves a distinction I care about: the indexer is explicitly trained to
         imitate attention, while the task loss trains the backbone. Entmax offers a different design when its
         continuous sparse weights participate in the output: the task loss can differentiate through those
-        weights. It still has zero local gradients outside the support, as Part I explained. Replacing only
+        weights. It still has zero local gradients outside the support, as Part 2 explained. Replacing only
         the indexer’s score transform and then taking hard indices would not remove the obstruction.
       </p>
       <p id="openq">
         One question remains for me: how does the teacher’s concentration affect the usefulness of the alignment
-        signal as context grows? Part I’s bounded-spread argument applies to a teacher normalized over a growing
+        signal as context grows? Part 2’s bounded-spread argument applies to a teacher normalized over a growing
         full context, as in dense warm-up. During sparse training, DSA and MSA normalize over selected tokens,
         whose number is capped; the same full-context conclusion does not follow. Measuring the teacher’s
         entropy and selection quality separately in these stages would help answer the question. The bound
@@ -942,7 +942,7 @@
       </p>
       <p>
         The same support also helps in backward. Entmax’s score gradients vanish outside its support
-        (<a href="sparse-attention.html#gradientq">Part I §5.2</a>), so empty tiles contribute nothing to
+        (<a href="sparse-attention.html#gradientq">Part 2 §5.2</a>), so empty tiles contribute nothing to
         the Q, K and V gradients. The kernel can reuse the mask, transposing its layout where needed, to skip
         those tile calculations. This avoids their contributions; gradient outputs still need to be
         accumulated and written for the active work.
@@ -1163,10 +1163,10 @@
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2512.02556">DSA</a></td><td>train</td><td>token (top-\(k\))</td><td>FP8 lightning indexer, detached KL (§3.1)</td><td>yes</td><td class="fx">native top-\(k\)</td><td>trained sparse attention in a frontier model</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2606.13392">MSA</a></td><td>train</td><td>block</td><td>trained block scoring on GQA, detached KL (§3.2)</td><td>yes</td><td class="fx">block-native</td><td>group-shared block selection and sparse attention</td></tr>
         <tr class="grp"><td colspan="7">Entmax operators, models and implementations; support sparsity at token or block granularity</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/1602.02068">sparsemax</a> / <a class="cite" href="https://arxiv.org/abs/1905.05702">α-entmax</a></td><td>train</td><td><strong>token</strong></td><td>input-dependent threshold \(\tau\), exact zeros</td><td>yes</td><td class="ex">full-context entmax operator</td><td>differentiable, input-adaptive sparsity (Part I)</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2506.16640">ASEntmax</a></td><td>train</td><td><strong>token</strong></td><td>α-entmax + learned \((\delta+\beta(\log n)^{\gamma})\) scaling</td><td>yes</td><td class="ex">full-context entmax operator</td><td>length-generalizing sparse attention (Part I §6.1)</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/1602.02068">sparsemax</a> / <a class="cite" href="https://arxiv.org/abs/1905.05702">α-entmax</a></td><td>train</td><td><strong>token</strong></td><td>input-dependent threshold \(\tau\), exact zeros</td><td>yes</td><td class="ex">full-context entmax operator</td><td>differentiable, input-adaptive sparsity (Part 2)</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2506.16640">ASEntmax</a></td><td>train</td><td><strong>token</strong></td><td>α-entmax + learned \((\delta+\beta(\log n)^{\gamma})\) scaling</td><td>yes</td><td class="ex">full-context entmax operator</td><td>length-generalizing sparse attention (Part 2 §6.1)</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2502.12082">AdaSplash</a> / <a class="cite" href="https://arxiv.org/abs/2604.15180">AdaSplash-2</a></td><td>train</td><td><strong>token</strong> → block-skip</td><td>entmax support; histogram initialization in v2; bitmask (§§4.2–4.3)</td><td>yes</td><td class="ex">full-context entmax operator</td><td>compute entmax with sparse output and backward passes</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2605.18753">DashAttention</a></td><td>train</td><td>block (variable count)</td><td>differentiable entmax chunk routing</td><td>yes</td><td class="ex">native, entmax-routed</td><td>entmax decides how many blocks, per query (§3.4; Part I §6.2)</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2605.18753">DashAttention</a></td><td>train</td><td>block (variable count)</td><td>differentiable entmax chunk routing</td><td>yes</td><td class="ex">native, entmax-routed</td><td>entmax decides how many blocks, per query (§3.4; Part 2 §6.2)</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2605.21649">EntmaxKV</a></td><td>decode</td><td><strong>token</strong></td><td>support-aware page selection via bounds (§4.2)</td><td>yes</td><td class="ex">full-cache entmax if support is covered</td><td>support recovery is the target; measured recall can be below 1</td></tr>
         </tbody>
       </table>
@@ -1221,8 +1221,8 @@
           <tr><th scope="row">Finding the exact support in subquadratic time</th><td>Exact entmax and exact top-\(k\) still score every key. Bounds and search structures can certify a candidate set without scoring everything (§4.2), but nobody has a method that is exact, subquadratic and fast on a GPU.</td></tr>
           <tr><th scope="row">Adaptivity under a compute budget</th><td>An adaptive support has no built-in budget, so its cost is not known in advance. One could train with a constraint on the expected cost, \(\min\,\mathbb E[\mathcal L_{\mathrm{LM}}]\) subject to \(\mathbb E[C]\le B\), or with a penalty \(\mathcal L_{\mathrm{LM}}+\lambda C\). I have not seen this done for attention at scale.</td></tr>
           <tr><th scope="row">Sparsity that hardware can use</th><td>Tile-skipping kernels want sparsity that falls into whole tiles (§4.4). Can a model be pushed towards such patterns during training, without fixing the pattern in advance?</td></tr>
-          <tr><th scope="row">Recovering dropped tokens</th><td>A key outside the support gets no gradient through its own score (Part I §5.2). How often do sparse models drop something they needed, and how do they get it back?</td></tr>
-          <tr><th scope="row">Evidence that is spread out</th><td>Retrieving a needle is the favourable case for sparsity. Tasks that need information from many places (aggregation, counting, sorting) are harder, and sorting fails beyond 4× the training length for every method we tried (Part I §6.1).</td></tr>
+          <tr><th scope="row">Recovering dropped tokens</th><td>A key outside the support gets no gradient through its own score (Part 2 §5.2). How often do sparse models drop something they needed, and how do they get it back?</td></tr>
+          <tr><th scope="row">Evidence that is spread out</th><td>Retrieving a needle is the favourable case for sparsity. Tasks that need information from many places (aggregation, counting, sorting) are harder, and sorting fails beyond 4× the training length for every method we tried (Part 2 §6.1).</td></tr>
           <tr><th scope="row">Training at large scale</th><td>Language models with entmax attention have been trained up to about 1B parameters, while DSA and MSA run in frontier-scale models (MSA reports one with 109B parameters). No sparse normalizer has been tested at that scale.</td></tr>
           <tr><th scope="row">Decoding</th><td>Most of the kernels in §4 are for training and prefill. Decoding has one query per step and is dominated by cache reads, so it needs different designs.</td></tr>
           <tr><th scope="row">Managing the KV cache</th><td>If a key is in nobody’s support for a long time, can it be evicted or moved to slower memory? With exact zeros this question can be stated precisely, which is not the case with softmax.</td></tr>
@@ -1244,7 +1244,7 @@
       <p>
         DSA and MSA make a separate indexer trainable through attention alignment, while keeping that auxiliary
         gradient out of the backbone. Their design addresses a specific difficulty with discrete selection.
-        Part I’s sparse normalizers offer another route when the task uses their continuous weights directly, and
+        Part 2’s sparse normalizers offer another route when the task uses their continuous weights directly, and
         DashAttention is one example of that route. These choices determine what learns, what is selected, and which
         attention computation the kernel must reproduce.
       </p>
@@ -1257,7 +1257,7 @@
         this part.
       </p>
       <p>
-        This closes the series, so let me go back to the sentence from Part 0: choosing an attention operator,
+        This closes the series, so let me go back to the sentence from Part 1: choosing an attention operator,
         learning its support, finding that support efficiently, and exploiting it computationally are four different
         problems. The methods in these posts answer them in different combinations, and I do not think the
         combinations in use today are the only ones that work. A retrieval step can find candidates, a sparse
@@ -1265,11 +1265,11 @@
       </p>
       <div class="part-nav">
         <a href="sparse-attention-0.html">
-          <div class="lab">← Part 0</div>
+          <div class="lab">← Part 1</div>
           <div class="ttl">A short history, and why top-k is only one branch</div>
         </a>
         <a href="sparse-attention.html">
-          <div class="lab">← Part I</div>
+          <div class="lab">← Part 2</div>
           <div class="ttl">Why sparse, why adaptive, and the classical problem behind thresholds</div>
         </a>
         <a href="../blog.html">
@@ -1353,12 +1353,12 @@
   <!-- Footer -->
   <footer class="py-10 border-t border-rule">
     <div class="flex flex-col sm:flex-row justify-between items-center gap-4 text-sm" style="color:var(--muted)">
-      <div>© <span id="year"></span> Marcos Treviso · Sparse Attention Is More Than Top-k · Part II</div>
+      <div>© <span id="year"></span> Marcos Treviso · Sparse Attention Is More Than Top-k · Part 3</div>
       <div class="flex items-center gap-4">
         <a href="../index.html" class="hover:text-teal">Home</a>
         <a href="../blog.html" class="hover:text-teal">Blog</a>
-        <a href="sparse-attention-0.html" class="hover:text-teal">← Part 0</a>
-        <a href="sparse-attention.html" class="hover:text-teal">← Part I</a>
+        <a href="sparse-attention-0.html" class="hover:text-teal">← Part 1</a>
+        <a href="sparse-attention.html" class="hover:text-teal">← Part 2</a>
       </div>
     </div>
   </footer>
