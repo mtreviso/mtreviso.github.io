@@ -350,7 +350,6 @@
       <p>
         Whatever the method, a sparse attention layer spends its time in the same few places:
       </p>
-      $$T_{\text{sparse}}=T_{\text{index}}+T_{\text{select}}+T_{\text{normalize}}+T_{\text{aggregate}}+T_{\text{metadata}}.$$
       <ul class="pts">
         <li><strong>Index:</strong> computing the scores that the selection is based on. These can be the scores of a
           separate indexer, scores of pooled blocks, or the attention scores themselves.</li>
@@ -361,55 +360,92 @@
         <li><strong>Metadata:</strong> building and reading index lists, masks, or reverse indices.</li>
       </ul>
       <p>
-        A dense fused kernel has only the normalize and aggregate terms, over all \(n\) keys. A sparse method is
-        faster when what it removes from those two terms is more than what it adds in the other three. Table 1 shows
-        where a few methods add work and where they save it.
+        A dense fused kernel such as FlashAttention only normalizes and aggregates, and it does so over all \(n\)
+        keys. A sparse method normalizes and aggregates over fewer keys, but it first has to pay for the index, the
+        selection and the metadata. It is faster only when what it saves is more than what it adds.
       </p>
-      <div class="tbl-scroll" tabindex="0" role="region" aria-label="Where a few sparse attention methods add and save work; scroll horizontally on small screens">
+      <p>
+        How the two sides compare depends on the phase. In prefill and in training, all \(n\) queries are processed
+        together. If the selector scores the whole prefix for every query, as the indexers of DSA and MSA do, it
+        costs \(O(n^2d_{\text{idx}})\) in total, and the main attention over \(k\) selected tokens costs \(O(nkd)\).
+        So the quadratic term does not go away. An expensive quadratic term is replaced by a cheap one.
+      </p>
+      <p>
+        MSA makes a good worked example, because its paper counts the operations explicitly
+        <a class="cite" href="https://arxiv.org/abs/2606.13392">(Lai et al., 2026, §3.3)</a>. Its baseline is dense
+        grouped-query attention (GQA), in which several query heads share one key/value head. GQA makes the KV cache
+        smaller, but it does not reduce the attention computation itself, since each of the \(H_q\) query heads
+        still computes its own scores and its own weighted sum over every key. For a sequence of \(N\) tokens and
+        heads of dimension \(d_h\), the paper counts
+      </p>
+      $$F_{\text{GQA}}(N)=2\,H_q\,d_h\,N^2$$
+      <p>
+        operations. The paper does not explain the constant, so here is how I read it. For one query-key pair, each
+        head does \(d_h\) multiply-adds to compute the score and \(d_h\) more to add the weighted value to the
+        output. Counting two operations per multiply-add, that is \(4H_qd_h\) operations per pair. Causal attention
+        over \(N\) tokens has about \(N^2/2\) pairs, which gives the formula above.
+      </p>
+      <p>
+        MSA splits this work into two branches:
+      </p>
+      $$F_{\text{MSA}}(N)=\underbrace{H_{kv}\,d_{\text{idx}}\,N^2}_{\text{index branch}}\;+\;\underbrace{4\,H_q\,d_h\,N\,k\,B_k}_{\text{main branch}}.$$
+      <ul class="pts">
+        <li><strong>The index branch</strong> still scores every query against every key, so it keeps the \(N^2\).
+          But it is a much smaller attention. It has one index head per GQA group, so \(H_{kv}\) heads instead of
+          \(H_q\), each of dimension \(d_{\text{idx}}\). It also computes only scores, which are pooled into blocks
+          for the top-\(k\), and it never touches the values. That is \(2H_{kv}d_{\text{idx}}\) operations per
+          pair.</li>
+        <li><strong>The main branch</strong> is ordinary GQA at full price, \(4H_qd_h\) operations per pair. The
+          saving is in the number of pairs, because each query reads only its \(k\) selected blocks of \(B_k\)
+          tokens, however long the context is.</li>
+      </ul>
+      <p>
+        Now plug in the paper’s model. It has \(H_q=64\) query heads, \(H_{kv}=4\) key/value heads and \(d_h=128\),
+        and it selects \(k=16\) blocks of \(B_k=128\) tokens, so 2,048 tokens per query. The paper does not state
+        \(d_{\text{idx}}\). I use \(d_{\text{idx}}=128\), which reproduces its reported number. Table 1 shows the
+        count at \(N=2^{20}\), about one million tokens.
+      </p>
+      <div class="tbl-scroll" tabindex="0" role="region" aria-label="Attention operations of dense GQA and of MSA's two branches at one million tokens; scroll horizontally on small screens">
       <table class="taxo">
         <thead>
-          <tr><th scope="col">Method</th><th scope="col">Work added</th><th scope="col">Work saved</th></tr>
+          <tr><th scope="col"></th><th scope="col">Operations per query-key pair</th><th scope="col">Keys read per query</th><th scope="col">Cost relative to dense GQA</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Dense fused kernel (FlashAttention)</th><td>none</td><td>none: every query reads every key</td></tr>
-          <tr><th scope="row">Fixed pattern (Longformer)</th><td>none: the pattern is known in advance</td><td>everything outside the pattern</td></tr>
-          <tr><th scope="row">DSA</th><td>a light indexer scores the whole prefix; top-\(k\)</td><td>the main attention reads 2,048 tokens per query</td></tr>
-          <tr><th scope="row">MSA</th><td>index scores over the prefix, max-pooling into blocks, top-\(k\) blocks, a reverse index</td><td>the main attention reads 16 blocks of 128 tokens</td></tr>
-          <tr><th scope="row">AdaSplash-2</th><td>threshold scans over all the scores; a block mask</td><td>the output and backward passes skip empty tiles</td></tr>
-          <tr><th scope="row">DashAttention</th><td>chunk summaries (cached), routing scores over chunks, entmax, a block mask</td><td>attention reads only the chunks with nonzero routing weight</td></tr>
-          <tr><th scope="row">EntmaxKV</th><td>bounds on the scores of each KV page</td><td>decoding reads only the candidate pages</td></tr>
+          <tr><th scope="row">Dense GQA</th><td>\(4\cdot64\cdot128=32{,}768\)</td><td>524,288 on average (half of the context, because attention is causal)</td><td>1</td></tr>
+          <tr><th scope="row">MSA, index branch</th><td>\(2\cdot4\cdot128=1{,}024\)</td><td>524,288 on average</td><td>1/32</td></tr>
+          <tr><th scope="row">MSA, main branch</th><td>\(4\cdot64\cdot128=32{,}768\)</td><td>2,048</td><td>1/256</td></tr>
         </tbody>
       </table>
       </div>
       <p class="fig-caption" style="margin-top:-8px">
-        Table 1. Where each method adds work and where it saves it. Sections 3 and 4 describe most of these in detail.
+        Table 1. Attention operations of dense GQA and of MSA’s two branches at \(N=2^{20}\) tokens, computed from
+        the two formulas above with the paper’s configuration and \(d_{\text{idx}}=128\) (my assumption).
       </p>
       <p>
-        The balance is different for prefill and for decoding. In prefill and training, all \(n\) queries are
-        processed together. A selector that scans the prefix for every query costs \(O(n^2d_{\text{idx}})\) in
-        total, and the main attention over \(k\) selected tokens costs \(O(nkd)\). The quadratic term is still there,
-        with a smaller constant. MSA’s paper gives the count explicitly. Dense GQA costs \(2H_qd_hN^2\) operations,
-        and MSA costs
-      </p>
-      $$\underbrace{H_{kv}\,d_{\text{idx}}\,N^2}_{\text{index branch}}\;+\;\underbrace{4H_q\,d_h\,N\,k\,B_k}_{\text{main branch}}$$
-      <p>
-        with \(H_q\) query heads, \(H_{kv}\) key/value heads, and \(k\) blocks of \(B_k\) tokens
-        <a class="cite" href="https://arxiv.org/abs/2606.13392">(Lai et al., 2026, §3.3)</a>. At one million tokens
-        this is 28.4× fewer attention operations than dense GQA. The measured speedups at that length, on H800 GPUs,
-        are 14.2× for prefill and 7.6× for decoding, and the authors attribute the difference to index construction, top-\(k\),
-        building the reverse index, gathering queries and load balancing. Those are the index, select and metadata
-        terms above.
+        The index branch reads as many keys as dense GQA, but each pair is 32x cheaper. Of that, 16x comes from
+        having 4 heads instead of 64, and 2x from skipping the values. The main branch pays the full price per
+        pair, but it reads 256x fewer keys. Adding the two, MSA costs \(1/32+1/256=9/256\) of dense GQA, which is
+        the 28.4x reduction in attention operations that the paper reports at 1M tokens.
       </p>
       <p>
-        In decoding there is one new query per step, so the cost per token is \(O(n\,d_{\text{idx}}+k\,d)\). With
-        small batches there is also little reuse of loaded keys and values, and reading the KV cache usually
-        dominates. What matters then is how many cache entries a step has to read, more than how many
-        multiplications it does.
+        Two things follow from this count. First, at 1M tokens, eight ninths of MSA’s attention operations are in
+        the index branch. The scan over the prefix is cheap per pair, but it is what remains once the main
+        attention has become small. Second, the index branch is 32x cheaper than dense GQA at every length, so with
+        these numbers the reduction can never exceed 32x, however long the context gets. At shorter contexts it is
+        smaller, because the main branch reads its 2,048 tokens regardless of the length. The same formulas give
+        about 16x at 128K tokens.
       </p>
-
-      <p class="takeaway"><b>Takeaway</b>
-        A sparse layer adds work (scoring, selecting, metadata) before it removes any. Whether it ends up faster
-        depends on both sides, and the balance is different for prefill and for decoding.
+      <p>
+        These are operation counts, and the measured speedups are lower. At 1M tokens on H800 GPUs, the paper
+        reports 14.2x for prefill and 7.6x for decoding. The authors attribute the gap to index construction,
+        top-\(k\) selection, building the reverse index, gathering queries and load balancing. Most of this is the
+        select and metadata work from the list above, which a count of attention operations does not include.
+      </p>
+      <p>
+        Decoding is different because there is one new query per step, so the cost per token is
+        \(O(n\,d_{\text{idx}}+k\,d)\). With small batches there is also little reuse of loaded keys and values, and
+        reading the KV cache usually dominates. What matters then is how many cache entries a step has to read,
+        more than how many multiplications it does.
       </p>
     </div>
   </section>
@@ -486,7 +522,7 @@
 
       <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="msa">3.2. Detach and distill: MiniMax’s MSA</h3>
       <p>
-        MSA makes the selection at block granularity. Its main branch uses grouped-query attention (GQA), in which several query heads share one key/value head. For each query and GQA group, an index query scores
+        MSA makes the selection at block granularity. Its main branch uses GQA, as described in §2.2. For each query and GQA group, an index query scores
         the visible tokens against a shared index key head. The maximum token score in each block becomes
         that block’s score. Top-\(k\) then selects blocks, and every query head in the group attends to their
         causally visible tokens using its own main-branch attention weights.
@@ -951,7 +987,7 @@
       </p>
       $$P(\text{tile is empty})=(1-s)^{B_rB_c}.$$
       <p>
-        With \(64\times64\) tiles and \(s=0.1\%\), which is 99.9% token sparsity, only about 1.7% of the tiles are
+        With 64x64 tiles and \(s=0.1\%\), which is 99.9% token sparsity, only about 1.7% of the tiles are
         empty. A tile-skipping kernel would still visit more than 98% of them. Figure 6 shows the same calculation
         for other tile sizes.
       </p>
@@ -959,10 +995,10 @@
         <h4 id="tile-title">How many tiles stay active at a given token sparsity</h4>
         <p class="sub">Independent nonzeros with density \(s\). Pick a tile size and move over the plot to read the values.</p>
         <div class="tile-seg" id="tile-seg" role="group" aria-label="Tile size">
-          <button data-b="16" aria-pressed="false">16 × 16</button>
-          <button data-b="32" aria-pressed="false">32 × 32</button>
-          <button data-b="64" aria-pressed="true">64 × 64</button>
-          <button data-b="128" aria-pressed="false">128 × 128</button>
+          <button data-b="16" aria-pressed="false">16 x 16</button>
+          <button data-b="32" aria-pressed="false">32 x 32</button>
+          <button data-b="64" aria-pressed="true">64 x 64</button>
+          <button data-b="128" aria-pressed="false">128 x 128</button>
         </div>
         <div class="tile-readout" id="tile-readout" aria-live="polite"></div>
         <div id="figTile"></div>
@@ -1011,7 +1047,7 @@
           below the sizes at which radix-select or sorting-based top-\(k\) pay off. So each of the 32 lanes of a warp
           reads every 32nd score of the row and keeps its own min-heap of \(k\) elements, and a final merge combines
           the 32 heaps. The raw scores are ranked directly, with no exponential, since softmax preserves the order.
-          The paper reports this to be 2.7× to 5.1× faster than <code>torch.topk</code> in its benchmark.
+          The paper reports this to be 2.7x to 5.1x faster than <code>torch.topk</code> in its benchmark.
         </li>
         <li>
           <strong>Looping over KV blocks, not over queries.</strong> The usual kernel loops over queries and, for
@@ -1025,7 +1061,7 @@
         <li>
           <strong>Concatenating queries.</strong> With 16 query heads per group, one query position fills only 16
           rows of a matrix multiply. Since all the queries gathered for a KV block share the same K and V, the kernel
-          packs several positions into one \(128\times128\) multiply.
+          packs several positions into one 128x128 multiply.
         </li>
       </ul>
       <p>
@@ -1071,7 +1107,7 @@
         <figcaption class="fig-caption"><span class="fnum">Fig. 7.</span>
           Causal attention, forward-plus-backward kernel speed relative to FlashAttention-2 Triton; higher is faster.
           Random Gaussian Q/K/V, query variance varied to control sparsity, head dimension 64, bf16,
-          one NVIDIA A6000. The x-axis measures empty 64×64 blocks. This is a kernel benchmark, not
+          one NVIDIA A6000. The x-axis measures empty 64x64 blocks. This is a kernel benchmark, not
           end-to-end model throughput. Reproduced from Figure 1 of
           <a href="https://arxiv.org/abs/2604.15180">Gonçalves et al. (2026)</a>.
         </figcaption>
@@ -1216,7 +1252,7 @@
           <tr><th scope="row">Adaptivity under a compute budget</th><td>An adaptive support has no built-in budget, so its cost is not known in advance. One could train with a constraint on the expected cost, \(\min\,\mathbb E[\mathcal L_{\mathrm{LM}}]\) subject to \(\mathbb E[C]\le B\), or with a penalty \(\mathcal L_{\mathrm{LM}}+\lambda C\). I have not seen this done for attention at scale.</td></tr>
           <tr><th scope="row">Sparsity that hardware can use</th><td>Tile-skipping kernels want sparsity that falls into whole tiles (§4.4). Can a model be pushed towards such patterns during training, without fixing the pattern in advance?</td></tr>
           <tr><th scope="row">Recovering dropped tokens</th><td>A key outside the support gets no gradient through its own score (Part 2 §5.2). How often do sparse models drop something they needed, and how do they get it back?</td></tr>
-          <tr><th scope="row">Evidence that is spread out</th><td>Retrieving a needle is the favourable case for sparsity. Tasks that need information from many places (aggregation, counting, sorting) are harder, and sorting fails beyond 4× the training length for every method we tried (Part 2 §6.1).</td></tr>
+          <tr><th scope="row">Evidence that is spread out</th><td>Retrieving a needle is the favourable case for sparsity. Tasks that need information from many places (aggregation, counting, sorting) are harder, and sorting fails beyond 4x the training length for every method we tried (Part 2 §6.1).</td></tr>
           <tr><th scope="row">Training at large scale</th><td>Language models with entmax attention have been trained up to about 1B parameters, while DSA and MSA run in frontier-scale models (MSA reports one with 109B parameters). No sparse normalizer has been tested at that scale.</td></tr>
           <tr><th scope="row">Decoding</th><td>Most of the kernels in §4 are for training and prefill. Decoding has one query per step and is dominated by cache reads, so it needs different designs.</td></tr>
           <tr><th scope="row">Managing the KV cache</th><td>If a key is in nobody’s support for a long time, can it be evicted or moved to slower memory? With exact zeros this question can be stated precisely, which is not the case with softmax.</td></tr>
@@ -1475,7 +1511,7 @@ function figTile(){
     Object.keys(paths).forEach(k => paths[k].attr('d', line(S.map(s => [s, f[k](s)]))));
     guide.attr('x1', x(sCur)).attr('x2', x(sCur));
     Object.keys(dots).forEach(k => dots[k].attr('cx', x(sCur)).attr('cy', y(f[k](sCur))));
-    readout.innerHTML = `At <b>${sparsLabel(sCur)}</b> token sparsity, <b>${pct(f.tile(sCur))}</b> of the ${B} × ${B} tiles still contain a nonzero, although only <b>${pct(f.one(sCur))}</b> of the entries are nonzero.`;
+    readout.innerHTML = `At <b>${sparsLabel(sCur)}</b> token sparsity, <b>${pct(f.tile(sCur))}</b> of the ${B} x ${B} tiles still contain a nonzero, although only <b>${pct(f.one(sCur))}</b> of the entries are nonzero.`;
   }
   function fromEvent(ev){
     const r = svg.node().getBoundingClientRect();
