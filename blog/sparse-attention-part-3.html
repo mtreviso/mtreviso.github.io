@@ -29,7 +29,7 @@
   }
   html{scroll-behavior:smooth;}
   @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto;} }
-  body{ background:var(--parchment); color:var(--ink); font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+  body{ background:var(--parchment); color:var(--ink); font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; font-variant-ligatures:no-contextual; }
   body::before{ content:""; position:fixed; inset:0;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
     pointer-events:none; z-index:0; opacity:0.5; }
@@ -231,8 +231,6 @@
             <li><a href="#candidates">4.2. Find a safe candidate set</a></li>
             <li><a href="#blockmask">4.3. Turn support into a block mask</a></li>
             <li><a href="#tilesparsity">4.4. Token sparsity versus tile sparsity</a></li>
-            <li><a href="#lists">4.5. Index lists versus bitmaps</a></li>
-            <li><a href="#selectioncost">4.6. Account for selection costs</a></li>
             </ul>
         </li>
         <li><a href="#landscape">5. The landscape</a></li>
@@ -438,7 +436,8 @@
       <p>
         These are operation counts, and the measured speedups are lower. At 1M tokens on H800 GPUs, the paper
         reports 14.2x for prefill and 7.6x for decoding. The authors attribute the gap to index construction,
-        top-\(k\) selection, building the reverse index, gathering queries and load balancing. Most of this is the
+        top-\(k\) selection, building the reverse index (a list, for each block of keys, of the queries that
+        selected it), gathering queries and load balancing. Most of this is the
         select and metadata work from the list above, which a count of attention operations does not include.
       </p>
       <p>
@@ -514,8 +513,8 @@
       </p>
       <p>
         Selection reduces the main branch’s attention work, but the indexer still scans the prefix for every
-        query. Its scoring cost remains quadratic over a full sequence, with a smaller constant. This distinction
-        will matter when we return to selection kernels in §4.6. The
+        query. Its scoring cost remains quadratic over a full sequence, with a smaller constant, as in the
+        count of §2.2. The
         <a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp/tree/main/inference">released inference code</a>
         contains both branches.
       </p>
@@ -1017,90 +1016,19 @@
 
       <p>
         Real attention does not look like this. Nonzeros come in clusters, because nearby queries tend to attend to
-        the same keys and to their local window, and this is why tile skipping does give useful speedups in practice
-        (Figure 7 below shows a measured curve). But the example shows that a token-sparsity number says very little
-        about the speed of a tile-skipping kernel. What that kernel needs is block sparsity, and it has to be measured
-        for the model and the tile size in question. Smaller tiles expose more empty blocks, but they also reduce
-        data reuse and matrix throughput.
+        the same keys and to their local window, and this is why tile skipping does give useful speedups in
+        practice. But the example shows that a token-sparsity number says very little about the speed of a
+        tile-skipping kernel. What that kernel needs is block sparsity, and it has to be measured for the model and
+        the tile size in question. Smaller tiles expose more empty blocks, but they also reduce data reuse and matrix
+        throughput.
       </p>
       <p>
-        So when a sparsity percentage is reported next to a speedup, I check whether it counts tokens or tiles, and
-        for which tile size.
-      </p>
-
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="lists">4.5. Index lists versus bitmaps</h3>
-      <p>
-        A fixed budget and an adaptive support also lead to different metadata. With a fixed \(k\), the natural
-        format is a list of \(k\) indices per query. MSA stores 16 block indices per query position and GQA group.
-        With an adaptive support the number of active blocks changes from query to query, and a bitmap with one bit
-        per pair of query block and key block is the natural format. AdaSplash-2 and DashAttention both pack 32 block
-        flags into one integer, as in §4.3.
-      </p>
-      <p>
-        MSA’s kernels show what a list makes possible
-        <a class="cite" href="https://arxiv.org/abs/2606.13392">(Lai et al., 2026, §4)</a>. Three of their ideas are
-        worth knowing.
-      </p>
-      <ul class="pts">
-        <li>
-          <strong>Top-\(k\) with small heaps.</strong> In MSA both \(k\) and the number of blocks per row are small,
-          below the sizes at which radix-select or sorting-based top-\(k\) pay off. So each of the 32 lanes of a warp
-          reads every 32nd score of the row and keeps its own min-heap of \(k\) elements, and a final merge combines
-          the 32 heaps. The raw scores are ranked directly, with no exponential, since softmax preserves the order.
-          The paper reports this to be 2.7x to 5.1x faster than <code>torch.topk</code> in its benchmark.
-        </li>
-        <li>
-          <strong>Looping over KV blocks, not over queries.</strong> The usual kernel loops over queries and, for
-          each one, loads the K and V blocks it selected. MSA inverts this. The top-\(k\) result is turned into a
-          reverse index that lists, for each KV block, the queries that selected it. The outer loop then runs over KV
-          blocks, and the queries of each block are gathered into shared memory. The arithmetic is the same in both
-          orders, but in the inverted one each KV block is read once and reused by all of its queries. The cost is an
-          intermediate output buffer and a second kernel that combines the partial results of each query, because
-          those now come from \(k\) different thread blocks.
-        </li>
-        <li>
-          <strong>Concatenating queries.</strong> With 16 query heads per group, one query position fills only 16
-          rows of a matrix multiply. Since all the queries gathered for a KV block share the same K and V, the kernel
-          packs several positions into one 128x128 multiply.
-        </li>
-      </ul>
-      <p>
-        Which format fits depends on the selector. A list has a fixed size when \(k\) is fixed, and it can be
-        inverted into a reverse index, as MSA does. A bitmap has the same size whatever the number of active blocks,
-        which suits a support that changes from query to query, and a kernel can walk it with a few bit operations
-        (§4.3).
-      </p>
-
-      <span id="servinglane" class="anchor-alias"></span>
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="selectioncost">4.6. Account for selection costs</h3>
-      <p>
-        Return to DSA. Even if its main branch attends to only 2048 tokens, the indexer must score the prefix
-        and select them. Producing a large score tensor, writing it to HBM, then reading it for top-\(k\)
-        adds traffic before sparse attention starts. Fusing scoring with selection avoids that intermediate
-        and can reduce candidate processing while the scores are already on chip.
-      </p>
-      <p>
-        <a href="https://arxiv.org/html/2607.11976v1#S3">LiteTopK</a> gives a concrete example.
-        It takes token <em>identities</em> that appeared frequently in the previous chunk’s selections and
-        scores them again for each current query. Their current scores initialize a histogram and a
-        conservative cutoff. During the full scan, only candidates passing that cutoff are buffered;
-        histogram updates tighten the filter as more scores arrive. At the end, candidates above the final
-        threshold bin are accepted, and exact selection resolves the remaining slots within that bin.
-        The sample makes the filter useful early; the one-sided bound, rather than similarity between
-        chunks, protects the true top-\(k\).
-      </p>
-      <p>
-        Other methods reduce different costs. <a href="https://arxiv.org/abs/2603.28458">HISA</a> scores
-        pooled blocks first and rescans tokens only in promising blocks, potentially missing tokens that a
-        full scan would select. <a href="https://arxiv.org/abs/2603.12201">IndexCache</a> reuses indices
-        across layers, approximating a fresh selection. <a href="https://arxiv.org/abs/2605.02568">StreamIndex</a>
-        organizes scoring and top-\(k\) as streaming partition-and-merge operations to limit intermediate
-        memory. These are different choices about scan cost, memory and selection fidelity.
-      </p>
-      <p>
-        For entmax, the accounting includes threshold scans and mask construction before the sparse output
-        and backward passes. The runtime curve in Figure 7 illustrates the consequence for a tile-skipping kernel. When few blocks are empty, the extra work is not recovered. As more blocks become skippable, it is. Note
-        that its x-axis is block sparsity, not token sparsity (§4.4).
+        Figure 7 shows a measured curve for AdaSplash-2. Its x-axis is block sparsity, the share of empty 64x64
+        blocks, and not token sparsity. The kernel has to scan for the thresholds and build the mask before it can
+        skip anything (§4.2 and §4.3). When no block is empty, this extra work is not recovered, and the kernel runs
+        at about two thirds of the speed of the FlashAttention-2 Triton baseline. As more blocks become empty the
+        work is recovered. The curve crosses that baseline at roughly 45% block sparsity and the CUDA implementation
+        at roughly 60%, and it ends about 2.4x faster.
       </p>
       <figure class="viz-card">
         <img src="figs/adasplash2_sparsity_speedup.png" alt="AdaSplash-2 relative speed rises with 64 by 64 block sparsity, crossing the dense baselines as more blocks become empty" loading="lazy"/>
@@ -1112,6 +1040,10 @@
           <a href="https://arxiv.org/abs/2604.15180">Gonçalves et al. (2026)</a>.
         </figcaption>
       </figure>
+      <p>
+        So when a sparsity percentage is reported next to a speedup, I check whether it counts tokens or tiles, and
+        for which tile size.
+      </p>
 
       <p class="takeaway"><b>Takeaway</b>
         Zeros save time only after a kernel turns them into skipped loads and multiplications. A kernel that skips
@@ -1128,7 +1060,7 @@
     <h2 class="font-head text-3xl font-semibold mb-8">5. The landscape</h2>
     <div class="narrative-section">
       <p>
-        The table collects the methods discussed here alongside related architectures and KV-cache policies.
+        The table below collects the methods discussed here alongside related architectures and KV-cache policies.
         It separates models, trained retrofits and serving kernels because they solve different problems.
         The reference column identifies what an implementation aims to reproduce. It is not an accuracy ranking.
       </p>
@@ -1168,10 +1100,10 @@
         <tr><td class="m"><a class="cite" href="https://openreview.net/forum?id=lK2AzLDJal">TileSparse</a></td><td>decode (MLA)</td><td>compute tile</td><td>tile-level threshold, AutoTuner</td><td>yes</td><td class="ap">approximates dense softmax</td><td>choose tiles to balance sparsity and arithmetic intensity</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2508.07101">LessIsMore</a></td><td>decode (reasoning)</td><td>token</td><td>cross-head unified selection</td><td>yes</td><td class="ap">approximates dense softmax</td><td>one shared token set across heads for reasoning</td></tr>
         <tr class="grp"><td colspan="7">Serving kernels for trained sparse models; engineering the scan, with semantics shown per row</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2607.11976">LiteTopK</a></td><td>prefill</td><td>token (top-\(k\))</td><td>rescore frequent prior-chunk token IDs; histogram filter</td><td>yes</td><td class="ex">exact top-\(k\)</td><td>fuse scoring, candidate filtering and final selection (§4.6)</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2603.28458">HISA</a></td><td>prefill</td><td>block → token</td><td>pooled block keys, re-score survivors</td><td>yes</td><td class="fx">approximates full-scan selection</td><td>hierarchical scan pruning (§4.6)</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2605.02568">StreamIndex</a></td><td>prefill</td><td>token (top-\(k\))</td><td>chunked partition–merge</td><td>yes</td><td class="fx">streaming top-\(k\); empirical set agreement</td><td>avoid the full score tensor (§4.6)</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2603.12201">IndexCache</a></td><td>prefill</td><td>layer</td><td>cross-layer index reuse</td><td>yes</td><td class="ap">approximates fresh indices</td><td>reuse indices instead of selecting at every layer (§4.6)</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2607.11976">LiteTopK</a></td><td>prefill</td><td>token (top-\(k\))</td><td>rescore frequent prior-chunk token IDs; histogram filter</td><td>yes</td><td class="ex">exact top-\(k\)</td><td>fuse scoring, candidate filtering and final selection</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2603.28458">HISA</a></td><td>prefill</td><td>block → token</td><td>pooled block keys, re-score survivors</td><td>yes</td><td class="fx">approximates full-scan selection</td><td>hierarchical scan pruning</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2605.02568">StreamIndex</a></td><td>prefill</td><td>token (top-\(k\))</td><td>chunked partition–merge</td><td>yes</td><td class="fx">streaming top-\(k\); empirical set agreement</td><td>avoid the full score tensor</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2603.12201">IndexCache</a></td><td>prefill</td><td>layer</td><td>cross-layer index reuse</td><td>yes</td><td class="ap">approximates fresh indices</td><td>reuse indices instead of selecting at every layer</td></tr>
         <tr class="grp"><td colspan="7">Trained retrofit — adapt an existing dense model using additional training</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2601.17367">Elastic Attention</a></td><td>test time</td><td>head</td><td>trained router choosing full or sparse attention</td><td>partly</td><td class="ap">approximates dense softmax</td><td>train the router on a frozen backbone; adapt allocation at inference</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2410.13276">SeerAttention</a> (<a class="cite" href="https://arxiv.org/abs/2506.08889">-R</a>)</td><td>prefill (R: decode)</td><td>block</td><td>self-distilled learned gates</td><td>yes</td><td class="ap">approximates dense softmax</td><td>learn the model’s own sparsity, backbone frozen (§3.3)</td></tr>
