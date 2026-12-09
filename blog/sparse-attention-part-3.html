@@ -58,7 +58,7 @@
   .nav-link{ color:var(--muted); font-size:0.875rem; transition:color 0.15s; } .nav-link:hover,.nav-link.active{ color:var(--teal); }
   /* KaTeX */
   .katex{ font-size:1.1em; }
-  .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; }
+  .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; position:relative; }
   .proof{ font-size:.95rem; }
   .proof .pl{ font-variant:small-caps; color:var(--muted); }
   .qed{ float:right; color:var(--muted); }
@@ -96,7 +96,7 @@
   table.taxo .fx{ color:var(--muted); font-weight:600; }
   table.taxo tr.win td{ background:rgba(10,124,106,.05); }
   table.taxo .grp td{ background:rgba(10,124,106,.05); font-family:"Inter"; font-weight:600; font-size:.8rem; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
-  .tbl-scroll{ overflow-x:auto; }
+  .tbl-scroll{ overflow-x:auto; position:relative; }
   .ref-list{ counter-reset:ref; list-style:none; padding-left:0; } .ref-list li{ margin:9px 0; padding-left:2.4rem; position:relative; font-size:.92rem; color:var(--ink); opacity:.9; }
   .ref-list li::before{ counter-increment:ref; content:"["counter(ref)"]"; position:absolute; left:0; color:var(--muted); font-variant-numeric:tabular-nums; }
   .ref-list a{ color:var(--teal); text-decoration:none; } .ref-list a:hover{ text-decoration:underline; }
@@ -212,27 +212,27 @@
         <li><a href="#object">1. Introduction</a></li>
         <li><a href="#families">2. Where sparsity enters, and what it costs</a>
           <ul>
-            <li><a href="#when">2.1 When does sparsity enter the model?</a></li>
-            <li><a href="#costmodel">2.2 Where the work goes</a></li>
+            <li><a href="#when">2.1. When does sparsity enter the model?</a></li>
+            <li><a href="#costmodel">2.2. Where the work goes</a></li>
           </ul>
         </li>
         <li><a href="#frontier">3. Three ways to train a selector</a>
           <ul>
-            <li><a href="#dsa">3.1 Detach and distill: DeepSeek-V3.2’s DSA</a></li>
-            <li><a href="#msa">3.2 Detach and distill: MiniMax’s MSA</a></li>
-            <li><a href="#precedents">3.3 Shared representations and gates</a></li>
-            <li><a href="#dash">3.4 Continuous sparse routing: DashAttention</a></li>
-            <li><a href="#compare">3.5 How the three compare</a></li>
+            <li><a href="#dsa">3.1. Detach and distill: DeepSeek-V3.2’s DSA</a></li>
+            <li><a href="#msa">3.2. Detach and distill: MiniMax’s MSA</a></li>
+            <li><a href="#precedents">3.3. Shared representations and gates</a></li>
+            <li><a href="#dash">3.4. Continuous sparse routing: DashAttention</a></li>
+            <li><a href="#compare">3.5. How the three compare</a></li>
           </ul>
         </li>
         <li><a href="#bracketing">4. How sparsity becomes skipped work</a>
           <ul>
-            <li><a href="#tiling">4.1 Start from tiled attention</a></li>
-            <li><a href="#candidates">4.2 Find a safe candidate set</a></li>
-            <li><a href="#blockmask">4.3 Turn support into a block mask</a></li>
-            <li><a href="#tilesparsity">4.4 Token sparsity versus tile sparsity</a></li>
-            <li><a href="#lists">4.5 Index lists versus bitmaps</a></li>
-            <li><a href="#selectioncost">4.6 Account for selection costs</a></li>
+            <li><a href="#tiling">4.1. Start from tiled attention</a></li>
+            <li><a href="#candidates">4.2. Find a safe candidate set</a></li>
+            <li><a href="#blockmask">4.3. Turn support into a block mask</a></li>
+            <li><a href="#tilesparsity">4.4. Token sparsity versus tile sparsity</a></li>
+            <li><a href="#lists">4.5. Index lists versus bitmaps</a></li>
+            <li><a href="#selectioncost">4.6. Account for selection costs</a></li>
             </ul>
         </li>
         <li><a href="#landscape">5. The landscape</a></li>
@@ -286,7 +286,7 @@
   <section class="mb-16" id="families">
     <h2 class="font-head text-3xl font-semibold mb-8">2. Where sparsity enters, and what it costs</h2>
     <div class="narrative-section">
-      <h3 class="font-head text-2xl font-semibold mt-2 mb-4" id="when">2.1 When does sparsity enter the model?</h3>
+      <h3 class="font-head text-2xl font-semibold mt-2 mb-4" id="when">2.1. When does sparsity enter the model?</h3>
       <p>
         Papers use “sparse attention” for several different interventions. Some take a pretrained dense model
         and skip tokens at inference. Others train the model with a restricted attention pattern. I find it useful
@@ -346,7 +346,7 @@
         most of its training run while its selector learns from a separate auxiliary objective.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="costmodel">2.2 Where the work goes</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="costmodel">2.2. Where the work goes</h3>
       <p>
         Whatever the method, a sparse attention layer spends its time in the same few places:
       </p>
@@ -435,7 +435,7 @@
         first, then trace the two losses.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="dsa">3.1 Detach and distill: DeepSeek-V3.2’s DSA</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="dsa">3.1. Detach and distill: DeepSeek-V3.2’s DSA</h3>
       <p>
         For a query at position \(t\), DSA’s <em>lightning indexer</em> scores every token \(s\le t\)
         in the causal prefix. It uses its own query and key projections, with a small number of indexer heads
@@ -484,7 +484,7 @@
         contains both branches.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="msa">3.2 Detach and distill: MiniMax’s MSA</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="msa">3.2. Detach and distill: MiniMax’s MSA</h3>
       <p>
         MSA makes the selection at block granularity. Its main branch uses grouped-query attention (GQA), in which several query heads share one key/value head. For each query and GQA group, an index query scores
         the visible tokens against a shared index key head. The maximum token score in each block becomes
@@ -564,7 +564,7 @@
         architecture separate from the final one helps explain what those ablations actually establish.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="precedents">3.3 Shared representations and gates</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="precedents">3.3. Shared representations and gates</h3>
       <p>
         Auxiliary supervision has precedents. SeerAttention trains block gates to imitate a frozen model’s
         attention maps, while DuoAttention distills a choice of full-cache versus streaming heads (§2.1).
@@ -593,7 +593,7 @@
         <a href="sparse-attention-part-1.html#predict">Part 1</a> has more on this.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="dash">3.4 Continuous sparse routing: DashAttention</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="dash">3.4. Continuous sparse routing: DashAttention</h3>
       <p>
         The third option removes the list of indices from the picture. In DashAttention
         <a class="cite" href="https://arxiv.org/abs/2605.18753">(Huang et al., 2026)</a>, which is our own work, the
@@ -633,7 +633,7 @@
         task loss, not as evidence about what happens at the scale of §3.1 and §3.2.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="compare">3.5 How the three compare</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="compare">3.5. How the three compare</h3>
       <div class="tbl-scroll" tabindex="0" role="region" aria-label="Three ways to train a selector; scroll horizontally on small screens">
       <table class="taxo">
         <thead>
@@ -685,7 +685,7 @@
         of that decision. We can follow this from tiled attention to a small block mask.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="tiling">4.1 Start from tiled attention</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="tiling">4.1. Start from tiled attention</h3>
       <p>
         The familiar expression is \(\mathbf O=\mathbf P\mathbf V\), with
         \(\mathbf P=\pi(\mathbf Q\mathbf K^\top/\sqrt d)\). A straightforward implementation writes both
@@ -743,7 +743,7 @@
       </p>
 
       <span id="pattern" class="anchor-alias"></span><span id="entmaxlane" class="anchor-alias"></span>
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="candidates">4.2 Find a safe candidate set</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="candidates">4.2. Find a safe candidate set</h3>
       <p>
         For entmax, a useful starting point is that keeping extra zero-weight tokens does not change the
         answer. If \(\mathcal S\) is the full-context entmax support and a candidate set \(\mathcal C\) contains \(\mathcal S\),
@@ -851,7 +851,7 @@
         Table 3. What a candidate set has to contain, and what the kernel can then guarantee.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="blockmask">4.3 Turn support into a block mask</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="blockmask">4.3. Turn support into a block mask</h3>
       <p>
         GPU matrix instructions operate on tiles. Suppose a query block \(i\) interacts with key block
         \(j\), producing a weight tile \(\mathbf P_{ij}\). If every entry is zero, its contribution
@@ -942,7 +942,7 @@
         those tile calculations. This avoids their contributions; gradient outputs still need to be
         accumulated and written for the active work.
       </p>
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="tilesparsity">4.4 Token sparsity versus tile sparsity</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="tilesparsity">4.4. Token sparsity versus tile sparsity</h3>
       <p>
         A kernel that skips tiles saves work only on tiles that are completely empty. That is a much stronger
         requirement than having many zeros, since one nonzero in every tile leaves every tile active, however sparse the
@@ -992,7 +992,7 @@
         for which tile size.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="lists">4.5 Index lists versus bitmaps</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="lists">4.5. Index lists versus bitmaps</h3>
       <p>
         A fixed budget and an adaptive support also lead to different metadata. With a fixed \(k\), the natural
         format is a list of \(k\) indices per query. MSA stores 16 block indices per query position and GQA group.
@@ -1036,7 +1036,7 @@
       </p>
 
       <span id="servinglane" class="anchor-alias"></span>
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="selectioncost">4.6 Account for selection costs</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="selectioncost">4.6. Account for selection costs</h3>
       <p>
         Return to DSA. Even if its main branch attends to only 2048 tokens, the indexer must score the prefix
         and select them. Producing a large score tensor, writing it to HBM, then reading it for top-\(k\)

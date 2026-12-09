@@ -56,7 +56,7 @@
   .breadcrumb{ color:var(--muted); font-size:0.875rem; } .breadcrumb a{ color:var(--muted); } .breadcrumb a:hover{ color:var(--teal); }
   /* KaTeX */
   .katex{ font-size:1.1em; }
-  .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; }
+  .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; position:relative; }
   /* collapsed footnotes: a quiet expandable line, amber-inked */
   .mref{ color:#8a6d3b; font-weight:700; font-size:.82em; vertical-align:super; }
   details.fn{ margin:.4rem 0 1.2rem; }
@@ -90,7 +90,7 @@
   table.taxo th,table.taxo td{ border:1px solid var(--rule); padding:8px 11px; text-align:left; vertical-align:top; }
   table.taxo th{ background:rgba(10,124,106,.06); font-family:"Inter"; font-weight:600; }
   table.taxo th[scope=row]{ background:rgba(14,31,28,.03); white-space:nowrap; }
-  .tbl-scroll{ overflow-x:auto; }
+  .tbl-scroll{ overflow-x:auto; position:relative; }
   .ref-list{ counter-reset:ref; list-style:none; padding-left:0; } .ref-list li{ margin:9px 0; padding-left:2.4rem; position:relative; font-size:.92rem; color:var(--ink); opacity:.9; }
   .ref-list li::before{ counter-increment:ref; content:"["counter(ref)"]"; position:absolute; left:0; color:var(--muted); font-variant-numeric:tabular-nums; }
   .ref-list a{ color:var(--teal); text-decoration:none; } .ref-list a:hover{ text-decoration:underline; }
@@ -218,21 +218,21 @@
         <li><a href="#intro">1. Introduction</a></li>
         <li><a href="#what">2. What makes attention sparse?</a>
           <ul>
-            <li><a href="#who">2.1 Who decides the support</a></li>
-            <li><a href="#candidates">2.2 Candidate set versus support</a></li>
-            <li><a href="#continuity">2.3 What happens when a score moves</a></li>
-            <li><a href="#work">2.4 Sparse weights versus sparse computation</a></li>
+            <li><a href="#who">2.1. Who decides the support</a></li>
+            <li><a href="#candidates">2.2. Candidate set versus support</a></li>
+            <li><a href="#continuity">2.3. What happens when a score moves</a></li>
+            <li><a href="#work">2.4. Sparse weights versus sparse computation</a></li>
           </ul>
         </li>
         <li><a href="#history">3. A short history</a>
           <ul>
-            <li><a href="#before">3.1 Before transformers</a></li>
-            <li><a href="#y2016">3.2 2016: sparsemax and Sparse Access Memory</a></li>
-            <li><a href="#classical">3.3 An older problem: splitting a fixed budget</a></li>
-            <li><a href="#program">3.4 After sparsemax: regularized attention</a></li>
-            <li><a href="#transformers">3.5 Sparse transformers, 2017–2020</a></li>
-            <li><a href="#predict">3.6 Predicting the support</a></li>
-            <li><a href="#llm">3.7 Long-context LLMs</a></li>
+            <li><a href="#before">3.1. Before transformers</a></li>
+            <li><a href="#y2016">3.2. 2016: sparsemax and Sparse Access Memory</a></li>
+            <li><a href="#classical">3.3. An older problem: splitting a fixed budget</a></li>
+            <li><a href="#program">3.4. After sparsemax: regularized attention</a></li>
+            <li><a href="#transformers">3.5. Sparse transformers, 2017–2020</a></li>
+            <li><a href="#predict">3.6. Predicting the support</a></li>
+            <li><a href="#llm">3.7. Long-context LLMs</a></li>
           </ul>
         </li>
         <li><a href="#forgotten">4. Why sparse normalizers are often left out</a></li>
@@ -331,7 +331,7 @@
         because of them. These two questions are where the families differ.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="who">2.1 Who decides the support</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="who">2.1. Who decides the support</h3>
       <p>
         I group the ways of deciding which keys get nonzero weight into four families:
       </p>
@@ -401,7 +401,7 @@
         as in Reformer and the Routing Transformer (<a href="#transformers">§3.5</a>).
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="candidates">2.2 Candidate set versus support</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="candidates">2.2. Candidate set versus support</h3>
       <p>
         The reason these mechanisms can be combined is that an attention layer makes three separate decisions for each
         query \(i\):
@@ -443,7 +443,7 @@
         together.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="continuity">2.3 What happens when a score moves</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="continuity">2.3. What happens when a score moves</h3>
       <p>
         Top-\(k\) and entmax both get exact zeros from the scores, so it is tempting to think of them as two versions of
         the same thing. The difference shows up when a score changes. In Figure 2 you can change one yourself.
@@ -505,7 +505,7 @@
         last two.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="work">2.4 Sparse weights versus sparse computation</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="work">2.4. Sparse weights versus sparse computation</h3>
       <p>
         The second question is about computation. Having zeros in the attention matrix does not mean that an
         implementation skipped any work. A straightforward sparsemax layer computes all the scores, sorts them (or runs
@@ -580,7 +580,7 @@
         </figcaption>
       </figure>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="before">3.1 Before transformers</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="before">3.1. Before transformers</h3>
       <p>
         Hard attention is the oldest of these, and it was motivated by computation from the start. The idea was that a system should not
         need to process its whole input at every step. Schmidhuber and Huber trained a network to move an artificial
@@ -621,7 +621,7 @@
         linear-time online decoding <a class="cite" href="https://arxiv.org/abs/1704.00784">(Raffel et al., 2017)</a>.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="y2016">3.2 2016: sparsemax and Sparse Access Memory</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="y2016">3.2. 2016: sparsemax and Sparse Access Memory</h3>
       <p>
         In 2016, the two kinds of content-dependent sparsity that we still use today both appeared, eight months apart
         and in different communities.
@@ -656,7 +656,7 @@
         Both came before transformers.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="classical">3.3 An older problem: splitting a fixed budget</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="classical">3.3. An older problem: splitting a fixed budget</h3>
       <p>
         Sparsemax was new as an attention map, but the problem it solves is much older. A map onto the probability
         simplex splits a fixed total (a mass of one) across coordinates, and operations research has studied this for a
@@ -699,7 +699,7 @@
         one threshold is not enough.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="program">3.4 After sparsemax: regularized attention</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="program">3.4. After sparsemax: regularized attention</h3>
       <p>
         Sparsemax led to a whole line of follow-up work.
         <a class="cite" href="https://arxiv.org/abs/1705.07704">Niculae &amp; Blondel (2017)</a> wrote attention as
@@ -740,10 +740,10 @@
         simplex and adding a \(p\)-norm regularizer gives relaxations of top-\(k\) that are still sparse and, for
         the right \(p\), differentiable everywhere
         <a class="cite" href="https://arxiv.org/abs/2302.01425">(Sander et al., 2023)</a>.
-        <a href="sparse-attention-part-2.html#maps">Part 2 §4</a> goes through the core math.
+        <a href="sparse-attention-part-2.html#maps">Part 2 §3</a> goes through the core math.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="transformers">3.5 Sparse transformers, 2017–2020</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="transformers">3.5. Sparse transformers, 2017–2020</h3>
       <p>
         The transformer paper itself already mentions sparse attention. Its complexity table has a row for
         <em>restricted</em> self-attention, which costs \(O(r\cdot n\cdot d)\) when each position only attends to a
@@ -852,7 +852,7 @@
         Section 3.6 and Part 3 describe how it got smaller.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="predict">3.6 Predicting the support</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="predict">3.6. Predicting the support</h3>
       <p>
         If the support depends on the content, you need to find it before you can skip anything. Around 2020 and 2021,
         two groups of papers worked on this, and I think they are closer to today’s indexers than people usually
@@ -937,7 +937,7 @@
         including ours, has been compared against it.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="llm">3.7 Long-context LLMs</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="llm">3.7. Long-context LLMs</h3>
       <p>
         With long-context LLMs, making attention cheaper became an industry problem. A first set of methods made
         pretrained softmax models cheaper at inference time without retraining them: attention sinks plus a recent

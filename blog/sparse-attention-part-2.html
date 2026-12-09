@@ -60,7 +60,7 @@
   .nav-link{ color:var(--muted); font-size:0.875rem; transition:color 0.15s; } .nav-link:hover,.nav-link.active{ color:var(--teal); }
   /* KaTeX */
   .katex{ font-size:1.1em; }
-  .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; }
+  .katex-display{ margin:1.3rem 0; padding:.4rem 0; overflow-x:auto; overflow-y:hidden; position:relative; }
   .proof{ font-size:.95rem; }
   .proof .pl{ font-variant:small-caps; color:var(--muted); }
   .qed{ float:right; color:var(--muted); }
@@ -111,7 +111,7 @@
   table.taxo th,table.taxo td{ border:1px solid var(--rule); padding:9px 12px; text-align:left; vertical-align:top; }
   table.taxo th{ background:rgba(10,124,106,.06); font-family:"Inter"; font-weight:600; }
   table.taxo td code{ font-size:.82em; }
-  .tbl-scroll{ overflow-x:auto; }
+  .tbl-scroll{ overflow-x:auto; position:relative; }
   .narrative-section p.takeaway{ border-left:3px solid var(--teal); padding:.45rem 0 .45rem 1rem; margin:1.6rem 0 .4rem; font-size:.97rem; }
   p.takeaway b{ font-family:"Inter"; font-weight:600; font-size:.76rem; text-transform:uppercase; letter-spacing:.07em; color:var(--teal); margin-right:.5rem; }
   .ref-list{ counter-reset:ref; list-style:none; padding-left:0; } .ref-list li{ margin:9px 0; padding-left:2.4rem; position:relative; font-size:.92rem; color:var(--ink); opacity:.9; }
@@ -186,36 +186,34 @@
         <li><a href="#intro">1. Introduction</a></li>
         <li><a href="#dispersion">2. Why softmax disperses when scores are bounded</a>
           <ul>
-            <li><a href="#example">2.1 A small example</a></li>
-            <li><a href="#dispprop">2.2 The dispersion bound</a></li>
-            <li><a href="#levers">2.3 Two ways out</a></li>
+            <li><a href="#example">2.1. A small example</a></li>
+            <li><a href="#dispprop">2.2. The dispersion bound</a></li>
           </ul>
         </li>
-        <li><a href="#zeros">3. What exact zeros change</a>
+        <li><a href="#maps">3. Where these maps come from</a>
           <ul>
-            <li><a href="#invariance">3.1 Appending a token</a></li>
-            <li><a href="#support">3.2 Entropy and support size</a></li>
-            <li><a href="#limits">3.3 What exact zeros do not give you</a></li>
+            <li><a href="#regmaps">3.1. Regularized prediction maps</a></li>
+            <li><a href="#softmaxderiv">3.2. Softmax</a></li>
+            <li><a href="#entmaxderiv">3.3. Sparsemax and α-entmax</a></li>
+            <li><a href="#fy">3.4. The Fenchel–Young perspective</a></li>
           </ul>
         </li>
-        <li><a href="#maps">4. Where these maps come from</a>
+        <li><a href="#zeros">4. What exact zeros change</a>
           <ul>
-            <li><a href="#regmaps">4.1 Regularized prediction maps</a></li>
-            <li><a href="#softmaxderiv">4.2 Softmax</a></li>
-            <li><a href="#entmaxderiv">4.3 Sparsemax and α-entmax</a></li>
-            <li><a href="#fy">4.4 The Fenchel–Young perspective</a></li>
+            <li><a href="#invariance">4.1. Appending a token</a></li>
+            <li><a href="#support">4.2. Entropy and support size</a></li>
           </ul>
         </li>
         <li><a href="#adaptive">5. Adaptive versus fixed \(k\)</a>
           <ul>
-            <li><a href="#compose">5.1 Where fixed \(k\) and exact zeros compose</a></li>
-            <li><a href="#gradientq">5.2 Can the allocation rule be learned end to end?</a></li>
+            <li><a href="#compose">5.1. Where fixed \(k\) and exact zeros compose</a></li>
+            <li><a href="#gradientq">5.2. Can the allocation rule be learned end to end?</a></li>
           </ul>
         </li>
         <li><a href="#evidence">6. What the evidence says</a>
           <ul>
-            <li><a href="#measured2">6.1 Length extrapolation</a></li>
-            <li><a href="#fixedalso">6.2 Three lines of evidence for adaptivity</a></li>
+            <li><a href="#measured2">6.1. Length extrapolation</a></li>
+            <li><a href="#fixedalso">6.2. Three lines of evidence for adaptivity</a></li>
           </ul>
         </li>
         <li><a href="#everywhere">7. Everything solves for \(\tau\)</a></li>
@@ -275,7 +273,7 @@
         \([t]_+ := \max\{t,0\}\), \(\mathcal S(\mathbf p):=\{i : p_i>0\}\) for the support,
         \(H(\mathbf p)\) for Shannon entropy in nats, \(\Delta := \max_i z_i - \min_i z_i\) for the score spread, and
         \(\theta>0\) for a temperature, so that
-        \(\operatorname{softmax}_\theta(\mathbf z)_i = e^{z_i/\theta}\big/\sum_j e^{z_j/\theta}\).
+        \(\operatorname{softmax}_\theta(\mathbf z)_i = \exp(z_i/\theta)\big/\sum_j \exp(z_j/\theta)\).
         Everything else is defined where it first appears.
       </p>
     </div>
@@ -292,13 +290,13 @@
         The answer is no, and the reason is encoded by what the softmax map can express when the sequence grows and the scores stay in a bounded range. Let's dig into this.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="example">2.1 A small example</h3>
+      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="example">2.1. A small example</h3>
       <p>
         Suppose a query needs four tokens out of a context of \(n\). Give those four tokens a score of \(\Delta\) and
         every other token a score of \(0\), and use temperature \(\theta=1\). Softmax then puts on the four relevant
         tokens a total mass of
       </p>
-      $$\frac{4e^{\Delta}}{4e^{\Delta}+n-4}.$$
+      $$\frac{4\exp(\Delta)}{4\exp(\Delta)+n-4}.$$
       <p>
         With \(\Delta=4\) and \(n=64\) that is 0.78. With the same \(\Delta\) and \(n=4{,}096\) it is 0.05, and at a
         million tokens it is 0.0002. Nothing about the scores changed. There are just more tokens with score \(0\),
@@ -310,7 +308,7 @@
         \(n=4{,}096\), and \(14.6\) at \(n=10^6\).
       </p>
       <p>
-        A sparse normalizer behaves differently. I derive α-entmax in <a href="#maps">§4</a>; for now, think of it as
+        A sparse normalizer behaves differently. I derive α-entmax in <a href="#maps">§3</a>; for now, think of it as
         a map that subtracts a threshold from the scores and clips what is left at zero, so that every score below
         the threshold gets a weight of exactly zero. In this example, 1.5-entmax puts all of its mass on the four
         relevant tokens as soon as \(\Delta\ge1\), for any \(n\). Figure&nbsp;1 lets you try both.
@@ -339,10 +337,10 @@
         </p>
       </div>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="dispprop">2.2 The dispersion bound</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="dispprop">2.2. The dispersion bound</h3>
       <p>
         The example is not a special case. Imagine appending a token to the context.
-        With softmax, every attention weight drops, since the new score adds a positive term \(e^{b}\) to the denominator, whatever \(b\) is. So appending anything, even a token with a very low score, makes every existing weight smaller
+        With softmax, every attention weight drops, since the new score adds a positive term \(\exp(b)\) to the denominator, whatever \(b\) is. So appending anything, even a token with a very low score, makes every existing weight smaller
         <a class="cite" href="https://arxiv.org/abs/2406.04267">(Barbero et al., 2024, Lemma B.1)</a>.
         Keep appending tokens while the scores stay in a bounded range, and no token can hold on to its mass. Let us formalize it.
       </p>
@@ -354,7 +352,7 @@
         \(m \le z_i \le M\) for all \(i\), let \(\Delta = M - m\) and
         \(\mathbf p = \operatorname{softmax}_\theta(\mathbf z)\). Then</em>
       </p>
-      $$\frac{e^{-\Delta/\theta}}{n} \;\le\; p_i \;\le\; \frac{e^{\Delta/\theta}}{n}
+      $$\frac{\exp(-\Delta/\theta)}{n} \;\le\; p_i \;\le\; \frac{\exp(\Delta/\theta)}{n}
       \qquad\text{and}\qquad
       \log n - \frac{\Delta}{\theta} \;\le\; H(\mathbf p) \;\le\; \log n .$$
       <p>
@@ -362,17 +360,17 @@
         The normalized entropy tends to one, and its deficit is at most
         \(\Delta/(\theta\log n)\). The absolute deficit \(\log n-H(\mathbf p)\) need not vanish.
         Nor do relative weight ratios necessarily approach one, since
-        \(p_i/p_j=e^{(z_i-z_j)/\theta}\). The conclusion concerns the mass each token can retain
+        \(p_i/p_j=\exp((z_i-z_j)/\theta)\). The conclusion concerns the mass each token can retain
         and entropy relative to its growing maximum.
       </p>
       <details class="dv">
         <summary>Proof</summary>
         <div class="proof">
           <p>
-            The numerator of \(p_i\) lies in \([e^{m/\theta}, e^{M/\theta}]\) and the denominator in
-            \([n\,e^{m/\theta}, n\,e^{M/\theta}]\), giving the weight bounds. For the entropy, use the upper weight
+            The numerator of \(p_i\) lies in \([\exp(m/\theta), \exp(M/\theta)]\) and the denominator in
+            \([n\,\exp(m/\theta), n\,\exp(M/\theta)]\), giving the weight bounds. For the entropy, use the upper weight
             bound inside the logarithm:
-            \(H = -\sum_i p_i \log p_i \ge -\sum_i p_i \log\!\big(e^{\Delta/\theta}/n\big) = \log n - \Delta/\theta\);
+            \(H = -\sum_i p_i \log p_i \ge -\sum_i p_i \log\!\big(\exp(\Delta/\theta)/n\big) = \log n - \Delta/\theta\);
             the upper bound \(H\le \log n\) holds for any distribution on \(n\) elements. <span class="qed">∎</span>
           </p>
         </div>
@@ -382,67 +380,35 @@
         <a class="cite" href="https://arxiv.org/abs/2410.01104">Veličković et al. (2025)</a>, and the entropy limit comes from
         Proposition 1 of our ASEntmax paper <a class="cite" href="https://arxiv.org/abs/2506.16640">(Vasylenko et al., 2026)</a>.
         <!-- The two-line entropy sandwich above is only a packaging that makes the <em>rate</em> visible. And the rate is the useful part: nothing disperses at \(n = 4{,}096\) if \(\Delta/\theta \approx 40\).  -->
-        Dispersion is not a claim that attention is uniform at the lengths we use today. It is a claim about what must happen on any family of inputs whose spread stays constant while the context length grows <span class="mref">†</span>.
+        Dispersion is not a claim that attention is uniform at the lengths we use today. It is a claim about what must happen on any family of inputs whose spread stays constant while the context length grows.
       </p>
-      <details class="fn">
-        <summary>† Is "bounded scores" the right hypothesis?</summary>
-        <div>
-          <p>
-            The bound assumes that the scores stay in a range that does not widen with \(n\).
-            There are architectural reasons this can hold, but measurements at one length do not establish
-            a uniform bound at every length.
-          </p>
-          <p>
-            <a class="cite" href="https://arxiv.org/abs/2410.01104">Veličković et al. (2025, Thm. 2.2)</a>
-            prove bounded scores for a fixed-depth architecture built from continuous feedforward maps and
-            softmax attention over a finite set of input features. The proof keeps the representations in
-            compact sets independent of sequence length, because feedforward maps preserve compactness and attention forms convex combinations of bounded values. Applying this result to another architecture requires
-            checking those assumptions, including how positional features and any length-dependent score
-            scaling enter the computation.
-          </p>
-          <p>
-            Empirically, <a class="cite" href="https://arxiv.org/abs/2410.01104">Veličković et al.</a>
-            measure score spreads in trained Gemma models on a roughly 4,000-token
-            code file. These measurements show what spreads occurred in that experiment; they are not uniform
-            bounds at longer lengths. As an illustration, if a head's spread remained at most
-            \(\Delta=5.7\) with \(\theta=1\) at \(n=10^6\), the bound would give
-            \(H\ge\log(10^6)-5.7\approx8.1\) nats, or \(H/\log n\ge1-5.7/\log(10^6)\approx0.587\).
-            Whether that assumed spread holds at the longer length requires measurement or an applicable
-            architectural bound.
-          </p>
-        </div>
-      </details>
       <p>
         <strong>Mass on a subset.</strong>
         The same argument bounds the mass of any group of tokens, which is closer to what we care about in retrieval.
         <em>Under the same assumptions, for any set \(\mathcal R\) of \(r\) tokens,</em>
       </p>
-      $$\sum_{j\in \mathcal R} p_j \;\le\; \frac{r\,e^{\Delta/\theta}}{r\,e^{\Delta/\theta}+n-r}.$$
+      $$\sum_{j\in \mathcal R} p_j \;\le\; \frac{r\,\exp(\Delta/\theta)}{r\,\exp(\Delta/\theta)+n-r}.$$
       <p>
         <em>The bound is tight, since the two-level example of §2.1 attains it. So keeping a mass \(c\) on \(r\)
         tokens requires</em>
       </p>
       $$\frac{\Delta}{\theta} \;\ge\; \log\frac{c}{1-c} \;+\; \log\frac{n-r}{r}.$$
-      <details class="dv">
-        <summary>Proof</summary>
-        <div class="proof">
-          <p>
-            Write the mass on \(\mathcal R\) as \(A/(A+B)\), with \(A=\sum_{j\in \mathcal R}e^{z_j/\theta}\) and
-            \(B=\sum_{j\notin \mathcal R}e^{z_j/\theta}\). This ratio increases with \(A\) and decreases with \(B\), and
-            \(A\le r\,e^{M/\theta}\), \(B\ge (n-r)\,e^{m/\theta}\). Plugging both in and dividing by \(e^{m/\theta}\)
-            gives the bound. Setting the right-hand side to be at least \(c\) and solving for \(\Delta/\theta\) gives
-            the second inequality. <span class="qed">∎</span>
-          </p>
-        </div>
-      </details>
       <p>
         In words, with a fixed temperature, the score gap needed to keep a constant mass on a constant number of
         tokens grows like \(\log n\).
       </p>
-
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="levers">2.3 Two ways out</h3>
-      <p>
-        The bound leaves two levers for us to work with. 
+      <details class="fn">
+        <summary>A related view through Aitchison geometry</summary>
+        <div>
+          <p>
+            The Aitchison analysis of <a class="cite" href="https://icml.cc/virtual/2026/poster/66654">Hilton-Jones et al. (2026)</a>
+            derives a lower bound of \(\Omega(\sqrt{\log L})\) on the logit scaling needed to produce a sharp
+            attention distribution in their setting, where \(L\) denotes context length.
+          </p>
+        </div>
+      </details>
+      <p id="levers">
+        The bound leaves two levers for us to work with.
       </p>
         <ul class="pts">
           <li>
@@ -458,28 +424,17 @@
 
           <li>
             <strong>Lever two: break strict positivity.</strong> Give the normalizer a
-            threshold, so that low-scoring tokens cost exactly nothing (see §3.1) and the
+            threshold, so that low-scoring tokens cost exactly nothing (see §4.1) and the
             entropy is governed by the support rather than by \(n\). 
           </li>
         </ul>
       <p>
-        Interestingly, the levers are not rivals! ASEntmax <a class="cite" href="https://arxiv.org/abs/2506.16640">(Vasylenko et al., 2026)</a> pulls both at once by using α-entmax for the exact zeros and a learned per-head scaling \(\alpha\text{-entmax}\!\big((\delta + \beta(\log n)^{\gamma})\,\mathbf z\big)\). In that way, the support decides what the entropy can be and the scaling decides what clears the threshold at each length.<span class="mref">‡</span>
+        Interestingly, the levers are not rivals! ASEntmax <a class="cite" href="https://arxiv.org/abs/2506.16640">(Vasylenko et al., 2026)</a> pulls both at once by using α-entmax for the exact zeros and a learned per-head scaling \(\alpha\text{-entmax}\!\big((\delta + \beta(\log n)^{\gamma})\,\mathbf z\big)\). In that way, the support decides what the entropy can be and the scaling decides what clears the threshold at each length.
       </p>
-
-      <details class="fn">
-        <summary>A related view through Aitchison geometry</summary>
-        <div>
-          <p>
-            The Aitchison analysis of <a class="cite" href="https://icml.cc/virtual/2026/poster/66654">Hilton-Jones et al. (2026)</a>
-            derives a lower bound of \(\Omega(\sqrt{\log L})\) on the logit scaling needed to produce a sharp
-            attention distribution in their setting, where \(L\) denotes context length.
-          </p>
-        </div>
-      </details>
 
       <!-- <p>
         One caveat the bound itself invites: dispersion is a statement about <em>mass</em>. The ratios between
-        weights never wash out, since \(p_i/p_j = e^{(z_i-z_j)/\theta}\) does not depend on \(n\) at all. A recent
+        weights never wash out, since \(p_i/p_j = \exp((z_i-z_j)/\theta)\) does not depend on \(n\) at all. A recent
         ICML paper makes this precise from inside the simplex. Measured in the <em>Aitchison
         distance</em> of compositional data analysis, a metric defined only on the interior of the simplex where
         only log-ratios matter, token distinguishability at long context converges to a finite, non-zero limit
@@ -492,24 +447,19 @@
         geometry.
       </p> -->
 
-      <details class="fn">
-        <summary>‡ What trained LLMs did on their own</summary>
-        <div>
-          <p>
-            Trained LLMs seem to have found a third workaround. Some heads dump most of their attention mass onto the first token, turning it into an <i>attention sink</i>. 
-            <a class="cite" href="https://arxiv.org/abs/2504.02732">Barbero et al. (2025)</a> describe sinks as "a method for LLMs to avoid over-mixing." If a head has nothing useful to retrieve, sending its mass to the sink can make the attention update behave almost like a no-op. To me, the ubiquity of sinks is strong circumstantial evidence that models want a way to say "no change," and softmax gives them no direct way to do so.
-            Still, sharper attention is not always better. <a class="cite" href="https://arxiv.org/abs/2303.06296">Zhai
-            et al. (2023)</a> shows <em>entropy collapse</em>, a training instability in which attention becomes too
-            concentrated. Sparse attention therefore has to navigate both extremes. Attention that is too diffuse
-            breaks down as context grows; attention that becomes too sharp can destabilize training.
-          </p>
-          <p>
-            Note that α-entmax does not solve the "no change" problem by itself. Its weights also sum to one, so a
-            head with nothing to retrieve still has to put its mass somewhere. A real no-op needs something else, such as a null key with a zero value, a gate on the head's output, or a map whose weights are allowed to sum to
-            less than one.
-          </p>
-        </div>
-      </details>
+      <p>
+        Trained LLMs seem to have found a third workaround. Some heads dump most of their attention mass onto the first token, turning it into an <i>attention sink</i>. 
+        <a class="cite" href="https://arxiv.org/abs/2504.02732">Barbero et al. (2025)</a> describe sinks as "a method for LLMs to avoid over-mixing." If a head has nothing useful to retrieve, sending its mass to the sink can make the attention update behave almost like a no-op. To me, the ubiquity of sinks is strong circumstantial evidence that models want a way to say "no change," and softmax gives them no direct way to do so.
+        Still, sharper attention is not always better. <a class="cite" href="https://arxiv.org/abs/2303.06296">Zhai
+        et al. (2023)</a> shows <em>entropy collapse</em>, a training instability in which attention becomes too
+        concentrated. Sparse attention therefore has to navigate both extremes. Attention that is too diffuse
+        breaks down as context grows; attention that becomes too sharp can destabilize training.
+      </p>
+      <p>
+        Note that α-entmax does not solve the "no change" problem by itself. Its weights also sum to one, so a
+        head with nothing to retrieve still has to put its mass somewhere. A real no-op needs something else
+        (we are working on this, and I hope we can share it soon).
+      </p>
 
       <p class="takeaway"><b>Takeaway</b>
         With a fixed temperature and a bounded score spread, the mass that softmax can keep on any fixed set of
@@ -522,132 +472,19 @@
 
   <div class="section-divider"></div>
 
-  <!-- 3. EXACT ZEROS -->
-  <section class="mb-16" id="zeros">
-    <h2 class="font-head text-3xl font-semibold mb-8">3. What exact zeros change</h2>
-    <div class="narrative-section">
-      <p>
-        Section 2 ended with two ways out, and the second one was to let the normalizer output zeros. This section
-        looks at what that changes for a single attention row, and also at what it does not change.
-      </p>
-
-      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="invariance">3.1 Appending a token</h3>
-      <p>
-        Go back to the experiment of appending a token with score \(b\). Under softmax, every existing weight drops.
-        Under α-entmax, if the new score falls below the threshold, \((\alpha-1)b \le \tau\), the
-        new token gets exactly <em>zero</em> and <em>every existing weight is unchanged</em>
-        <a class="cite" href="https://arxiv.org/abs/2506.16640">(Vasylenko et al., 2026, Lemma 1)</a>.
-        Top-\(k\) softmax has the same property when the new score is below the \(k\)-th largest, because then the selected set does not change, and neither do the weights. The three maps differ in what happens next, when the new token
-        is competitive or when there are many of them. Table 1 puts the cases side by side.
-      </p>
-      <div class="tbl-scroll" tabindex="0" role="region" aria-label="How softmax, top-k softmax and entmax respond to changes in the input; scroll horizontally on small screens">
-      <table class="taxo">
-        <thead>
-          <tr><th scope="col">Change to the input</th><th scope="col">Softmax</th><th scope="col">Top-\(k\) softmax</th><th scope="col">α-entmax</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Append a token with a low score</th><td>every weight drops</td><td>nothing changes</td><td>nothing changes</td></tr>
-          <tr><th scope="row">Append a token with a competitive score</th><td>mass moves to it smoothly</td><td>it can replace a selected token</td><td>it enters the support, the threshold rises, and other tokens may leave</td></tr>
-          <tr><th scope="row">A score crosses the support boundary</th><td>there is no boundary</td><td>the weights jump</td><td>the weights change continuously</td></tr>
-          <tr><th scope="row">Add many equally relevant tokens</th><td>all of them get weight</td><td>at most \(k\) of them get weight</td><td>the support grows to include them</td></tr>
-        </tbody>
-      </table>
-      </div>
-      <p class="fig-caption" style="margin-top:-8px">
-        Table 1. How each normalizer responds when the input changes, with all the other scores held fixed.
-      </p>
-      <p>
-        These are statements about the normalizer, with the scores held fixed. In a trained model, appending a token
-        can also change the scores of the other tokens, through earlier layers or through positional information,
-        and no normalizer protects against that.
-      </p>
-
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="support">3.2 Entropy and support size</h3>
-      <p>
-        <strong>The support bound.</strong>
-        For any distribution \(\mathbf p\) with support \(\mathcal S\),
-        \(H(\mathbf p)\le\log|\mathcal S|\), since the uniform distribution maximizes entropy on a fixed support.
-        In particular, if \(|\mathcal S|\le Cn^\rho\) for constants \(C>0\) and \(0\le\rho<1\), then
-        \(H(\mathbf p)/\log n\le\rho+\log C/\log n\), so its limit superior is at most \(\rho<1\).
-        Fixed support gives \(H/\log n\to0\). Exact zeros make these support bounds possible;
-        they do not, by themselves, ensure that learned attention satisfies them.
-      </p>
-      <p>
-        This argument does not, by itself, favor α-entmax over hard top-\(k\). A fixed top-\(k\) also guarantees
-        \(H\le\log k\)
-        <a class="cite" href="https://arxiv.org/abs/2605.18753">(Huang et al., 2026, appendix E)</a>.
-        The difference is how the support is chosen. Top-\(k\) fixes its size in advance, while α-entmax lets the
-        scores determine it.
-        Whether that adaptivity is actually useful is a separate question, which is the subject of §5 and §6.
-      </p>
-      <p>
-        In the two-level example of §2.1, 1.5-entmax needs a gap of only \(\Delta=1\) to isolate the four
-        relevant tokens at every length. Softmax instead needs the gap to grow with \(\log n\) to preserve the
-        same mass. Figure&nbsp;2 shows the resulting difference in normalized entropy.
-      </p>
-
-
-      <!-- FIGURE 2 -->
-      <div class="viz-card">
-        <h4>Normalized entropy under a fixed gap</h4>
-        <p class="sub">Two-level scores: \(k=4\) tokens at score \(\Delta\), the remaining \(n-4\) at \(0\); temperature \(\theta=1\).</p>
-        <div id="fig4"></div>
-        <div class="series-legend" id="fig4legend"></div>
-        <p class="fig-caption"><span class="fnum">Fig. 2.</span>
-          Normalized entropy \(H/\log n\) versus context length \(n\) (log scale). The softmax curves climb toward \(1\) (maximal normalized entropy in the limit) for every gap \(\Delta \in \{2, 4, 8\}\). Increasing \(\Delta\) shifts the climb right but never changes where it ends.
-          The dark \(1.5\)-entmax curve satisfies the margin condition for all three gaps (\(\Delta \ge 1\)), so the support stays at the 4 relevant tokens and \(H/\log n = \log 4/\log n \to 0\).
-        </p>
-      </div>
-
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="limits">3.3 What exact zeros do not give you</h3>
-      <p>
-        It is easy to oversell exact zeros, so here is what I think they give and what they do not. There are three
-        different arguments for sparse attention, and they often get mixed together (Table 2).
-      </p>
-      <div class="tbl-scroll" tabindex="0" role="region" aria-label="Three arguments for sparse attention; scroll horizontally on small screens">
-      <table class="taxo">
-        <thead>
-          <tr><th scope="col">Argument</th><th scope="col">What exact zeros give</th><th scope="col">What they do not guarantee</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Mathematical</th><td>A row can keep a fixed mass on a few tokens at any length, with a bounded score gap. Its entropy is at most \(\log|\mathcal S|\).</td><td>That a trained model keeps its support small. \(|\mathcal S|\) can still grow with \(n\).</td></tr>
-          <tr><th scope="row">Statistical</th><td>A bias towards selective heads: tokens below the threshold add nothing to the output.</td><td>That the right tokens are selected. A relevant token with a low score is dropped like any other.</td></tr>
-          <tr><th scope="row">Computational</th><td>Work on zero entries can, in principle, be skipped.</td><td>Any speedup. The support has to be found first, and a kernel has to turn it into skipped work (<a href="sparse-attention-part-3.html">Part 3</a>).</td></tr>
-        </tbody>
-      </table>
-      </div>
-      <p class="fig-caption" style="margin-top:-8px">
-        Table 2. Three arguments for sparse attention, and the limits of each.
-      </p>
-      <p>
-        So a sparse normalizer makes selective attention possible and biases the model towards it, but it does not
-        make the model select the right tokens. A zero weight means that the model gave that token a low score. It
-        does not mean that the token was unimportant.
-      </p>
-
-      <p class="takeaway"><b>Takeaway</b>
-        Exact zeros let a head keep its mass on a few tokens at any length, with a bounded score gap. They do not
-        make the model pick the right tokens, and they do not make anything faster by themselves.
-      </p>
-    </div>
-  </section>
-
-
-  <div class="section-divider"></div>
-
-  <!-- 4. MAPS -->
+  <!-- 3. MAPS -->
   <section class="mb-16" id="maps">
-    <h2 class="font-head text-3xl font-semibold mb-8">4. Where these maps come from</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">3. Where these maps come from</h2>
     <div class="narrative-section">
       <p>
-        So far I have used α-entmax as a black box, a map that subtracts a threshold and clips at zero. This section
-        shows where it comes from, and to do that it is worth asking first what softmax <em>is</em>. Softmax and
-        α-entmax turn out to solve the same optimization problem with different regularizers, and one property of
-        the regularizer decides whether exact zeros are possible.
-        <!-- The answer: softmax is one member of a family of maps from scores to distributions, and the family has exactly one design choice in it.  -->
+        Section 2 ended with two levers, and the second one was a normalizer that can output exact zeros. In §2.1 I
+        used α-entmax as that normalizer without saying where it comes from, treating it as a map that subtracts a
+        threshold and clips at zero. This section derives it, and to do that it is worth asking first what softmax
+        <em>is</em>. Softmax and α-entmax turn out to solve the same optimization problem with different
+        regularizers, and one property of the regularizer decides whether exact zeros are possible.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="regmaps">4.1 Regularized prediction maps</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="regmaps">3.1. Regularized prediction maps</h3>
       <p>
         Let us pose the problem of transforming scores into probabilities as an optimization problem. We look for the distribution that favors high scores, moderated by a convex regularizer \(\Omega\),
       </p>
@@ -663,13 +500,13 @@
         <a class="cite" href="https://jmlr.org/papers/v21/19-021.html">Blondel, Martins &amp; Niculae (2020)</a> under the Fenchel-Young losses framework.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="softmaxderiv">4.2 Softmax</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="softmaxderiv">3.2. Softmax</h3>
       <p>
         Take \(\Omega(\mathbf p) = \sum_i p_i\log p_i\), the negative Shannon entropy. Then
         \(\pi_\Omega(\mathbf z) = \operatorname{softmax}(\mathbf z)\), and the familiar normalizing constant is a
         threshold in disguise:
       </p>
-      $$p_i \;=\; e^{\,z_i - \tau}, \qquad \tau \;=\; \log\textstyle\sum_j e^{z_j},$$
+      $$p_i \;=\; \exp(z_i - \tau), \qquad \tau \;=\; \log\textstyle\sum_j \exp(z_j),$$
       <p>
         with \(\tau\), the log-partition function, playing the role of the Lagrange multiplier of the sum-to-one
         constraint. Every weight is strictly positive, whatever the scores are.
@@ -687,10 +524,10 @@
             stationarity cannot hold at \(p_i = 0\) for any finite multipliers. The entropy's slope is infinite at
             the boundary of the simplex, which forces every coordinate strictly inside; complementary slackness
             (\(\mu_i p_i = 0\)) then gives \(\mu_i = 0\) for all \(i\). Solving,
-            \(\log p_i = z_i - 1 - \tau'\), i.e. \(p_i = e^{\,z_i}\,e^{-1-\tau'}\), and the constraint
-            \(\sum_i p_i = 1\) fixes the constant: \(e^{\,1+\tau'} = \sum_j e^{z_j}\). Hence
-            \(p_i = e^{z_i}\big/\sum_j e^{z_j}\), and writing \(\tau := 1+\tau' = \log\sum_j e^{z_j}\) (the
-            log-partition function) gives the threshold form \(p_i = e^{\,z_i-\tau}\). The objective is strictly
+            \(\log p_i = z_i - 1 - \tau'\), i.e. \(p_i = \exp(z_i)\,\exp(-1-\tau')\), and the constraint
+            \(\sum_i p_i = 1\) fixes the constant: \(\exp(1+\tau') = \sum_j \exp(z_j)\). Hence
+            \(p_i = \exp(z_i)\big/\sum_j \exp(z_j)\), and writing \(\tau := 1+\tau' = \log\sum_j \exp(z_j)\) (the
+            log-partition function) gives the threshold form \(p_i = \exp(z_i-\tau)\). The objective is strictly
             concave on the simplex, so this stationary point is the unique maximizer. <span class="qed">∎</span>
           </p>
         </div>
@@ -698,20 +535,21 @@
       <p>
         Two things in that derivation deserve names, because the whole series turns on them. 
         The normalization is a <em>1D</em> problem. A single number \(\tau\) is adjusted until the weights sum to one, and each
-        weight responds to its own score through a fixed gate. In this case, the gate is \(e^{\,z_i-\tau}\), with \(\tau = \log\textstyle\sum_j e^{z_j}\) recovered in closed-form. 
+        weight responds to its own score through a fixed gate. In this case, the gate is \(\exp(z_i-\tau)\), with \(\tau = \log\textstyle\sum_j \exp(z_j)\) recovered in closed-form. 
       </p>
       <p>
         What a beauty! This means the reason softmax can never produce a zero is a property of the regularizer, and not because softmax is defined through an exp function. Shannon entropy has infinite slope at the boundary of the simplex, so the optimum is always interior. Change the regularizer to
         one with <em>finite</em> slope at zero, and the boundary becomes reachable. That is the key idea behind sparse attention maps.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="entmaxderiv">4.3 Sparsemax and α-entmax</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="entmaxderiv">3.3. Sparsemax and α-entmax</h3>
       <p>
         Now, take a quadratic regularizer, \(\Omega(\mathbf p) = \tfrac12\|\mathbf p\|_2^2\), which makes
         \(\pi_\Omega\) the Euclidean projection of \(\mathbf z\) onto the simplex. This is a well-known problem for decades.
         In ML, this map is known as <strong>sparsemax</strong> <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>, and its solution is a clipped shift, \(p_i = [z_i - \tau]_+\), with \(\tau\) chosen so
         the positive parts sum to one. That means that scores below \(\tau\) get <em>exactly</em> zero. 
-        Sparsemax's contribution was not the projection algorithm itself, but recognizing Euclidean simplex projection as a useful neural prediction map and deriving its loss and Jacobian.
+        Sparsemax's contribution was not the projection algorithm itself, but recognizing Euclidean simplex projection as a useful neural prediction map and deriving its loss and Jacobian (I cover this history in
+        <a href="sparse-attention-part-1.html#classical">Part 1</a>).
       </p>
       <p>
         A continuous family between softmax and sparsemax comes from replacing Shannon entropy by the Tsallis entropies
@@ -731,7 +569,7 @@
         <summary>Derivation (KKT conditions, step by step)</summary>
         <div class="proof">
           <p>
-            Same Lagrangian as in §4.2, with \(-\sum_i p_i \log p_i\) replaced by \(H_\alpha(\mathbf p)\).
+            Same Lagrangian as in §3.2, with \(-\sum_i p_i \log p_i\) replaced by \(H_\alpha(\mathbf p)\).
             Since \(\partial H_\alpha/\partial p_i = \frac{1}{\alpha(\alpha-1)}\bigl(1 - \alpha\,p_i^{\alpha-1}\bigr)\),
             stationarity in \(p_i\) reads
             $$z_i \;+\; \frac{1 - \alpha\,p_i^{\alpha-1}}{\alpha(\alpha-1)} \;-\; \tau' \;+\; \mu_i \;=\; 0.$$
@@ -749,7 +587,7 @@
             wherever it is positive, at least \(1\) at \(\tau = (\alpha-1)\max_j z_j - 1\), and \(0\) for
             \(\tau \ge (\alpha-1)\max_j z_j\), so it crosses \(1\) exactly once; strict concavity of the objective
             gives uniqueness of \(\mathbf p\). Setting \(\alpha = 2\) makes the gate \([z_i - \tau]_+\), i.e.
-            sparsemax; as \(\alpha \to 1^+\) the gate \([1 + (\alpha-1)t]_+^{1/(\alpha-1)} \to e^{t}\) (the
+            sparsemax; as \(\alpha \to 1^+\) the gate \([1 + (\alpha-1)t]_+^{1/(\alpha-1)} \to \exp(t)\) (the
             \(q\)-exponential limit), recovering softmax. <span class="qed">∎</span>
           </p>
         </div>
@@ -764,13 +602,13 @@
       </ul>
       <p>
         Whether zeros are possible at all is decided by one number, the regularizer's slope at the boundary.
-        Figure 3 shows what the maps actually do. The <a class="prose-link" href="https://mtreviso.github.io/entmax-demo/simplex_v2.html">interactive simplex explorer</a> lets you vary α and compare the maps, support geometry, probabilities, and gradient surfaces directly.
+        Figure 2 shows what the maps actually do. The <a class="prose-link" href="https://mtreviso.github.io/entmax-demo/simplex_v2.html">interactive simplex explorer</a> lets you vary α and compare the maps, support geometry, probabilities, and gradient surfaces directly.
       </p>
 
-      <!-- FIGURE 3 -->
+      <!-- FIGURE 2 -->
       <div class="viz-card">
         <img src="figs/p0_surfaces_as2.png" alt="3D surfaces of p0 as a function of z1 and z2 for softmax, top-k softmax, 1.5-entmax and sparsemax"/>
-        <p class="fig-caption"><span class="fnum">Fig. 3.</span>
+        <p class="fig-caption"><span class="fnum">Fig. 2.</span>
           Visualization of \(\alpha\)-entmax for different values of \(\alpha\). We also include top-\(k\) softmax
           with \(k=2\) for completeness. Each panel shows how the probability mass of \(p_0\) varies for the input
           \(\mathbf z = [0, z_1, z_2]\). For softmax, \(p_0\) is always non-zero, regardless of \(z_1\) and \(z_2\).
@@ -781,10 +619,11 @@
         </p>
       </div>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="fy">4.4 The Fenchel–Young perspective</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="fy">3.4. The Fenchel–Young perspective</h3>
       <p>
         We have now derived the softmax and α-entmax gates from two particular regularizers. The Fenchel-Young
-        framework of §4.1 turns the pattern into a general result. The gate, the threshold equation, and the
+        framework of §3.1 turns the pattern into a general result. I think this is a beautiful generalization, so I
+        decided to include it in this post. The gate, the threshold equation, and the
         possibility of exact zeros all follow from the one-coordinate regularizer
         <a class="cite" href="https://jmlr.org/papers/v21/19-021.html">Blondel, Martins &amp; Niculae (2020)</a>.
       </p>
@@ -829,21 +668,22 @@
           <tr><th>Feasible set</th><th>Regularizer \(g(t)\)</th><th>Gate (response to \(z_i-\tau\))</th><th>Operator</th><th>Exact zeros?</th></tr>
         </thead>
         <tbody>
-          <tr><td>\(\triangle^n\)</td><td>\(t\log t\) (Shannon)</td><td>\(e^{\,z_i-\tau}\)</td><td>softmax; \(\tau=\log\sum_j e^{z_j}\)</td><td>no — \(g'(0)=-\infty\)</td></tr>
+          <tr><td>\(\triangle^n\)</td><td>\(t\log t\) (Shannon)</td><td>\(\exp(z_i-\tau)\)</td><td>softmax; \(\tau=\log\sum_j \exp(z_j)\)</td><td>no — \(g'(0)=-\infty\)</td></tr>
           <tr><td>\(\triangle^n\)</td><td>\(\tfrac12 t^2\) (Gini)</td><td>\([z_i-\tau]_+\)</td><td>sparsemax</td><td><strong>yes</strong></td></tr>
           <tr><td>\(\triangle^n\)</td><td>\(\frac{t^\alpha-t}{\alpha(\alpha-1)}\), \(\alpha>1\)</td><td>\([(\alpha-1)z_i-\tau]_+^{1/(\alpha-1)}\)</td><td>α-entmax</td><td><strong>yes</strong></td></tr>
-          <tr><td>\(\triangle^n,\ \mathbf p\le\mathbf u\)</td><td>\(\tfrac12 t^2\)&nbsp;/&nbsp;\(t\log t\)</td><td>\(\min\{u_i,[z_i-\tau]_+\}\)&nbsp;/&nbsp;\(\min\{u_i, e^{z_i-\tau}\}\)</td><td>csparsemax / csoftmax</td><td>yes / no</td></tr>
+          <tr><td>\(\triangle^n,\ \mathbf p\le\mathbf u\)</td><td>\(\tfrac12 t^2\)&nbsp;/&nbsp;\(t\log t\)</td><td>\(\min\{u_i,[z_i-\tau]_+\}\)&nbsp;/&nbsp;\(\min\{u_i, \exp(z_i-\tau)\}\)</td><td>csparsemax / csoftmax</td><td>yes / no</td></tr>
           <tr><td>\(\triangle^n\cap\{\|\cdot\|_0\le k\}\)</td><td>\(\tfrac12 t^2\)</td><td>\([z_i-\tau]_+\) on the top-\(k\)</td><td>sparsemax\(_k\) (≤ \(k\) nonzeros)</td><td><strong>yes</strong></td></tr>
         </tbody>
       </table>
       </div>
       <p class="fig-caption" style="margin-top:-8px">
-        Table 3. The gate column is stated up to the affine reparameterizations of scores each paper uses; the table is
+        Table 1. The gate column is stated up to the affine reparameterizations of scores each paper uses; the table is
         restricted to the maps this series actually leans on.
       </p>
       <p>
         There is one more way of looking at this family, as kernel regression with a bandwidth that adapts to the
-        data. The rest of the post does not need it, so I moved it to <a href="#kernels">Appendix B</a>.
+        data. The rest of the post does not need it, so I kept it as extra content for the curious reader. I like
+        this connection a lot, so take a look at <a href="#kernels">Appendix B</a>.
       </p>
 
       <p class="takeaway"><b>Takeaway</b>
@@ -857,12 +697,105 @@
 
   <div class="section-divider"></div>
 
+  <!-- 4. EXACT ZEROS -->
+  <section class="mb-16" id="zeros">
+    <h2 class="font-head text-3xl font-semibold mb-8">4. What exact zeros change</h2>
+    <div class="narrative-section">
+      <p>
+        Section 3 showed that exact zeros come from a regularizer with a finite slope at the boundary of the
+        simplex. This section looks at what they change for a single attention row, first when a token is appended
+        to the context, and then for the entropy of the row.
+      </p>
+
+      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="invariance">4.1. Appending a token</h3>
+      <p>
+        Go back to the experiment of §2.2, where we append a token with score \(b\). Under softmax, every existing weight drops.
+        Under α-entmax, if the new score falls below the threshold, \((\alpha-1)b \le \tau\), the
+        new token gets exactly <em>zero</em> and <em>every existing weight is unchanged</em>
+        <a class="cite" href="https://arxiv.org/abs/2506.16640">(Vasylenko et al., 2026, Lemma 1)</a>.
+        Top-\(k\) softmax has the same property when the new score is below the \(k\)-th largest, because then the selected set does not change, and neither do the weights. The three maps differ in what happens next, when the new token
+        is competitive or when there are many of them. Table 2 puts the cases side by side.
+      </p>
+      <div class="tbl-scroll" tabindex="0" role="region" aria-label="How softmax, top-k softmax and entmax respond to changes in the input; scroll horizontally on small screens">
+      <table class="taxo">
+        <thead>
+          <tr><th scope="col">Change to the input</th><th scope="col">Softmax</th><th scope="col">Top-\(k\) softmax</th><th scope="col">α-entmax</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Append a token with a low score</th><td>every weight drops</td><td>nothing changes</td><td>nothing changes</td></tr>
+          <tr><th scope="row">Append a token with a competitive score</th><td>mass moves to it smoothly</td><td>it can replace a selected token</td><td>it enters the support, the threshold rises, and other tokens may leave</td></tr>
+          <tr><th scope="row">A score crosses the support boundary</th><td>there is no boundary</td><td>the weights jump</td><td>the weights change continuously</td></tr>
+          <tr><th scope="row">Add many equally relevant tokens</th><td>all of them get weight</td><td>at most \(k\) of them get weight</td><td>the support grows to include them</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="fig-caption" style="margin-top:-8px">
+        Table 2. How each normalizer responds when the input changes, with all the other scores held fixed.
+      </p>
+      <p>
+        These are statements about the normalizer, with the scores held fixed. In a trained model, appending a token
+        can also change the scores of the other tokens, through earlier layers or through positional information,
+        and no normalizer protects against that.
+      </p>
+
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="support">4.2. Entropy and support size</h3>
+      <p>
+        <strong>The support bound.</strong>
+        For any distribution \(\mathbf p\) with support \(\mathcal S\),
+        \(H(\mathbf p)\le\log|\mathcal S|\), since the uniform distribution maximizes entropy on a fixed support.
+        In particular, if \(|\mathcal S|\le Cn^\rho\) for constants \(C>0\) and \(0\le\rho<1\), then
+        \(H(\mathbf p)/\log n\le\rho+\log C/\log n\), so its limit superior is at most \(\rho<1\).
+        Fixed support gives \(H/\log n\to0\). Exact zeros make these support bounds possible;
+        they do not, by themselves, ensure that learned attention satisfies them.
+      </p>
+      <p>
+        This argument does not, by itself, favor α-entmax over hard top-\(k\). A fixed top-\(k\) also guarantees
+        \(H\le\log k\).
+        The difference is how the support is chosen. Top-\(k\) fixes its size in advance, while α-entmax lets the
+        scores determine it.
+        Whether that adaptivity is actually useful is a separate question, which is the subject of §5 and §6.
+      </p>
+      <p>
+        In the two-level example of §2.1, 1.5-entmax needs a gap of only \(\Delta=1\) to isolate the four
+        relevant tokens at every length. Softmax instead needs the gap to grow with \(\log n\) to preserve the
+        same mass. Figure&nbsp;3 shows the resulting difference in normalized entropy.
+      </p>
+
+
+      <!-- FIGURE 3 -->
+      <div class="viz-card">
+        <h4>Normalized entropy under a fixed gap</h4>
+        <p class="sub">Two-level scores: \(k=4\) tokens at score \(\Delta\), the remaining \(n-4\) at \(0\); temperature \(\theta=1\).</p>
+        <div id="fig4"></div>
+        <div class="series-legend" id="fig4legend"></div>
+        <p class="fig-caption"><span class="fnum">Fig. 3.</span>
+          Normalized entropy \(H/\log n\) versus context length \(n\) (log scale). The softmax curves climb toward \(1\) (maximal normalized entropy in the limit) for every gap \(\Delta \in \{2, 4, 8\}\). Increasing \(\Delta\) shifts the climb right but never changes where it ends.
+          The dark \(1.5\)-entmax curve satisfies the margin condition for all three gaps (\(\Delta \ge 1\)), so the support stays at the 4 relevant tokens and \(H/\log n = \log 4/\log n \to 0\).
+        </p>
+      </div>
+
+      <p>
+        It is important to point out that a sparse normalizer makes selective attention possible and biases the model
+        towards it, but it does not make the model select the right tokens. A zero weight means that the model gave
+        that token a low score. It does not necessarily mean that the token was unimportant.
+      </p>
+
+      <p class="takeaway"><b>Takeaway</b>
+        Exact zeros let a head keep its mass on a few tokens at any length, with a bounded score gap. They do not
+        make the model pick the right tokens.
+      </p>
+    </div>
+  </section>
+
+
+  <div class="section-divider"></div>
+
   <!-- 5. ADAPTIVE VS FIXED K -->
   <section class="mb-16" id="adaptive">
     <h2 class="font-head text-3xl font-semibold mb-8">5. Adaptive versus fixed \(k\)</h2>
     <div class="narrative-section">
       <p>
-        As §3.2 showed, hard top-\(k\) already prevents entropy dispersion. On that axis it is as good as
+        As §4.2 showed, hard top-\(k\) already prevents entropy dispersion. On that axis it is as good as
         entmax, and many modern LLMs use it. DeepSeek-V3.2 selects \(k=2048\) tokens per query
         <a class="cite" href="https://arxiv.org/abs/2512.02556">(DeepSeek-AI, 2025)</a>. NSA selects 16
         blocks, including one initial and two local blocks
@@ -887,7 +820,7 @@
         experiments come after, in <a href="#evidence">§6</a>.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="compose">5.1 Where fixed \(k\) and exact zeros compose</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="compose">5.1. Where fixed \(k\) and exact zeros compose</h3>
       <p>
         Fixed \(k\) and data-dependent sparsity answer different questions. One limits how large the support may
         become; the other decides how large it should be for the current scores. Mathematically, they compose in one
@@ -946,7 +879,7 @@
         work.
       </p> -->
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="gradientq">5.2 Can the allocation rule be learned end to end?</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="gradientq">5.2. Can the allocation rule be learned end to end?</h3>
       <p>
         Hard top-\(k\) and α-entmax both produce exact zeros, but they present very different maps to the
         optimizer. This matters because, as §6 will show, the strongest evidence for adaptivity comes from systems
@@ -962,9 +895,9 @@
         differentiable.</em>
       </p>
       <details class="dv">
-        <summary>Proof</summary>
+        <summary>Proof sketch</summary>
         <div class="proof">
-          <p>Left as an exercise. (Joking.) If \(z_{(k)} > z_{(k+1)}\), every score can be perturbed by less than \(\tfrac12(z_{(k)}-z_{(k+1)})\) without changing which \(k\) coordinates are largest, hence without changing the mask. In other words, a locally constant function has zero derivative. 
+          <p>If \(z_{(k)} > z_{(k+1)}\), every score can be perturbed by less than \(\tfrac12(z_{(k)}-z_{(k+1)})\) without changing which \(k\) coordinates are largest, hence without changing the mask. In other words, a locally constant function has zero derivative. 
           Furthermore, at a boundary tie, arbitrarily small perturbations can select different vertices, and so the function is discontinuous. <span class="qed">∎</span>
           </p>
         </div>
@@ -1035,27 +968,6 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         while detaching the teacher and indexer inputs from the auxiliary gradient. It then explains how
         conservative threshold estimates and block masks turn a sparse operator into skipped computation.
       </p>
-      <details class="dv">
-        <summary>Differentiability of α-entmax</summary>
-        <div class="proof">
-          <p>
-            Differentiate \(p_i = [(\alpha-1)z_i - \tau]^{1/(\alpha-1)}\) on the support, giving
-            \(dp_i = s_i\,(dz_i - d\tau/(\alpha-1))\); the constraint \(\sum_i dp_i = 0\) pins
-            \(d\tau/(\alpha-1) = \sum_j s_j\,dz_j / \|\mathbf s\|_1\). Substituting gives the diag-minus-rank-one
-            form. Away from a support boundary, excluded coordinates are locally exactly zero.
-          </p>
-          <p>
-            Near a support boundary, each coordinate has the local form \([u]_+^r\), with
-            \(r=1/(\alpha-1)\). This function is \(\mathcal C^t\) across \(u=0\) only when \(r>t\), which gives the
-            strict inequality \(1<\alpha<(t+1)/t\) for every positive integer \(t\)
-            <a class="cite" href="https://arxiv.org/abs/2604.15180">(Gonçalves et al., 2026, Prop. 2)</a>. At
-            \(\alpha=2\), the local gate is a ReLU and is not continuously differentiable. At \(\alpha=1.5\), it is
-            a squared ReLU, continuously differentiable but not twice continuously differentiable. Away from support
-            boundaries the map is smoother. This boundary behavior matters when choosing a numerical refinement method for the threshold.
-            <span class="qed">∎</span>
-          </p>
-        </div>
-      </details>
 
       <p class="takeaway"><b>Takeaway</b>
         A fixed budget and an adaptive support are compatible, and one operator can have both. What separates
@@ -1078,7 +990,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         the adaptivity question of §5.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="measured2">6.1 Length extrapolation</h3>
+      <h3 class="font-head text-2xl font-semibold mt-6 mb-4" id="measured2">6.1. Length extrapolation</h3>
       <p>
         The cleanest place to test this argument is length extrapolation. If a fixed score spread cannot keep
         softmax sharp as \(n\) grows, the difference should become clearest far beyond the training length,
@@ -1130,7 +1042,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         simply reporting averages hides this contrast.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="fixedalso">6.2 Three lines of evidence for adaptivity</h3>
+      <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="fixedalso">6.2. Three lines of evidence for adaptivity</h3>
       <p>
         For adaptive versus fixed support, I see three reasons to take adaptivity seriously.
       </p>
@@ -1173,7 +1085,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
 
       <!-- <p>
         One caveat the bound itself invites: dispersion is a statement about <em>mass</em>. The ratios between
-        weights never wash out, since \(p_i/p_j = e^{(z_i-z_j)/\theta}\) does not depend on \(n\) at all. A recent
+        weights never wash out, since \(p_i/p_j = \exp((z_i-z_j)/\theta)\) does not depend on \(n\) at all. A recent
         ICML paper makes this precise from inside the simplex. Measured in the <em>Aitchison
         distance</em> of compositional data analysis, a metric defined only on the interior of the simplex where
         only log-ratios matter, token distinguishability at long context converges to a finite, non-zero limit
@@ -1215,11 +1127,6 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         encoding, training tokens and compute, I would like to see softmax with a fixed and with a length-dependent
         temperature, top-\(k\) with a fixed and with a length-dependent \(k\), top-\(p\), α-entmax, ASEntmax, and
         α-entmax with a cap. As far as I know nobody has run this comparison, and that includes us.
-      </p>
-
-      <p class="takeaway"><b>Takeaway</b>
-        The results are encouraging when sparsity is trained into the model and mixed when it is added afterwards.
-        None of them isolates adaptivity yet.
       </p>
     </div>
   </section>
@@ -1276,7 +1183,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         </li>
       </ul>
       <p>
-        <a href="#entmaxderiv" class="prose-link">Figure 3</a> makes the second question visible. Softmax is smooth but never
+        <a href="#entmaxderiv" class="prose-link">Figure 2</a> makes the second question visible. Softmax is smooth but never
         reaches zero. α-entmax reaches zero continuously; sparsemax, its \(\alpha=2\) member, remains continuous but
         has kinks at support boundaries. Hard top-\(k\) is the odd one out because its selected set jumps when a
         token enters or leaves the top \(k\). <a href="sparse-attention-part-3.html">Part 3</a> picks up at that jump, with the question of how to train a selector, and then turns to the third question and the systems problem of finding
@@ -1354,7 +1261,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       </p>
 
       <span id="waterfilling"></span>
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-wf">A.1 Water-filling: the whole derivation</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-wf">A.1. Water-filling: the whole derivation</h3>
       <p>
         <strong>The continuous quadratic knapsack</strong>, also known as water-filling.
         <em>Let \(\mathbf z\in\mathbb R^n\), caps \(0 &lt; u_i \le \infty\), and a total
@@ -1421,7 +1328,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         <a class="cite" href="https://onlinelibrary.wiley.com/doi/book/10.1002/047174882X">(Cover &amp; Thomas, 2006, §9.4)</a>.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-simplex">A.2 Sparsemax is a knapsack</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-simplex">A.2. Sparsemax is a knapsack</h3>
       <p>
         Set every cap to \(u_i=\infty\) and the total to \(R=1\), then the problem becomes Euclidean projection
         onto the probability simplex, with solution \(p_i=[z_i-\tau]_+\). This is sparsemax
@@ -1437,7 +1344,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         sum constraint instead of a noise level.
       </p>
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-caps">A.3 The capped-simplex catalogue</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="apx-caps">A.3. The capped-simplex catalogue</h3>
       <p>
         Set \(u_i=1\) and \(R=k\) for integer \(k\). The feasible set becomes the capped simplex
         \(\mathcal C_k:=\{\mathbf y\in[0,1]^n:\mathbf 1^\top\mathbf y=k\}\), named in online PCA
@@ -1454,7 +1361,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         <a class="cite" href="https://arxiv.org/abs/1805.08241">(Malaviya, Ferreira &amp; Martins, 2018)</a>. Its
         entropic counterpart, constrained softmax
         \( \arg\max_{\mathbf p\in\triangle^n,\ \mathbf p\le\mathbf u}\ \mathbf z^\top\mathbf p + H(\mathbf p)\), has the
-        closed form \(p_i=\min\{u_i,e^{z_i-\tau}\}\), with \(\tau\) chosen so the weights sum to one. It was
+        closed form \(p_i=\min\{u_i,\exp(z_i-\tau)\}\), with \(\tau\) chosen so the weights sum to one. It was
         used for differentiable easy-first taggers
         <a class="cite" href="https://aclanthology.org/D17-1036/">(Martins &amp; Kreutzer, 2017)</a>.
       </p>
@@ -1467,7 +1374,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         example of the rediscovery pattern above.
       </p> -->
 
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="permutahedron">A.4 Beyond a scalar threshold</h3>
+      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="permutahedron">A.4. Beyond a scalar threshold</h3>
       <p>
         The scalar-threshold story has a useful boundary. Replace the simplex by the <em>permutahedron</em>
         \(P(\mathbf w)\), the convex hull of all permutations of a seed vector \(\mathbf w\). Taking
@@ -1489,7 +1396,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         <a class="cite" href="https://arxiv.org/abs/1705.07704">(Niculae &amp; Blondel, 2017)</a>.
       </p>
       <p>
-        This detour marks the boundary of the unification. For the scalar maps in §4, designing an operator means
+        This detour marks the boundary of the unification. For the scalar maps in §3, designing an operator means
         choosing a feasible set and a regularizer. The feasible set determines what the mass may do, the regularizer's
         derivative at zero decides exact sparsity, and its curvature controls smoothness. Computing the operator then
         means locating one threshold. More structured polytopes can replace that scalar with coupled thresholds, but
@@ -1505,7 +1412,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
     <h2 class="font-head text-3xl font-semibold mb-8">Appendix B: attention as kernel regression</h2>
     <div class="narrative-section">
       <p>
-        Here is one more way of seeing the family of maps from §4, which connects attention to
+        Here is one more way of seeing the family of maps from §3, which connects attention to
         60y old statistics. Attention output is a weighted average of value vectors at key locations, which
         is precisely a Nadaraya-Watson kernel-regression estimate
         <a class="cite" href="https://doi.org/10.1137/1109020">(Nadaraya, 1964</a>;
@@ -1515,7 +1422,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <p>
         The choice of normalizer is a choice of kernel \(K\). For unit-norm queries and keys,
         \(\tfrac12\|\mathbf q - \mathbf k\|^2 = 1 - \mathbf q^\top\mathbf k\), so softmax attention is exactly the Gaussian
-        kernel; and the sparse maps of §4.3 turn out to correspond to the classical <em>compact-support</em> kernels.
+        kernel; and the sparse maps of §3.3 turn out to correspond to the classical <em>compact-support</em> kernels.
         <a class="cite" href="https://arxiv.org/abs/2601.22766">Santos et al. (2026, Prop. 1)</a> prove that, for
         unit-norm queries and keys, \(r \ge 1\), \(\alpha = 1 + 1/r\), and temperature \(\gamma\), α-entmax attention
         equals Nadaraya-Watson regression with the rectified-polynomial kernel
@@ -1587,14 +1494,13 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <li>Barbero, Banino, Kapturowski, Kumaran, Araújo, Vitvitskyi, Pascanu, Veličković. <a href="https://arxiv.org/abs/2406.04267">Transformers Need Glasses! Information Over-Squashing in Language Tasks</a>. NeurIPS 2024.</li>
       <li>Veličković, Perivolaropoulos, Barbero, Pascanu. <a href="https://arxiv.org/abs/2410.01104">Softmax Is Not Enough (for Sharp Size Generalisation)</a>. ICML 2025.</li>
       <li>Vasylenko, Pitorro, Martins, Treviso. <a href="https://arxiv.org/abs/2506.16640">Long-Context Generalization with Sparse Attention</a>. ICLR 2026.</li>
+      <li>Hilton-Jones, Norman, Zhu. <a href="https://icml.cc/virtual/2026/poster/66654">Modelling Attention with Aitchison Geometry: Token Distinguishability and Temperature Scaling</a>. ICML 2026.</li>
       <li>Peng, Quesnelle, Fan, Shippole. <a href="https://arxiv.org/abs/2309.00071">YaRN: Efficient Context Window Extension of Large Language Models</a>. ICLR 2024.</li>
       <li>Nakanishi. <a href="https://arxiv.org/abs/2501.19399">Scalable-Softmax Is Superior for Attention</a>. arXiv preprint, 2025.</li>
       <li>Li, Kong, Xu, Su, Huang, Zhang, Zhou. <a href="https://arxiv.org/abs/2501.08570">Information Entropy Invariance: Enhancing Length Extrapolation in Attention Mechanisms</a>. arXiv preprint, 2025.</li>
       <li>Anson, Wang, Aitchison. <a href="https://arxiv.org/abs/2505.17083">Scale-Invariant Attention</a>. NeurIPS 2025.</li>
-      <li>Hilton-Jones, Norman, Zhu. <a href="https://icml.cc/virtual/2026/poster/66654">Modelling Attention with Aitchison Geometry: Token Distinguishability and Temperature Scaling</a>. ICML 2026.</li>
       <li>Barbero, Arroyo, Gu, Perivolaropoulos, Bronstein, Veličković, Pascanu. <a href="https://arxiv.org/abs/2504.02732">Why Do LLMs Attend to the First Token?</a> COLM 2025.</li>
       <li>Zhai, Likhomanenko, Littwin, Busbridge, Ramapuram, Zhang, Gu, Susskind. <a href="https://arxiv.org/abs/2303.06296">Stabilizing Transformer Training by Preventing Attention Entropy Collapse</a>. ICML 2023 (PMLR 202:40770-40803).</li>
-      <li>Huang, Gonçalves, Alvetreti, Li, Han, Ponti, Martins, Treviso. <a href="https://arxiv.org/abs/2605.18753">DashAttention: Differentiable and Adaptive Sparse Hierarchical Attention</a>. arXiv preprint, 2026.</li>
       <li>Dantzig. <a href="https://www.jstor.org/stable/2627159">Linear Programming under Uncertainty</a>. Management Science 1(3-4):197-206, 1955.</li>
       <li>Niculae, Blondel. <a href="https://arxiv.org/abs/1705.07704">A Regularized Framework for Sparse and Structured Neural Attention</a>. NeurIPS 2017.</li>
       <li>Blondel, Martins, Niculae. <a href="https://jmlr.org/papers/v21/19-021.html">Learning with Fenchel-Young Losses</a>. JMLR 21(35):1-69, 2020.</li>
@@ -1611,6 +1517,7 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <li>Sander, Puigcerver, Djolonga, Peyré, Blondel. <a href="https://arxiv.org/abs/2302.01425">Fast, Differentiable and Sparse Top-k: a Convex Analysis Perspective</a>. ICML 2023.</li>
       <li>Lai, Xu, Yang, Chen, Xu, Zeng, Li, Sun, Zhu, Zhang, Hu, Li, Gao, Li, Zhu, Zhou, Zhao. <a href="https://arxiv.org/abs/2606.13392">MiniMax Sparse Attention</a>. arXiv preprint, 2026.</li>
       <li>Correia, Niculae, Martins. <a href="https://arxiv.org/abs/1909.00015">Adaptively Sparse Transformers</a>. EMNLP-IJCNLP 2019 (pp. 2174-2184).</li>
+      <li>Huang, Gonçalves, Alvetreti, Li, Han, Ponti, Martins, Treviso. <a href="https://arxiv.org/abs/2605.18753">DashAttention: Differentiable and Adaptive Sparse Hierarchical Attention</a>. arXiv preprint, 2026.</li>
       <li>Tang, Qiu, Yang, et al. <a href="https://arxiv.org/abs/2601.17367">Elastic Attention: Test-Time Adaptive Sparsity Ratios for Efficient Transformers</a>. ICML 2026.</li>
       <li>Yen, Gao, Hou, Ding, Fleischer, Izsak, Wasserblat, Chen. <a href="https://arxiv.org/abs/2410.02694">HELMET: How to Evaluate Long-Context Language Models Effectively and Thoroughly</a>. ICLR 2025.</li>
       <li>Nawrot, Li, Huang, Ruder, Marchisio, Ponti. <a href="https://arxiv.org/abs/2504.17768">The Sparse Frontier: Sparse Attention Trade-offs in Transformer LLMs</a>. Findings of ACL 2026.</li>
@@ -1693,7 +1600,7 @@ function twoLevelEntmaxEntropy(n, k, D, alpha){
   return H;
 }
 
-/* ================= Figure 2: kernels and Nadaraya-Watson regression (interactive) ================= */
+/* ================= Figure 6: kernels and Nadaraya-Watson regression (interactive) ================= */
 function kern(name, u2){ switch(name){
   case 'gauss': return Math.exp(-u2/(2*0.34*0.34));
   case 'epan': return Math.max(0, 1-u2);
@@ -1758,7 +1665,7 @@ function initKernelToggle(){
   });
 }
 
-/* ================= Figure 3: dispersion strips (interactive) ================= */
+/* ================= Figure 1: dispersion strips (interactive) ================= */
 /* Two-level family: 4 relevant tokens at gap D, n-4 at 0, theta=1. One strip per map, C display
    cells; each cell shows the total attention mass of its n/C tokens, from the closed forms.
    Softmax: Z = 4 e^D + (n-4); relevant cell = e^D/Z + (n/C - 1)/Z, background cell = (n/C)/Z.
@@ -1840,7 +1747,7 @@ function fig3Heatmap(){
   update();
 }
 
-/* ================= Figure 4: entropy under a fixed gap ================= */
+/* ================= Figure 3: entropy under a fixed gap ================= */
 function fig4Entropy(){
   const K = 4, ALPHA = 1.5, DELTAS = [2, 4, 8];
   const ns = d3.range(4, 20.0001, 0.25).map(e => Math.round(Math.pow(2, e))); // n = 16 .. ~1M
