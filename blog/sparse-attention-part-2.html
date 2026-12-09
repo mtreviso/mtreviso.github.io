@@ -681,9 +681,21 @@
         restricted to the maps this series actually leans on.
       </p>
       <p>
-        There is one more way of looking at this family, as kernel regression with a bandwidth that adapts to the
-        data. The rest of the post does not need it, so I kept it as extra content for the curious reader. I like
-        this connection a lot, so take a look at <a href="#kernels">Appendix B</a>.
+        There is one more way of looking at this family, which is kernel regression. An attention output is a
+        weighted average of the values, with weights that depend on how close each key is to the query. This is the
+        form of the Nadaraya-Watson estimator from the 1960s
+        <a class="cite" href="https://doi.org/10.1137/1109020">(Nadaraya, 1964</a>;
+        <a class="cite" href="https://www.jstor.org/stable/25049340">Watson, 1964)</a>, and in that view choosing a
+        normalizer amounts to choosing a kernel. For unit-norm queries and keys, softmax corresponds to the Gaussian
+        kernel, and sparsemax and α-entmax correspond to kernels with compact support (Epanechnikov for sparsemax,
+        biweight for 1.5-entmax), which give exactly zero weight to keys that are far from the query
+        <a class="cite" href="https://arxiv.org/abs/2601.22766">(Santos et al., 2026)</a>. The threshold \(\tau\)
+        plays the role of the bandwidth, and since it is computed from the scores, the bandwidth adapts to each
+        query.
+      </p>
+      <p>
+        The rest of the post does not need this, so I kept the details as extra content for the curious reader. I
+        like this connection a lot, so take a look at <a href="#kernels">Appendix B</a>.
       </p>
 
       <p class="takeaway"><b>Takeaway</b>
@@ -1505,6 +1517,9 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <li>Niculae, Blondel. <a href="https://arxiv.org/abs/1705.07704">A Regularized Framework for Sparse and Structured Neural Attention</a>. NeurIPS 2017.</li>
       <li>Blondel, Martins, Niculae. <a href="https://jmlr.org/papers/v21/19-021.html">Learning with Fenchel-Young Losses</a>. JMLR 21(35):1-69, 2020.</li>
       <li>Tsallis. <a href="https://doi.org/10.1007/BF01016429">Possible Generalization of Boltzmann-Gibbs Statistics</a>. Journal of Statistical Physics 52:479-487, 1988.</li>
+      <li>Nadaraya. <a href="https://doi.org/10.1137/1109020">On Estimating Regression</a>. Theory of Probability &amp; Its Applications 9(1):141-142, 1964.</li>
+      <li>Watson. <a href="https://www.jstor.org/stable/25049340">Smooth Regression Analysis</a>. Sankhyā: The Indian Journal of Statistics, Series A 26(4):359-372, 1964.</li>
+      <li>Santos, Gonçalves, McNamee, Treviso, Martins. <a href="https://arxiv.org/abs/2601.22766">Sparse Attention as Compact Kernel Regression</a>. NeurIPS 2026.</li>
       <li>DeepSeek-AI. <a href="https://arxiv.org/abs/2512.02556">DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models</a>. arXiv preprint, 2025.</li>
       <li>Yuan, Gao, Dai, Luo, Zhao, Zhang, Xie, Wei, Wang, Xiao, Wang, Ruan, Zhang, Liang, Zeng. <a href="https://arxiv.org/abs/2502.11089">Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention</a>. ACL 2025.</li>
       <li>Lu, Jiang, Liu, et al. <a href="https://arxiv.org/abs/2502.13189">MoBA: Mixture of Block Attention for Long-Context LLMs</a>. NeurIPS 2025.</li>
@@ -1540,9 +1555,6 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
       <li>Lim, Wright. <a href="https://proceedings.mlr.press/v51/lim16.html">Efficient Bregman Projections onto the Permutahedron and Related Polytopes</a>. AISTATS 2016 (PMLR 51:1205-1213).</li>
       <li>Kim, Denton, Hoang, Rush. <a href="https://arxiv.org/abs/1702.00887">Structured Attention Networks</a>. ICLR 2017.</li>
       <li>Niculae, Martins, Blondel, Cardie. <a href="https://arxiv.org/abs/1802.04223">SparseMAP: Differentiable Sparse Structured Inference</a>. ICML 2018 (PMLR 80:3799-3808).</li>
-      <li>Nadaraya. <a href="https://doi.org/10.1137/1109020">On Estimating Regression</a>. Theory of Probability &amp; Its Applications 9(1):141-142, 1964.</li>
-      <li>Watson. <a href="https://www.jstor.org/stable/25049340">Smooth Regression Analysis</a>. Sankhyā: The Indian Journal of Statistics, Series A 26(4):359-372, 1964.</li>
-      <li>Santos, Gonçalves, McNamee, Treviso, Martins. <a href="https://arxiv.org/abs/2601.22766">Sparse Attention as Compact Kernel Regression</a>. NeurIPS 2026.</li>
     </ol>
   </section>
 

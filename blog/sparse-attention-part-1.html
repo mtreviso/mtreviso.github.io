@@ -110,7 +110,7 @@
   @media(max-width:470px){ .fam-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
   .fam-cap{ font-size:.8rem; line-height:1.35; margin-top:6px; }
   .fam-cap strong{ display:block; font-weight:600; }
-  .fam-cap span{ display:block; color:var(--muted); }
+  .fam-cap > span{ display:block; color:var(--muted); }
   .fam-cap em{ display:block; font-style:normal; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:3px; }
   .key-row{ display:flex; flex-wrap:wrap; gap:6px 16px; font-size:.8rem; color:var(--muted); margin-top:12px; }
   .key-row span{ display:inline-flex; align-items:center; gap:6px; }
@@ -351,9 +351,10 @@
           number of nonzeros comes out of the computation instead of being fixed beforehand.</li>
       </ul>
       <p>
-        Figure 1 shows all four, plus softmax, on the same score matrix. Try moving the sharpness slider. Softmax never
+        Figure 1 shows all four, plus softmax, on the same score matrix. Try moving the temperature slider. Softmax never
         gives an exact zero, and the fixed pattern and top-\(k\) always keep the same number of keys. Entmax keeps
-        fewer keys when the scores are far apart and more keys when they are close together.
+        fewer keys when the scores are far apart (low temperature) and more keys when they are close together (high
+        temperature).
       </p>
 
       <!-- FIGURE 1 -->
@@ -361,8 +362,8 @@
         <h4 id="fig1-title">One score matrix, five ways to normalize it</h4>
         <p class="sub">Each panel is a causal attention matrix with 16 queries and 16 keys. The bars below show how many keys each query keeps.</p>
         <div class="fig-controls">
-          <label for="f1-sharp">score sharpness × <strong id="f1-sharp-val">1.5</strong>
-            <input type="range" id="f1-sharp" min="0.4" max="4" step="0.1" value="1.5"></label>
+          <label for="f1-temp">temperature <strong id="f1-temp-val">0.70</strong>
+            <input type="range" id="f1-temp" min="0.25" max="2.5" step="0.05" value="0.7"></label>
           <button type="button" class="btn-ghost" id="f1-new">New scores</button>
         </div>
         <div class="fam-grid" id="fig1grid"></div>
@@ -375,7 +376,8 @@
           The five maps applied to the same synthetic scores (a few salient keys, a bonus for recent tokens, and
           Gaussian noise), computed in your browser. The fixed pattern is a window of three tokens plus the first
           token. Top-\(k\) uses \(k=4\), and rows with fewer than four keys keep all of them. Entmax uses
-          \(\alpha=1.5\). The sharpness slider multiplies all scores before normalizing. For softmax, the fixed pattern
+          \(\alpha=1.5\). The slider divides all scores by the temperature before normalizing, so a lower temperature moves the
+          scores further apart. For softmax, the fixed pattern
           and top-\(k\), it only changes how large the weights are; for entmax, it also changes how many of them are
           nonzero.
         </figcaption>
@@ -698,6 +700,17 @@
         general water-filling solution with upper bounds, the capped simplex behind top-\(k\), and what happens when
         one threshold is not enough.
       </p>
+      <p>
+        Statistics has an old relative of attention too. The Nadaraya-Watson kernel regression estimate from the 1960s
+        <a class="cite" href="https://doi.org/10.1137/1109020">(Nadaraya, 1964</a>;
+        <a class="cite" href="https://www.jstor.org/stable/25049340">Watson, 1964)</a> is a weighted average of
+        observed values, with weights given by a kernel that measures how close each observation is to the query
+        point. An attention output has the same form. For normalized queries and keys, softmax attention corresponds
+        to a Gaussian kernel, and sparsemax and α-entmax correspond to kernels with compact support, such as the
+        Epanechnikov kernel, which give exactly zero weight to points that are far away
+        <a class="cite" href="https://arxiv.org/abs/2601.22766">(Santos et al., 2026)</a>.
+        <a href="sparse-attention-part-2.html#kernels">Part 2’s Appendix B</a> goes through this connection.
+      </p>
 
       <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="program">3.4. After sparsemax: regularized attention</h3>
       <p>
@@ -907,7 +920,7 @@
           <!-- right -->
           <rect x="420" y="94" width="260" height="56" rx="10" fill="rgba(10,124,106,.07)" stroke="#0A7C6A"/>
           <text x="550" y="118" text-anchor="middle" style="font:600 15px Inter; fill:#0E1F1C">Support predictor</text>
-          <text x="550" y="138" text-anchor="middle" style="font:400 12.5px Inter; fill:#6B7C79">find {j : (α−1)z_j &gt; τ} (size set by the scores)</text>
+          <text x="550" y="138" text-anchor="middle" style="font:400 12.5px Inter; fill:#6B7C79">find {j : (α−1)z_j &gt; τ} (size set adaptively)</text>
           <g id="f7right"></g>
           <rect x="420" y="200" width="260" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
           <text x="550" y="227" text-anchor="middle" style="font:600 14px Inter; fill:#0E1F1C">entmax on candidates ⊇ support</text>
@@ -1121,6 +1134,9 @@
       <li>Donoho. <a href="https://doi.org/10.1109/18.382009">De-Noising by Soft-Thresholding</a>. IEEE Transactions on Information Theory 41(3):613–627, 1995.</li>
       <li>Almeida, Martins. <a href="https://aclanthology.org/P13-1020/">Fast and Robust Compressive Summarization with Dual Decomposition and Multi-Task Learning</a>. ACL 2013.</li>
       <li>Martins, Figueiredo, Aguiar, Smith, Xing. <a href="https://jmlr.org/papers/v16/martins15a.html">AD3: Alternating Directions Dual Decomposition for MAP Inference in Graphical Models</a>. JMLR 16:495–545, 2015.</li>
+      <li>Nadaraya. <a href="https://doi.org/10.1137/1109020">On Estimating Regression</a>. Theory of Probability &amp; Its Applications 9(1):141–142, 1964.</li>
+      <li>Watson. <a href="https://www.jstor.org/stable/25049340">Smooth Regression Analysis</a>. Sankhyā: The Indian Journal of Statistics, Series A 26(4):359–372, 1964.</li>
+      <li>Santos, Gonçalves, McNamee, Treviso, Martins. <a href="https://arxiv.org/abs/2601.22766">Sparse Attention as Compact Kernel Regression</a>. NeurIPS 2026.</li>
       <li>Niculae, Blondel. <a href="https://arxiv.org/abs/1705.07704">A Regularized Framework for Sparse and Structured Neural Attention</a>. NeurIPS 2017.</li>
       <li>Martins, Kreutzer. <a href="https://aclanthology.org/D17-1036/">Learning What’s Easy: Fully Differentiable Neural Easy-First Taggers</a>. EMNLP 2017.</li>
       <li>Malaviya, Ferreira, Martins. <a href="https://arxiv.org/abs/1805.08241">Sparse and Constrained Attention for Neural Machine Translation</a>. ACL 2018.</li>
@@ -1282,13 +1298,13 @@ function fig1(){
     return {m, svg, rects, bars, by, stat: cap.querySelector('em')};
   });
   function update(){
-    const sharp = parseFloat(document.getElementById('f1-sharp').value);
-    document.getElementById('f1-sharp-val').textContent = sharp.toFixed(1);
+    const temp = parseFloat(document.getElementById('f1-temp').value);
+    document.getElementById('f1-temp-val').textContent = temp.toFixed(2);
     const Z = makeScores();
     panels.forEach(P => {
       let tot = 0; const sizes = [];
       for (let i = 0; i < N; i++){
-        const p = weights(P.m.key, Z[i].map(v => v*sharp), i);
+        const p = weights(P.m.key, Z[i].map(v => v/temp), i);
         if (Math.abs(p.reduce((a,b) => a + b, 0) - 1) > 1e-9) console.error('fig1: row does not sum to one', P.m.key, i);
         p.forEach((v,j) => {
           const r = P.rects[i][j];
@@ -1302,7 +1318,7 @@ function fig1(){
       P.svg.attr('aria-label', `${P.m.name}: support sizes per query row ${sizes.join(', ')}`);
     });
   }
-  document.getElementById('f1-sharp').addEventListener('input', update);
+  document.getElementById('f1-temp').addEventListener('input', update);
   document.getElementById('f1-new').addEventListener('click', () => { seed = (seed*7919 + 17) % 100003; update(); });
   update();
 }
