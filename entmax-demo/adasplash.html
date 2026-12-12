@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>α‑entmax → AdaSplash · Interactive explainer</title>
-<meta name="description" content="An interactive, touch-friendly explainer: from α-entmax (adaptive sparse attention) to AdaSplash-2 (fast differentiable sparse attention). ICML 2026." />
+<meta name="description" content="An interactive, touch-friendly explainer: softmax and α-entmax derived step by step from an entropy-regularized argmax with the KKT conditions, then AdaSplash-2 (fast differentiable sparse attention, ICML 2026)." />
 <meta name="theme-color" content="#0b1020" />
 <link rel="icon" href="alpha.png" />
 
@@ -102,7 +102,7 @@
     -webkit-tap-highlight-color:transparent}
   .seg button.on{background:#fff; color:var(--indigo-d); box-shadow:0 2px 8px rgba(30,25,80,.12)}
   .stage .seg button.on{background:var(--indigo); color:#fff}
-  .btn{border:0; border-radius:12px; padding:12px 20px; font-weight:600; font-size:1rem; cursor:pointer;
+  .btn{border:0; border-radius:12px; text-decoration:none; display:inline-block; padding:12px 20px; font-weight:600; font-size:1rem; cursor:pointer;
     font-family:'Space Grotesk',sans-serif; background:var(--grad); color:#fff; box-shadow:0 6px 18px -6px rgba(99,102,241,.7);
     -webkit-tap-highlight-color:transparent; transition:transform .12s}
   .btn:active{transform:translateY(1px) scale(.99)}
@@ -168,6 +168,62 @@
   .legend-row{display:flex; gap:16px; flex-wrap:wrap; font-size:.8rem; color:var(--slate); margin-top:8px}
   .legend-row span{display:inline-flex; align-items:center; gap:6px}
   .legend-row i{width:12px; height:12px; border-radius:3px; display:inline-block}
+
+  /* ---------- contents (hero) ---------- */
+  .toc{display:grid; gap:18px; margin:34px auto 0; max-width:860px; text-align:left}
+  @media (min-width:760px){ .toc{grid-template-columns:1.5fr 1fr} }
+  .toc h3{margin:0 0 9px; font-family:'Space Grotesk',sans-serif; font-size:.9rem; letter-spacing:.02em;
+    color:#c4b5fd; font-weight:600}
+  .toc .links{display:flex; flex-wrap:wrap; gap:7px}
+  .toc a{font-size:.84rem; color:#dfe4f7; text-decoration:none; padding:5px 11px; border-radius:100px;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); transition:background .15s}
+  .toc a:hover{background:rgba(139,92,246,.28)}
+  #rail .sep{height:12px}
+
+  /* ---------- step-by-step derivations ---------- */
+  .derive{margin-top:22px}
+  .steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px}
+  .step{display:none; grid-template-columns:34px minmax(0,1fr); gap:4px 14px; align-items:start;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 18px 10px 14px;
+    box-shadow:0 4px 18px -10px rgba(30,25,80,.18)}
+  .step.shown{display:grid; animation:stepin .35s ease both}
+  @keyframes stepin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+  @media (prefers-reduced-motion: reduce){ .step.shown{animation:none} }
+  .step-n{width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:.9rem; color:var(--indigo-d);
+    background:rgba(99,102,241,.1); margin-top:1px}
+  .step-label{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:1.02rem; color:var(--ink-soft); line-height:1.9}
+  .step .math-block{margin:6px 0 2px; text-align:left}
+  .step .math-block .katex{font-size:1.13em}
+  .step-note{margin:4px 0 6px; font-size:.94rem; color:var(--slate); line-height:1.6}
+  .step.result{border-color:rgba(99,102,241,.5); background:linear-gradient(180deg,rgba(99,102,241,.07),rgba(139,92,246,.03))}
+  .step.result .step-n{background:var(--grad); color:#fff}
+  .derive-ctl{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px}
+  .derive-ctl .btn{padding:10px 16px; font-size:.95rem}
+  .derive-ctl .btn:disabled{opacity:.4; cursor:default}
+  .step-count{margin-left:auto; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:.92rem;
+    color:var(--slate); font-variant-numeric:tabular-nums}
+  .keys{width:100%; font-size:.8rem; color:var(--slate-l)}
+  kbd{font-family:ui-monospace,monospace; font-size:.78rem; padding:1px 6px; border-radius:5px;
+    border:1px solid var(--line); background:#fff; color:var(--ink-soft)}
+  .chips{display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:16px; font-size:.86rem; color:var(--slate)}
+  .chips span{display:inline-flex; align-items:center; gap:7px}
+  .chips i{width:12px; height:12px; border-radius:3px; display:inline-block}
+
+  /* ---------- small plots + comparison table ---------- */
+  .plot-title{font-size:.88rem; font-weight:600; color:var(--ink-soft); margin:0 0 2px}
+  .live-math{min-height:3.2em; margin:6px 0 0; overflow-x:auto; overflow-y:hidden; text-align:center}
+  .live-math .katex{font-size:1.15em}
+  .cmp-wrap{overflow-x:auto; margin-top:6px}
+  .cmp{width:100%; border-collapse:collapse; font-size:.95rem; min-width:720px}
+  .cmp th,.cmp td{padding:11px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle}
+  .cmp th{font-family:'Space Grotesk',sans-serif; font-size:.92rem; font-weight:600; color:var(--ink-soft)}
+  .cmp td:first-child{font-weight:600; color:var(--ink-soft); font-size:.86rem; min-width:130px}
+  .cmp td.no{color:var(--rose); font-weight:600}
+  .cmp td.yes{color:var(--emerald); font-weight:600}
+  .cmp .katex{font-size:1.02em}
+  .ctl .hint{color:var(--slate); font-weight:400}
+  .scale{display:flex; justify-content:space-between; font-size:.8rem; color:var(--slate); margin-top:-4px}
 </style>
 </head>
 
@@ -183,73 +239,237 @@
       Attention that decides<br><span style="background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent">what to ignore.</span>
     </h1>
     <p class="lead" style="margin:22px auto 0; text-align:center">
-      An interactive tour from <strong>α‑entmax</strong> — sparse, differentiable attention that sends
-      irrelevant tokens to <em>exactly</em> zero — to <strong>AdaSplash‑2</strong>, the kernel that finally
-      makes it as fast as FlashAttention.
+      An interactive tour in two parts. <strong>Part I</strong> starts from the softmax formula, writes it as an
+      optimization problem and solves it with the KKT conditions. Swapping Shannon entropy for Tsallis entropy in
+      that problem gives <strong>α‑entmax</strong>, which can send irrelevant tokens to <em>exactly</em> zero.
+      <strong>Part II</strong> is about <strong>AdaSplash‑2</strong>, the kernel that makes it as fast as FlashAttention.
     </p>
     <div style="margin-top:34px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap">
-      <a class="btn" href="#simplex">Start the tour</a>
+      <a class="btn" href="#softmax">Start from softmax</a>
+      <a class="btn ghost" href="#solver">Jump to Part II</a>
       <a class="btn ghost" href="#close">Paper &amp; code</a>
     </div>
-    <div id="heroviz" style="max-width:620px; margin:44px auto 0"></div>
+    <div id="heroviz" style="max-width:620px; margin:40px auto 0"></div>
+    <nav class="toc" id="toc" aria-label="Contents"></nav>
   </div>
-  <a href="#simplex" class="scroll-hint" style="text-decoration:none">scroll<span class="chev"></span></a>
 </section>
 
-<!-- ============================================================= SIMPLEX (3D projection) ============================================================= -->
-<section id="simplex" data-nav="Simplex">
+<!-- ============================================================= PART I · SOFTMAX AS YOU KNOW IT ============================================================= -->
+<section id="softmax" data-nav="Softmax" data-part="Part I · Where α‑entmax comes from">
   <div class="wrap">
-    <span class="kicker"><span class="dot"></span>See it in 3D</span>
-    <h2 class="title">α‑entmax is a projection onto the simplex.</h2>
+    <span class="kicker"><span class="dot"></span>Part I · Start from what you know</span>
+    <h2 class="title">Softmax: exponentiate, then divide by the sum.</h2>
     <p class="lead">
-      An attention distribution over three keys is a point on the <strong>probability simplex</strong> — the
-      triangle of nonnegative weights that sum to one. α‑entmax turns raw scores into that point by
-      <em>projecting</em> them onto the triangle under a regularizer whose strength is the entropy, set by
-      <strong>α</strong>. Slide α and watch the whole cloud move: high entropy keeps points in the dense interior;
-      low entropy drives them onto the <strong>edges</strong> (one key zeroed) and <strong>corners</strong> (two
-      keys zeroed). Drag the triangle to rotate.
+      Attention turns a vector of scores (logits) <span data-math="\mathbf z\in\mathbb R^n"></span> into weights
+      that are positive and sum to one. The usual way to do it is <strong>softmax</strong>. Exponentiate every
+      score, then divide by the total.
     </p>
-    <div class="math-block" data-math-display="p=\Pi_\alpha(s)=\arg\max_{p\in\triangle^{3}}\ \langle p,s\rangle+H^{\mathsf T}_\alpha(p)\qquad\begin{cases}\alpha\!\to\!1 & \text{KL projection}\ \Rightarrow\ \text{interior (softmax)}\\[2pt]\alpha\!=\!2 & \text{Euclidean projection}\ \Rightarrow\ \text{onto a face (sparsemax)}\end{cases}"></div>
-    <div class="math-block" data-math-display="\triangle^{n}=\Big\{\boldsymbol p\in\mathbb R^{n}:\ p_i\ge 0,\ \textstyle\sum_{i=1}^{n}p_i=1\Big\}"></div>
+    <div class="math-block" data-math-display="\operatorname{softmax}(\mathbf z)_i\;=\;\frac{\exp(z_i)}{\sum_{j=1}^{n}\exp(z_j)}"></div>
     <div class="panel" style="margin-top:18px">
-      <div id="simplexviz" style="touch-action:none; max-width:520px; margin:0 auto"></div>
-      <div class="controls" style="margin-top:14px">
-        <div class="ctl" style="flex:2; min-width:280px">
-          <div class="row"><label>α&nbsp;<span style="color:var(--slate); font-weight:400">— the entropy / regularizer</span></label><span class="val" id="sx-alpha">1.50</span></div>
-          <input type="range" id="sx-slider" min="1.0" max="2.0" step="0.01" value="1.5">
-          <div style="display:flex; justify-content:space-between; font-size:.8rem; color:var(--slate); margin-top:-4px">
-            <span>1.0 · softmax (interior)</span><span>2.0 · sparsemax (edges &amp; corners)</span></div>
-        </div>
-        <div class="ctl" style="min-width:170px; flex:1">
-          <div class="row"><label>points</label><span class="val" id="sx-nval">64</span></div>
-          <input type="range" id="sx-nslider" min="2" max="6" step="1" value="4">
+      <div id="smviz"></div>
+      <div class="live-math" id="sm-live"></div>
+      <div class="controls" style="margin-top:10px">
+        <div class="ctl" style="flex:2; min-width:260px">
+          <div class="row"><label>temperature θ&nbsp;<span class="hint">(softmax of z/θ)</span></label><span class="val" id="sm-tv">1.00</span></div>
+          <input type="range" id="sm-t" min="-1.3" max="0.7" step="0.01" value="0">
+          <div class="scale"><span>θ → 0 · argmax</span><span>θ = 1</span><span>θ large · uniform</span></div>
         </div>
         <div class="stats">
-          <div class="stat"><div class="n" style="color:var(--indigo-d)" id="sx-dense">—</div><div class="k">dense (interior)</div></div>
-          <div class="stat"><div class="n ink-rose" id="sx-sparse">—</div><div class="k">sparse (boundary)</div></div>
+          <div class="stat"><div class="n ink-indigo" id="sm-max">—</div><div class="k">largest weight</div></div>
+          <div class="stat"><div class="n ink-amber" id="sm-min">—</div><div class="k">smallest weight</div></div>
+          <div class="stat"><div class="n ink-rose" id="sm-zero">—</div><div class="k">exact zeros</div></div>
         </div>
       </div>
     </div>
-    <p class="fig-note"><span style="color:#94a3b8">●</span> Grey points are score vectors in 3‑D space (the
-      <span style="color:#ef4444">x</span>, <span style="color:#22c55e">y</span>, <span style="color:#3b82f6">z</span>
-      axes are shown); each line projects one onto its α‑entmax image on the triangle
-      (<span style="color:var(--indigo-d)">●</span> 3 = interior, <span style="color:var(--amber)">●</span> 2 = edge,
-      <span style="color:var(--rose)">●</span> 1 = corner). Raise α and the landing points slide to the boundary.
-      Drag to rotate in 3‑D; add or remove sampled points. The bar charts below are one such projection at a time.</p>
+    <p class="fig-note">Tap a bar to plug that token into the formula. Lower θ sharpens the weights toward the
+      largest score, and higher θ flattens them toward uniform. The smallest weight can get very small, but it
+      never reaches zero.</p>
+    <div class="callout"><p>Most explanations stop at this formula. The rest of Part I answers the question it
+      hides, which is <em>why the exponential?</em> Softmax is the solution of a small optimization problem. Once
+      that problem is written down, changing a single term in it gives α‑entmax.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================= ARGMAX AS AN OPTIMIZATION PROBLEM ============================================================= -->
+<section id="argmax" data-nav="Argmax">
+  <div class="wrap">
+    <span class="kicker"><span class="dot"></span>1 · Argmax as an optimization problem</span>
+    <h2 class="title">Picking the top score is a linear program.</h2>
+    <p class="lead">
+      Weights that are nonnegative and sum to one live on the <strong>probability simplex</strong>. Choosing the
+      largest score is the same as choosing the point of the simplex with the highest expected score.
+    </p>
+    <div class="math-block" data-math-display="\triangle^{n}=\Big\{\mathbf p\in\mathbb R^{n}:\ p_i\ge 0,\ \ \textstyle\sum_{i=1}^{n}p_i=1\Big\}"></div>
+    <div class="math-block" data-math-display="\arg\max_{\mathbf p\in\triangle^{n}}\ \langle\mathbf z,\mathbf p\rangle\;=\;\arg\max_{\mathbf p\in\triangle^{n}}\ \sum_{i=1}^{n} z_i\,p_i\;=\;\mathbf e_{k},\qquad k=\arg\max_i z_i"></div>
+    <p class="lead" style="margin-top:6px">
+      The objective is linear, so the maximum sits at a corner of the simplex and all the mass goes to the
+      largest score. That works as a decision rule but not as a layer in a network. The output jumps from one
+      corner to another, and its derivative is zero everywhere else, so no gradient gets through.
+    </p>
+    <div class="panel" style="margin-top:18px">
+      <div class="grid g2">
+        <div>
+          <div class="plot-title">Objective along the simplex <span data-math="\mathbf p=(t,\,1-t)"></span></div>
+          <div class="legend-row" id="am-leg"></div>
+          <div id="am-obj"></div>
+        </div>
+        <div>
+          <div class="plot-title">Best <span data-math="p_1"></span> as a function of <span data-math="z_1"></span></div>
+          <div class="legend-row" id="am-mleg"></div>
+          <div id="am-map"></div>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:12px">
+        <div class="ctl" style="flex:2; min-width:260px">
+          <div class="row"><label>score z₁&nbsp;<span class="hint">(z₂ = 0)</span></label><span class="val" id="am-zv">1.00</span></div>
+          <input type="range" id="am-z" min="-3" max="3" step="0.01" value="1">
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n ink-indigo" id="am-p1">—</div><div class="k" style="text-transform:none">p₁</div></div>
+          <div class="stat"><div class="n ink-indigo" id="am-p2">—</div><div class="k" style="text-transform:none">p₂</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="fig-note">With two scores the simplex is the segment <span data-math="(t,1-t)"></span>,
+      <span data-math="t\in[0,1]"></span>. On the left, the objective is a straight line in <span data-math="t"></span>,
+      so the best <span data-math="t"></span> is always 0 or 1. On the right, the best <span data-math="p_1"></span>
+      is a step function of the score.</p>
+  </div>
+</section>
+
+<!-- ============================================================= SHANNON ENTROPY ============================================================= -->
+<section id="shannon" data-nav="Shannon entropy">
+  <div class="wrap">
+    <span class="kicker"><span class="dot"></span>2 · Add an entropy</span>
+    <h2 class="title">Reward spread with Shannon entropy.</h2>
+    <p class="lead">
+      To make the answer smooth, add a term that prefers spread-out distributions. The standard choice is the
+      <strong>Shannon entropy</strong>, which is zero at the corners of the simplex and largest at the uniform
+      distribution.
+    </p>
+    <div class="math-block" data-math-display="\Hc{H^{\mathrm S}(\mathbf p)}=-\sum_{i=1}^{n}p_i\log p_i\qquad(0\log 0:=0),\qquad 0\le H^{\mathrm S}(\mathbf p)\le\log n"></div>
+    <div class="math-block" data-math-display="\hat{\mathbf p}\;=\;\arg\max_{\mathbf p\in\triangle^{n}}\ \underbrace{\langle\mathbf z,\mathbf p\rangle}_{\text{prefer high scores}}\;+\;\underbrace{\theta\,\Hc{H^{\mathrm S}(\mathbf p)}}_{\text{prefer spread}}"></div>
+    <div class="panel" style="margin-top:18px">
+      <div class="grid g2">
+        <div>
+          <div class="plot-title">Objective along the simplex <span data-math="\mathbf p=(t,\,1-t)"></span></div>
+          <div class="legend-row" id="sh-leg"></div>
+          <div id="sh-obj"></div>
+        </div>
+        <div>
+          <div class="plot-title">Best <span data-math="p_1"></span> as a function of <span data-math="z_1"></span></div>
+          <div class="legend-row" id="sh-mleg"></div>
+          <div id="sh-map"></div>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:12px">
+        <div class="ctl" style="min-width:220px">
+          <div class="row"><label>score z₁&nbsp;<span class="hint">(z₂ = 0)</span></label><span class="val" id="sh-zv">1.00</span></div>
+          <input type="range" id="sh-z" min="-3" max="3" step="0.01" value="1">
+        </div>
+        <div class="ctl" style="min-width:220px">
+          <div class="row"><label>entropy weight θ</label><span class="val" id="sh-kv">1.00</span></div>
+          <input type="range" id="sh-k" min="0.05" max="3" step="0.01" value="1">
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n ink-indigo" id="sh-p1">—</div><div class="k" style="text-transform:none">p₁</div></div>
+          <div class="stat"><div class="n ink-indigo" id="sh-p2">—</div><div class="k" style="text-transform:none">p₂</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="fig-note">The entropy term bends the straight line into a concave curve with a single peak inside
+      the segment. The location of that peak, plotted on the right, is the sigmoid
+      <span data-math="1/(1+e^{-z_1/\theta})"></span>, which is softmax with two scores. Lower θ and it approaches
+      the argmax step from the previous slide.</p>
+    <div class="callout"><p>Look at the entropy curve near <span data-math="t=0"></span> and <span data-math="t=1"></span>.
+      It leaves the edges vertically, because the derivative of <span data-math="-p\log p"></span> is
+      <span data-math="-\log p-1"></span>, which goes to <span data-math="+\infty"></span> as
+      <span data-math="p\to 0"></span>. Keep this in mind. It is the reason softmax never outputs a zero.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================= KKT → SOFTMAX ============================================================= -->
+<section id="kkt-softmax" data-nav="KKT → softmax">
+  <div class="wrap">
+    <span class="kicker"><span class="dot"></span>3 · Solve it with the KKT conditions</span>
+    <h2 class="title">Solve the problem, and out comes softmax.</h2>
+    <p class="lead">
+      Set θ = 1. The objective is concave and the constraints are linear, so the Karush–Kuhn–Tucker (KKT)
+      conditions are both necessary and sufficient for the maximizer. The derivation below goes one step at a time.
+    </p>
+    <div class="chips">
+      <span><i style="background:#0f766e"></i>entropy term</span>
+      <span><i style="background:#6d28d9"></i>multiplier λ and threshold τ (sum to one)</span>
+      <span><i style="background:#e11d48"></i>multipliers μᵢ (pᵢ ≥ 0)</span>
+    </div>
+    <div class="derive" id="der-softmax">
+      <ol class="steps">
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">The problem</div>
+          <div class="math-block" data-math-display="\max_{\mathbf p\in\mathbb R^n}\ \ \sum_i z_i\,p_i\ \Hc{-\ \sum_i p_i\log p_i}\qquad\text{subject to}\qquad\sum_i p_i=1,\quad p_i\ge 0\ \ \text{for all } i"></div>
+          <p class="step-note">Expected score plus Shannon entropy, with the simplex written out as constraints.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">The Lagrangian</div>
+          <div class="math-block" data-math-display="\mathcal L(\mathbf p,\Lc{\lambda},\Mc{\boldsymbol\mu})=\sum_i z_i\,p_i\ \Hc{-\ \sum_i p_i\log p_i}\ \Lc{-\ \lambda}\Big(\sum_i p_i-1\Big)\ \Mc{+\ \sum_i\mu_i\,p_i}"></div>
+          <p class="step-note">One multiplier <span data-math="\Lc{\lambda}\in\mathbb R"></span> for the equality
+            constraint, and one multiplier <span data-math="\Mc{\mu_i}"></span> for each inequality
+            <span data-math="p_i\ge 0"></span>.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">The KKT conditions</div>
+          <div class="math-block" data-math-display="\begin{aligned}\text{stationarity}\qquad&\frac{\partial\mathcal L}{\partial p_i}=z_i\ \Hc{-\ \log p_i-1}\ \Lc{-\ \lambda}\ \Mc{+\ \mu_i}=0\\[3pt]\text{primal feasibility}\qquad&\textstyle\sum_i p_i=1,\quad p_i\ge 0\\[3pt]\text{dual feasibility}\qquad&\Mc{\mu_i}\ge 0\\[3pt]\text{complementary slackness}\qquad&\Mc{\mu_i}\,p_i=0\end{aligned}"></div>
+          <p class="step-note">Complementary slackness says that, for each <span data-math="i"></span>, either
+            <span data-math="p_i=0"></span> or <span data-math="\Mc{\mu_i}=0"></span>.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">Zero is out of reach</div>
+          <div class="math-block" data-math-display="\lim_{p_i\to 0^{+}}\ \Hc{\big(-\log p_i-1\big)}=+\infty\quad\Longrightarrow\quad p_i>0\ \text{ for every } i\quad\Longrightarrow\quad\Mc{\mu_i}=0"></div>
+          <p class="step-note">If some <span data-math="p_i"></span> were zero, stationarity would need a finite
+            sum to cancel an infinite term. So every weight is strictly positive, and complementary slackness
+            switches off all the <span data-math="\Mc{\mu_i}"></span>.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">Solve stationarity for p<sub>i</sub></div>
+          <div class="math-block" data-math-display="z_i\ \Hc{-\ \log p_i-1}\ \Lc{-\ \lambda}=0\quad\Longrightarrow\quad\log p_i=z_i-1-\Lc{\lambda}\quad\Longrightarrow\quad p_i=\exp(z_i)\cdot\exp(-1-\Lc{\lambda})"></div>
+          <p class="step-note">Each weight is the exponential of its own score, times a constant shared by every token.
+            This is where the exponential comes from. It undoes the log that appeared when we differentiated the entropy.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">Use the constraint</div>
+          <div class="math-block" data-math-display="\sum_i p_i=1\quad\Longrightarrow\quad\exp(-1-\Lc{\lambda})\sum_j\exp(z_j)=1\quad\Longrightarrow\quad\exp(1+\Lc{\lambda})=\sum_j\exp(z_j)"></div>
+          <p class="step-note">The multiplier <span data-math="\Lc{\lambda}"></span> is whatever value makes the weights sum to one.</p>
+        </div></li>
+        <li class="step result"><div class="step-n"></div><div>
+          <div class="step-label">That is softmax</div>
+          <div class="math-block" data-math-display="p_i=\frac{\exp(z_i)}{\sum_j\exp(z_j)}=\exp(z_i-\Lc{\tau}),\qquad\Lc{\tau}=1+\Lc{\lambda}=\log\sum_j\exp(z_j)"></div>
+          <p class="step-note">The formula from the first slide. The normalizer turns out to be a threshold
+            <span data-math="\Lc{\tau}"></span> (the log-sum-exp) that is subtracted from every score, and it has a
+            closed form. With an entropy weight θ, the same steps give softmax of <span data-math="\mathbf z/\theta"></span>.</p>
+        </div></li>
+      </ol>
+      <div class="derive-ctl">
+        <button class="btn" data-act="next">Next step ▸</button>
+        <button class="btn ghost" data-act="all">Show all</button>
+        <button class="btn ghost" data-act="reset">Start over</button>
+        <span class="step-count"></span>
+        <span class="keys">Keyboard: <kbd>→</kbd> next step, <kbd>←</kbd> previous step.</span>
+      </div>
+    </div>
   </div>
 </section>
 
 <!-- ============================================================= 2. DISPERSION ============================================================= -->
-<section id="dispersion" data-nav="The problem">
+<section id="dispersion" data-nav="Dispersion">
   <div class="wrap">
-    <span class="kicker"><span class="dot"></span>The problem with softmax</span>
+    <span class="kicker"><span class="dot"></span>The cost of positive weights</span>
     <h2 class="title">Softmax can never say “zero”.</h2>
     <p class="lead">
-      Softmax gives <strong>every</strong> token a positive weight. Over a long context, that mass spreads
-      thin across hundreds of irrelevant tokens — a dilution known as <strong>dispersion</strong>. Drag the
-      context length and watch the peak weight collapse.
+      The derivation showed that softmax gives <strong>every</strong> token a positive weight, whatever the scores.
+      Over a long context, that mass spreads thin across hundreds of irrelevant tokens, a dilution known as
+      <strong>dispersion</strong>. Drag the context length and watch the peak weight collapse.
     </p>
-    <div class="math-block" data-math-display="\operatorname{softmax}(s)_i=\frac{e^{s_i}}{\sum_{j}e^{s_j}}=e^{\,s_i-\tau},\qquad \tau=\log\!\sum_j e^{s_j}>0\ \text{for every token}"></div>
+    <div class="math-block" data-math-display="\operatorname{softmax}(\mathbf z)_i=\exp(z_i-\tau)>0\quad\text{for every } i,\qquad\tau=\log\sum_j\exp(z_j)"></div>
     <div class="panel" style="margin-top:18px">
       <div class="grid g2" style="align-items:center">
         <div id="dispviz"></div>
@@ -272,17 +492,251 @@
   </div>
 </section>
 
-<!-- ============================================================= 3. ENTMAX (star) ============================================================= -->
-<section id="entmax" data-nav="α-entmax">
+<!-- ============================================================= TSALLIS ENTROPY ============================================================= -->
+<section id="tsallis" data-nav="Tsallis entropy">
   <div class="wrap">
-    <span class="kicker"><span class="dot"></span>The idea</span>
+    <span class="kicker"><span class="dot"></span>4 · Swap the entropy</span>
+    <h2 class="title">Replace Shannon entropy with Tsallis entropy.</h2>
+    <p class="lead">
+      Nothing in the derivation required Shannon entropy. Any concave function that rewards spread would do, and
+      that choice decides the shape of the answer. The <strong>Tsallis entropies</strong> are a family indexed by
+      <span data-math="\alpha>1"></span> that contains Shannon entropy as the limit <span data-math="\alpha\to 1"></span>.
+    </p>
+    <div class="math-block" data-math-display="\Hc{H^{\mathrm T}_{\alpha}(\mathbf p)}=\frac{1}{\alpha(\alpha-1)}\sum_{i=1}^{n}\big(p_i-p_i^{\alpha}\big),\qquad\alpha>1"></div>
+    <div class="math-block" data-math-display="\alpha\to 1:\ \ H^{\mathrm T}_\alpha(\mathbf p)\to-\sum_i p_i\log p_i=H^{\mathrm S}(\mathbf p)\qquad\qquad\alpha=2:\ \ H^{\mathrm T}_2(\mathbf p)=\tfrac12\Big(1-\sum_i p_i^2\Big)"></div>
+    <div class="panel" style="margin-top:18px">
+      <div class="plot-title">Entropy of the two-point distribution <span data-math="(t,\,1-t)"></span></div>
+      <div class="legend-row" id="ts-leg"></div>
+      <div id="tsviz"></div>
+      <div class="controls" style="margin-top:12px">
+        <div class="ctl" style="flex:2; min-width:260px">
+          <div class="row"><label>α</label><span class="val" id="ts-av">1.50</span></div>
+          <input type="range" id="ts-a" min="1.0" max="2.0" step="0.01" value="1.5">
+          <div class="scale"><span>1.0 · Shannon</span><span>1.5</span><span>2.0 · Gini</span></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n ink-emerald" id="ts-slope">—</div><div class="k">slope at t = 0</div></div>
+          <div class="stat"><div class="n ink-indigo" id="ts-max">—</div><div class="k">value at t = ½</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="fig-note">At the edges, Shannon entropy rises vertically. For <span data-math="\alpha>1"></span> the
+      curve leaves <span data-math="t=0"></span> with slope <span data-math="1/(\alpha-1)"></span> (the thin line),
+      which is a finite number. Drag α toward 1 and that slope grows without bound.</p>
+    <div class="callout"><p>Why the limit works: for α close to 1,
+      <span data-math="p^{\alpha}=p\,e^{(\alpha-1)\log p}\approx p\,\big(1+(\alpha-1)\log p\big)"></span>, so
+      <span data-math="\frac{p-p^{\alpha}}{\alpha(\alpha-1)}\approx-\frac{p\log p}{\alpha}\to-p\log p"></span>.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================= KKT → ENTMAX ============================================================= -->
+<section id="kkt-entmax" data-nav="KKT → α-entmax">
+  <div class="wrap">
+    <span class="kicker"><span class="dot"></span>5 · Solve it again</span>
+    <h2 class="title">Same KKT conditions, new answer: α‑entmax.</h2>
+    <p class="lead">
+      Repeat the derivation with Tsallis entropy in place of Shannon. Only the entropy term changes, and that is
+      enough to let some weights be exactly zero.
+    </p>
+    <div class="chips">
+      <span><i style="background:#0f766e"></i>entropy term</span>
+      <span><i style="background:#6d28d9"></i>multiplier λ and threshold τ (sum to one)</span>
+      <span><i style="background:#e11d48"></i>multipliers μᵢ (pᵢ ≥ 0)</span>
+    </div>
+    <div class="derive" id="der-entmax">
+      <ol class="steps">
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">The problem, with Tsallis entropy</div>
+          <div class="math-block" data-math-display="\max_{\mathbf p\in\mathbb R^n}\ \ \sum_i z_i\,p_i\ \Hc{+\ \frac{1}{\alpha(\alpha-1)}\sum_i\big(p_i-p_i^{\alpha}\big)}\qquad\text{subject to}\qquad\sum_i p_i=1,\quad p_i\ge 0\ \ \text{for all } i"></div>
+          <p class="step-note">Same problem as before. Only the entropy term changed.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">The Lagrangian</div>
+          <div class="math-block" data-math-display="\mathcal L(\mathbf p,\Lc{\lambda},\Mc{\boldsymbol\mu})=\sum_i z_i\,p_i\ \Hc{+\ \frac{1}{\alpha(\alpha-1)}\sum_i\big(p_i-p_i^{\alpha}\big)}\ \Lc{-\ \lambda}\Big(\sum_i p_i-1\Big)\ \Mc{+\ \sum_i\mu_i\,p_i}"></div>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">The KKT conditions</div>
+          <div class="math-block" data-math-display="\begin{aligned}\text{stationarity}\qquad&\frac{\partial\mathcal L}{\partial p_i}=z_i\ \Hc{+\ \frac{1-\alpha\,p_i^{\alpha-1}}{\alpha(\alpha-1)}}\ \Lc{-\ \lambda}\ \Mc{+\ \mu_i}=0\\[3pt]\text{primal feasibility}\qquad&\textstyle\sum_i p_i=1,\quad p_i\ge 0\\[3pt]\text{dual feasibility}\qquad&\Mc{\mu_i}\ge 0\\[3pt]\text{complementary slackness}\qquad&\Mc{\mu_i}\,p_i=0\end{aligned}"></div>
+          <p class="step-note">Only stationarity changed, since the derivative of
+            <span data-math="p_i-p_i^{\alpha}"></span> is <span data-math="1-\alpha\,p_i^{\alpha-1}"></span>.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">Now zero is allowed</div>
+          <div class="math-block" data-math-display="\text{at }p_i=0:\qquad\Hc{\frac{1-\alpha\,p_i^{\alpha-1}}{\alpha(\alpha-1)}}=\Hc{\frac{1}{\alpha(\alpha-1)}}<\infty"></div>
+          <p class="step-note">For <span data-math="\alpha>1"></span> every term of stationarity stays finite at
+            <span data-math="p_i=0"></span>, so nothing rules out a zero weight. Complementary slackness now leaves
+            two cases, worked out in the next two steps.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">Case p<sub>i</sub> &gt; 0</div>
+          <div class="math-block" data-math-display="\Mc{\mu_i}=0\quad\Longrightarrow\quad p_i^{\alpha-1}=(\alpha-1)z_i-\underbrace{\Big((\alpha-1)\Lc{\lambda}-\tfrac{1}{\alpha}\Big)}_{=:\ \Lc{\tau}}\quad\Longrightarrow\quad p_i=\big((\alpha-1)z_i-\Lc{\tau}\big)^{1/(\alpha-1)}"></div>
+          <p class="step-note">The constants are collected into a threshold <span data-math="\Lc{\tau}"></span>.
+            This case needs <span data-math="(\alpha-1)z_i>\Lc{\tau}"></span>, otherwise no positive
+            <span data-math="p_i"></span> solves the equation.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">Case p<sub>i</sub> = 0</div>
+          <div class="math-block" data-math-display="\Mc{\mu_i}=\Lc{\lambda}-z_i-\frac{1}{\alpha(\alpha-1)}\ \ge\ 0\quad\Longleftrightarrow\quad(\alpha-1)z_i\le\Lc{\tau}"></div>
+          <p class="step-note">Stationarity at <span data-math="p_i=0"></span> fixes <span data-math="\Mc{\mu_i}"></span>,
+            and dual feasibility asks for it to be nonnegative. So a zero weight is consistent with every KKT
+            condition exactly when the score is at or below the threshold.</p>
+        </div></li>
+        <li class="step result"><div class="step-n"></div><div>
+          <div class="step-label">That is α‑entmax</div>
+          <div class="math-block" data-math-display="\alpha\text{-entmax}(\mathbf z)_i=p_i=\big[(\alpha-1)z_i-\Lc{\tau}\big]_+^{1/(\alpha-1)},\qquad\Lc{\tau}\ \text{chosen so that}\ \sum_i p_i=1"></div>
+          <p class="step-note">The positive part <span data-math="[x]_+=\max(x,0)"></span> merges the two cases.
+            Scores above the threshold get a positive weight and the others get exactly zero. Setting
+            <span data-math="\alpha=2"></span> gives sparsemax, <span data-math="p_i=[z_i-\Lc{\tau}]_+"></span>,
+            and <span data-math="\alpha\to 1"></span> gives softmax back.</p>
+        </div></li>
+        <li class="step"><div class="step-n"></div><div>
+          <div class="step-label">The catch</div>
+          <div class="math-block" data-math-display="\text{find }\Lc{\tau}\text{ such that}\quad f(\Lc{\tau})=\sum_i\big[(\alpha-1)z_i-\Lc{\tau}\big]_+^{1/(\alpha-1)}-1=0"></div>
+          <p class="step-note">Softmax got <span data-math="\Lc{\tau}=\log\sum_j\exp(z_j)"></span> in closed form.
+            For α‑entmax, <span data-math="\Lc{\tau}"></span> is the root of a decreasing function and in general has
+            to be found numerically (α = 2 and α = 1.5 also have exact algorithms based on sorting). Part II is
+            about finding it fast.</p>
+        </div></li>
+      </ol>
+      <div class="derive-ctl">
+        <button class="btn" data-act="next">Next step ▸</button>
+        <button class="btn ghost" data-act="all">Show all</button>
+        <button class="btn ghost" data-act="reset">Start over</button>
+        <span class="step-count"></span>
+        <span class="keys">Keyboard: <kbd>→</kbd> next step, <kbd>←</kbd> previous step.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================= EXACT ZEROS (two scores, Tsallis) ============================================================= -->
+<section id="zeros" data-nav="Exact zeros">
+  <div class="wrap">
+    <span class="kicker"><span class="dot"></span>6 · See the zeros</span>
+    <h2 class="title">With Tsallis entropy, the optimum can land on the edge.</h2>
+    <p class="lead">
+      Back to two scores, now with Tsallis entropy. The objective is still concave, but it can keep increasing
+      all the way to <span data-math="t=1"></span>. When that happens the best point is the edge itself, and the
+      other weight is exactly zero.
+    </p>
+    <div class="math-block" data-math-display="\frac{d}{dt}\Big(t\,z_1+\Hc{H^{\mathrm T}_\alpha(t,\,1-t)}\Big)\Big|_{t=1}=z_1-\frac{1}{\alpha-1}\ \ge\ 0\quad\Longleftrightarrow\quad p_2=0"></div>
+    <div class="panel" style="margin-top:18px">
+      <div class="grid g2">
+        <div>
+          <div class="plot-title">Objective along the simplex <span data-math="\mathbf p=(t,\,1-t)"></span></div>
+          <div class="legend-row" id="zr-leg"></div>
+          <div id="zr-obj"></div>
+        </div>
+        <div>
+          <div class="plot-title">Best <span data-math="p_1"></span> as a function of <span data-math="z_1"></span></div>
+          <div class="legend-row" id="zr-mleg"></div>
+          <div id="zr-map"></div>
+        </div>
+      </div>
+      <div class="controls" style="margin-top:12px">
+        <div class="ctl" style="min-width:220px">
+          <div class="row"><label>score z₁&nbsp;<span class="hint">(z₂ = 0)</span></label><span class="val" id="zr-zv">2.50</span></div>
+          <input type="range" id="zr-z" min="-3" max="3" step="0.01" value="2.5">
+        </div>
+        <div class="ctl" style="min-width:220px">
+          <div class="row"><label>α</label><span class="val" id="zr-kv">1.50</span></div>
+          <input type="range" id="zr-k" min="1.0" max="2.0" step="0.01" value="1.5">
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n ink-indigo" id="zr-p1">—</div><div class="k" style="text-transform:none">p₁</div></div>
+          <div class="stat"><div class="n ink-indigo" id="zr-p2">—</div><div class="k" style="text-transform:none">p₂</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="fig-note">The second weight is exactly zero once <span data-math="z_1\ge 1/(\alpha-1)"></span>, the
+      entropy's slope at the edge from the previous slide (shaded on the right). Shannon's slope is infinite, so
+      softmax never gets there. With α = 2 the map is <span data-math="p_1=\operatorname{clip}\big((1+z_1)/2,\,0,\,1\big)"></span>,
+      and as α → 1 the flat parts move off to infinity and the curve becomes the sigmoid.</p>
+  </div>
+</section>
+
+<!-- ============================================================= SIDE BY SIDE ============================================================= -->
+<section id="compare" data-nav="Side by side">
+  <div class="wrap">
+    <span class="kicker"><span class="dot"></span>7 · Recap</span>
+    <h2 class="title">Softmax and α‑entmax, side by side.</h2>
+    <p class="lead">
+      Both maps solve the same problem. Only the entropy changes, and with it the slope at the edge of the
+      simplex, the function applied to each score, and whether the threshold has a closed form.
+    </p>
+    <div class="math-block" data-math-display="\hat{\mathbf p}=\arg\max_{\mathbf p\in\triangle^{n}}\ \langle\mathbf z,\mathbf p\rangle+\Hc{H(\mathbf p)}"></div>
+    <div class="panel" style="margin-top:14px">
+      <div class="cmp-wrap">
+        <table class="cmp">
+          <tr><th></th><th>softmax (α → 1)</th><th>α‑entmax (α &gt; 1)</th><th>sparsemax (α = 2)</th></tr>
+          <tr><td>entropy <span data-math="\Hc{H(\mathbf p)}"></span></td>
+            <td><span data-math="\Hc{-\sum_i p_i\log p_i}"></span></td>
+            <td><span data-math="\Hc{\frac{1}{\alpha(\alpha-1)}\sum_i\big(p_i-p_i^{\alpha}\big)}"></span></td>
+            <td><span data-math="\Hc{\tfrac12\big(1-\sum_i p_i^2\big)}"></span></td></tr>
+          <tr><td>slope <span data-math="\partial H/\partial p_i"></span> at <span data-math="p_i=0"></span></td>
+            <td><span data-math="+\infty"></span></td>
+            <td><span data-math="\frac{1}{\alpha(\alpha-1)}"></span></td>
+            <td><span data-math="\tfrac12"></span></td></tr>
+          <tr><td>stationarity (<span data-math="p_i>0"></span>)</td>
+            <td><span data-math="z_i-\log p_i-1-\Lc{\lambda}=0"></span></td>
+            <td><span data-math="z_i+\frac{1-\alpha\,p_i^{\alpha-1}}{\alpha(\alpha-1)}-\Lc{\lambda}=0"></span></td>
+            <td><span data-math="z_i+\tfrac12-p_i-\Lc{\lambda}=0"></span></td></tr>
+          <tr><td>solution <span data-math="p_i"></span></td>
+            <td><span data-math="\exp(z_i-\Lc{\tau})"></span></td>
+            <td><span data-math="\big[(\alpha-1)z_i-\Lc{\tau}\big]_+^{1/(\alpha-1)}"></span></td>
+            <td><span data-math="\big[z_i-\Lc{\tau}\big]_+"></span></td></tr>
+          <tr><td>threshold <span data-math="\Lc{\tau}"></span></td>
+            <td><span data-math="\log\sum_j\exp(z_j)"></span><br><span class="fig-note">closed form</span></td>
+            <td>root of <span data-math="f(\Lc{\tau})=0"></span><br><span class="fig-note">found numerically</span></td>
+            <td><span data-math="\frac{\sum_{j\in S}z_j-1}{|S|}"></span><br><span class="fig-note">support S found by sorting</span></td></tr>
+          <tr><td>exact zeros</td>
+            <td class="no">never</td>
+            <td class="yes">when <span data-math="(\alpha-1)z_i\le\Lc{\tau}"></span></td>
+            <td class="yes">when <span data-math="z_i\le\Lc{\tau}"></span></td></tr>
+        </table>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:22px">
+      One more way to see it. Shifting the threshold to <span data-math="\tilde\tau=(\Lc{\tau}+1)/(\alpha-1)"></span>
+      writes every weight as the same function <span data-math="g_\alpha"></span> applied to its score minus the
+      threshold. For softmax that function is the exponential.
+    </p>
+    <div class="math-block" data-math-display="p_i=g_\alpha(z_i-\tilde\tau),\qquad g_\alpha(u)=\big[1+(\alpha-1)\,u\big]_+^{1/(\alpha-1)}\ \xrightarrow{\ \alpha\to 1\ }\ e^{u}"></div>
+    <div class="panel" style="margin-top:14px">
+      <div class="plot-title">The function applied to each score, <span data-math="g_\alpha(u)"></span></div>
+      <div class="legend-row" id="gt-leg"></div>
+      <div id="gateviz"></div>
+      <div class="controls" style="margin-top:12px">
+        <div class="ctl" style="flex:2; min-width:260px">
+          <div class="row"><label>α</label><span class="val" id="gt-av">1.50</span></div>
+          <input type="range" id="gt-a" min="1.0" max="2.0" step="0.01" value="1.5">
+          <div class="scale"><span>1.0 · exp (softmax)</span><span>2.0 · ReLU (sparsemax)</span></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n ink-rose" id="gt-zero">—</div><div class="k">exactly zero for u ≤</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="fig-note">The exponential is positive for every <span data-math="u"></span>. For α &gt; 1 the curve
+      reaches zero at <span data-math="u=-1/(\alpha-1)"></span> and stays there, which is where the exact zeros come
+      from. As α → 1 that point moves to <span data-math="-\infty"></span> and the curve becomes
+      <span data-math="e^u"></span>, the same limit as <span data-math="(1+u/m)^m\to e^u"></span> with
+      <span data-math="m=1/(\alpha-1)"></span>.</p>
+  </div>
+</section>
+
+<!-- ============================================================= 3. ENTMAX (star) ============================================================= -->
+<section id="entmax" data-nav="α-entmax on a sentence">
+  <div class="wrap">
+    <span class="kicker"><span class="dot"></span>8 · Back to the sentence</span>
     <h2 class="title">α‑entmax: one knob from dense to sparse.</h2>
     <p class="lead">
-      α‑entmax replaces softmax with a family indexed by a single parameter <strong>α</strong>. At
-      <strong>α = 1</strong> it <em>is</em> softmax (dense). Push α up and the smallest weights snap to
-      <strong>exact zero</strong> — the model <em>chooses</em> its own support, differently for every query.
+      Now with the eleven scores from the first slide. α‑entmax replaces softmax with a family indexed by a single
+      parameter <strong>α</strong>. At <strong>α = 1</strong> it <em>is</em> softmax (dense). Push α up and the
+      smallest weights snap to <strong>exact zero</strong>, so the model chooses its own support, differently for
+      every query.
     </p>
-    <div class="math-block" data-math-display="\alpha\text{-entmax}(s)=\arg\max_{p\in\triangle}\ \langle p,s\rangle+H^{\mathsf T}_\alpha(p)\qquad\Longrightarrow\qquad p_i=\big[(\alpha-1)\,s_i-\tau\big]_+^{\,1/(\alpha-1)}"></div>
+    <div class="math-block" data-math-display="\alpha\text{-entmax}(\mathbf z)=\arg\max_{\mathbf p\in\triangle^n}\ \langle\mathbf z,\mathbf p\rangle+\Hc{H^{\mathrm T}_\alpha(\mathbf p)}\qquad\Longrightarrow\qquad p_i=\big[(\alpha-1)\,z_i-\tau\big]_+^{\,1/(\alpha-1)}"></div>
     <div class="panel" style="margin-top:18px">
       <div id="entmaxviz"></div>
       <div class="controls" style="margin-top:20px">
@@ -307,20 +761,60 @@
   </div>
 </section>
 
+<!-- ============================================================= SIMPLEX (3D projection) ============================================================= -->
+<section id="simplex" data-nav="Simplex in 3D">
+  <div class="wrap">
+    <span class="kicker"><span class="dot"></span>9 · See it in 3D</span>
+    <h2 class="title">α‑entmax maps scores onto the simplex.</h2>
+    <p class="lead">
+      With three keys the simplex is a triangle, and α‑entmax sends every score vector
+      <span data-math="\mathbf z\in\mathbb R^3"></span> to a point on it. Slide α and watch the whole cloud move.
+      Near α = 1 the points stay in the interior (all three keys kept). Toward α = 2 they slide onto the
+      <strong>edges</strong> (one key zeroed) and the <strong>corners</strong> (two keys zeroed). Drag the
+      triangle to rotate.
+    </p>
+    <div class="math-block" data-math-display="\mathbf p=\arg\max_{\mathbf p\in\triangle^{3}}\ \langle\mathbf z,\mathbf p\rangle+\Hc{H^{\mathrm T}_\alpha(\mathbf p)}\qquad\begin{cases}\alpha\!\to\!1 & \text{softmax, always in the interior}\\[2pt]\alpha\!=\!2 & \text{sparsemax}=\arg\min_{\mathbf p\in\triangle^3}\|\mathbf p-\mathbf z\|_2^2\ \text{(Euclidean projection)}\end{cases}"></div>
+    <div class="panel" style="margin-top:18px">
+      <div id="simplexviz" style="touch-action:none; max-width:520px; margin:0 auto"></div>
+      <div class="controls" style="margin-top:14px">
+        <div class="ctl" style="flex:2; min-width:280px">
+          <div class="row"><label>α&nbsp;<span class="hint">(the Tsallis entropy index)</span></label><span class="val" id="sx-alpha">1.50</span></div>
+          <input type="range" id="sx-slider" min="1.0" max="2.0" step="0.01" value="1.5">
+          <div class="scale"><span>1.0 · softmax (interior)</span><span>2.0 · sparsemax (edges &amp; corners)</span></div>
+        </div>
+        <div class="ctl" style="min-width:170px; flex:1">
+          <div class="row"><label>points</label><span class="val" id="sx-nval">64</span></div>
+          <input type="range" id="sx-nslider" min="2" max="6" step="1" value="4">
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="n" style="color:var(--indigo-d)" id="sx-dense">—</div><div class="k">dense (interior)</div></div>
+          <div class="stat"><div class="n ink-rose" id="sx-sparse">—</div><div class="k">sparse (boundary)</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="fig-note"><span style="color:#94a3b8">●</span> Grey points are score vectors in 3‑D space (the
+      <span style="color:#ef4444">x</span>, <span style="color:#22c55e">y</span>, <span style="color:#3b82f6">z</span>
+      axes are shown); each line joins one to its α‑entmax image on the triangle
+      (<span style="color:var(--indigo-d)">●</span> 3 = interior, <span style="color:var(--amber)">●</span> 2 = edge,
+      <span style="color:var(--rose)">●</span> 1 = corner). Raise α and the landing points slide to the boundary.
+      Drag to rotate in 3‑D; add or remove sampled points.</p>
+  </div>
+</section>
+
 <!-- ============================================================= 4. THRESHOLD ============================================================= -->
 <section id="threshold" data-nav="Threshold τ">
   <div class="wrap">
-    <span class="kicker"><span class="dot"></span>How the zeros happen</span>
+    <span class="kicker"><span class="dot"></span>10 · How the zeros happen</span>
     <h2 class="title">It’s a threshold on the scores.</h2>
     <p class="lead">
       Read the closed form geometrically: raise a waterline <span data-math="\tau"></span> across the (scaled)
       scores. Everything <strong>above</strong> the line survives and is renormalized; everything
       <strong>below</strong> is zero. α controls both the waterline and the curvature above it.
     </p>
-    <div class="callout"><p><strong>Softmax gets τ for free</strong> — it’s just <span data-math="\log\sum_j e^{s_j}"></span>.
+    <div class="callout"><p><strong>Softmax gets τ for free</strong> — it’s just <span data-math="\log\sum_j e^{z_j}"></span>.
       For α‑entmax there is <strong>no closed form</strong>: τ is the root of the equation below. That single fact
       is the whole efficiency story.</p></div>
-    <div class="math-block" data-math-display="f(\tau)=\sum_i \big[(\alpha-1)s_i-\tau\big]_+^{1/(\alpha-1)}-1\;=\;0\qquad(\text{monotone in }\tau\Rightarrow\text{unique root }\tau^\star)"></div>
+    <div class="math-block" data-math-display="f(\tau)=\sum_i \big[(\alpha-1)z_i-\tau\big]_+^{1/(\alpha-1)}-1\;=\;0\qquad(\text{monotone in }\tau\Rightarrow\text{unique root }\tau^\star)"></div>
     <div class="panel" style="margin-top:18px">
       <div id="threshviz"></div>
       <div class="controls" style="margin-top:16px">
@@ -338,9 +832,9 @@
 </section>
 
 <!-- ============================================================= 5-7. ROOT FINDING (bottleneck → AdaSplash → AdaSplash-2) ============================================================= -->
-<section class="stage" id="solver" data-nav="Finding τ">
+<section class="stage" id="solver" data-nav="Finding τ" data-part="Part II · Making it fast">
   <div class="wrap">
-    <span class="kicker"><span class="dot"></span>The bottleneck &amp; the fix</span>
+    <span class="kicker"><span class="dot"></span>Part II · The bottleneck &amp; the fix</span>
     <h2 class="title">Every step, every head: solve <span style="font-family:'Space Grotesk'">f(τ)=0</span>.</h2>
     <p class="lead">
       Because τ needs root‑finding, α‑entmax attention historically <strong>could not keep up</strong> with
@@ -371,7 +865,7 @@
       </div>
       <div class="panel">
         <span class="tag">AdaSplash · ICML 2025</span>
-        <p style="margin:.6rem 0 0; color:#cfd6ef">A hybrid <strong>Halley–bisection</strong> solver: second‑order steps when safe, bisection as a guardrail. <strong>~7× fewer</strong> iterations, plus Triton kernels that skip zero blocks.</p>
+        <p style="margin:.6rem 0 0; color:#cfd6ef">A hybrid <strong>Halley–bisection</strong> solver: second‑order steps when safe, bisection as a guardrail. <strong>~7x fewer</strong> iterations, plus Triton kernels that skip zero blocks.</p>
       </div>
       <div class="panel" style="outline:2px solid rgba(139,92,246,.5)">
         <span class="tag" style="background:rgba(139,92,246,.2); color:#c4b5fd">AdaSplash‑2 · 2026</span>
@@ -420,7 +914,7 @@
       second gift: its <strong>Jacobian is sparse</strong>. The derivative of the weights with respect to the scores
       vanishes off the support, so gradients only ever flow through the tokens that survived.
     </p>
-    <div class="math-block" data-math-display="\frac{\partial\,\alpha\text{-entmax}(s)}{\partial s}=\operatorname{Diag}(u)-\frac{u\,u^\top}{\lVert u\rVert_1},\qquad u_i=p_i^{\,2-\alpha}\ \ \big(u_i=0\ \text{wherever}\ p_i=0\big)"></div>
+    <div class="math-block" data-math-display="\frac{\partial\,\alpha\text{-entmax}(\mathbf z)}{\partial \mathbf z}=\operatorname{Diag}(u)-\frac{u\,u^\top}{\lVert u\rVert_1},\qquad u_i=p_i^{\,2-\alpha}\ \ \big(u_i=0\ \text{wherever}\ p_i=0\big)"></div>
     <div class="panel" style="margin-top:18px">
       <div class="grid g2" style="align-items:center">
         <div id="gradviz" style="max-width:300px; margin:0 auto"></div>
@@ -440,7 +934,7 @@
         </div>
       </div>
     </div>
-    <p class="fig-note">The α‑entmax Jacobian is nonzero only on the <strong>support × support</strong> block (teal).
+    <p class="fig-note">The α‑entmax Jacobian is nonzero only on the <strong>support-by-support</strong> block.
       Push α up: the block — and the backward cost, which scales with it — shrinks with the support.</p>
   </div>
 </section>
@@ -451,7 +945,7 @@
     <span class="kicker"><span class="dot"></span>Turning zeros into speed</span>
     <h2 class="title">Whole blocks vanish — so skip them.</h2>
     <p class="lead">
-      Sparsity is only useful if the hardware exploits it. When an entire 64×64 tile of the attention matrix is
+      Sparsity is only useful if the hardware exploits it. When an entire 64x64 tile of the attention matrix is
       zero, AdaSplash‑2 never loads or computes it. Raise α and watch the causal attention map dissolve into
       skippable blocks — then read off the speedup.
     </p>
@@ -473,7 +967,7 @@
         <h3 style="margin:0 0 4px; font-size:1.15rem; color:#fff">Runtime vs. sparsity</h3>
         <p style="margin:0 0 6px; color:#aeb7d6; font-size:.92rem">Relative speed vs. FlashAttention‑2 (forward+backward), following Fig. 1 of the paper.</p>
         <div id="speedviz"></div>
-        <p class="fig-note">FlashAttention‑2 is flat — it can’t use sparsity. AdaSplash‑2 crosses <strong style="color:#fff">1×</strong> at moderate sparsity and pulls away, roughly <strong style="color:#fff">2×</strong> in the high‑sparsity regime typical of long context.</p>
+        <p class="fig-note">FlashAttention‑2 is flat — it can’t use sparsity. AdaSplash‑2 crosses <strong style="color:#fff">1x</strong> at moderate sparsity and pulls away, roughly <strong style="color:#fff">2x</strong> in the high‑sparsity regime typical of long context.</p>
       </div>
     </div>
   </div>
@@ -486,11 +980,11 @@
     <h2 class="title">Pack the skip‑list into bits.</h2>
     <p class="lead">
       Knowing <em>which</em> blocks are zero only helps if checking is cheap. AdaSplash‑2 records the nonzero blocks
-      in a binary mask and <strong>bit‑packs</strong> it — 32 column‑blocks per <code>int32</code>, a 32× smaller
+      in a binary mask and <strong>bit‑packs</strong> it — 32 column‑blocks per <code>int32</code>, a 32x smaller
       footprint. The kernel then walks only the set bits with a hardware <em>find‑next‑set</em> instruction, jumping
       straight over runs of zeros, in both the forward and the backward pass.
     </p>
-    <div class="math-block" data-math-display="M^{\text{packed}}_{i,\lfloor j/32\rfloor}=\sum_{k=0}^{31} M_{i,\,32\lfloor j/32\rfloor+k}\;2^{k}\qquad\text{one bit per tile pair } \implies 32\times\text{ smaller}"></div>
+    <div class="math-block" data-math-display="M^{\text{packed}}_{i,\lfloor j/32\rfloor}=\sum_{k=0}^{31} M_{i,\,32\lfloor j/32\rfloor+k}\;2^{k}\qquad\text{one bit per tile pair}\implies\text{32x smaller}"></div>
     <div class="panel" style="margin-top:18px">
       <div id="bitmaskviz"></div>
       <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:14px">
@@ -503,8 +997,8 @@
         </div>
       </div>
     </div>
-    <p class="fig-note">Each cell is one tile pair; teal = nonzero (compute it), dark = zero (skip it), and the digit
-      below is its bit. Press play: <em>find‑next‑set</em> lands only on the teal blocks, hopping over the zeros — so
+    <p class="fig-note">Each cell is one tile pair; indigo = nonzero (compute it), dark = zero (skip it), and the digit
+      below is its bit. Press play: <em>find‑next‑set</em> lands only on the indigo blocks, hopping over the zeros — so
       traversal cost scales with the number of nonzeros, not the sequence length.</p>
   </div>
 </section>
@@ -570,10 +1064,11 @@
     <div style="margin-top:40px; border-top:1px solid rgba(255,255,255,.12); padding-top:26px">
       <p style="color:#aeb7d6; font-size:.95rem; margin:0 0 14px">More α‑entmax toys from the same lab:</p>
       <div class="footer-links" style="justify-content:center">
-        <a class="link" href="simplex.html">Simplex geometry</a>
+        <a class="link" href="simplex_v2.html">Simplex explorer</a>
+        <a class="link" href="simplex.html">Support size in 3D</a>
         <a class="link" href="convergence.html">Convergence playground</a>
         <a class="link" href="fractals.html">Fractal τ‑maps</a>
-        <a class="link" href="pos_x_attn.html">Positional × attention</a>
+        <a class="link" href="pos_x_attn.html">Positional encodings and attention</a>
         <a class="link" href="index.html">Viz hub</a>
       </div>
     </div>
@@ -670,13 +1165,22 @@ function addBarGrad(svg, id='barGrad', dark=false){
 /* ============================================================================
    KaTeX render
 ============================================================================ */
+// Colour macros used in the derivations: entropy term, sum-to-one multiplier / threshold, p_i >= 0 multipliers.
+const KX_MACROS = {
+  '\\Hc': '\\textcolor{0f766e}{#1}',
+  '\\Lc': '\\textcolor{6d28d9}{#1}',
+  '\\Mc': '\\textcolor{e11d48}{#1}',
+};
+function kx(tex, el, display){
+  katex.render(tex, el, {throwOnError:false, displayMode:!!display, macros:{...KX_MACROS}});
+}
 function renderMath(){
   if (typeof katex === 'undefined') return;
   document.querySelectorAll('[data-math]').forEach(el=>{
-    try{ katex.render(el.getAttribute('data-math'), el, {throwOnError:false}); }catch(e){}
+    try{ kx(el.getAttribute('data-math'), el, false); }catch(e){}
   });
   document.querySelectorAll('[data-math-display]').forEach(el=>{
-    try{ katex.render(el.getAttribute('data-math-display'), el, {throwOnError:false, displayMode:true}); }catch(e){}
+    try{ kx(el.getAttribute('data-math-display'), el, true); }catch(e){}
   });
 }
 
@@ -880,7 +1384,7 @@ function solverViz(){
   const state = { method:'bisection', iter:0, lo:bLo, hi:bHi, tau:null, done:false, hist:[] };
   const captions = {
     bisection:'Naïve bisection: start from the full analytic bracket and halve. Reaches tolerance after many passes over the scores.',
-    halley:'AdaSplash: a Halley step (using f, f′, f″) leaps toward the root, safeguarded by the bracket. ~7× fewer iterations.',
+    halley:'AdaSplash: a Halley step (using f, f′, f″) leaps toward the root, safeguarded by the bracket. ~7x fewer iterations.',
     hist:'AdaSplash‑2: the on-chip histogram hands the solver a tight bracket, so 1–2 safeguarded steps hit τ* exactly.'
   };
   const startBracket = {
@@ -967,7 +1471,7 @@ function histViz(){
   const gBars=svg.append('g'), gBrk=svg.append('g'), gRoot=svg.append('g');
   svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(6));
   svg.append('text').attr('x',W-m.r).attr('y',H-6).attr('text-anchor','end').attr('class','tokenlabel')
-    .text('score  (α−1)·s');
+    .text('score  (α−1)·z');
 
   function update(bins){
     const edges=d3.range(bins+1).map(i=>xmin+(xmax-xmin)*i/bins);
@@ -1078,7 +1582,7 @@ function speedViz(){
   const x=d3.scaleLinear().domain([0,100]).range([m.l,W-m.r]);
   const y=d3.scaleLinear().domain([0.4,2.3]).range([H-m.b,m.t]);
   svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d=>d+'%'));
-  svg.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d=>d+'×'));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d=>d+'x'));
   // y=1 reference
   svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(1)).attr('y2',y(1))
     .attr('stroke','rgba(255,255,255,.25)').attr('stroke-dasharray','4 4');
@@ -1108,20 +1612,361 @@ function speedViz(){
 function initNav(){
   const secs=[...document.querySelectorAll('section[data-nav]')];
   const rail=document.getElementById('rail');
+  const btns=[];
   secs.forEach((s,i)=>{
+    if (s.dataset.part && i>0){ const sp=document.createElement('div'); sp.className='sep'; rail.appendChild(sp); }
     const b=document.createElement('button'); b.title=s.getAttribute('data-nav');
+    b.setAttribute('aria-label', s.getAttribute('data-nav'));
     b.addEventListener('click',()=> s.scrollIntoView({behavior:'smooth'}));
-    rail.appendChild(b);
+    rail.appendChild(b); btns.push(b);
   });
-  const btns=[...rail.children];
-  const io=new IntersectionObserver(es=>{
-    es.forEach(e=>{ if(e.isIntersecting){ const i=secs.indexOf(e.target);
-      btns.forEach((b,j)=>b.classList.toggle('on',j===i)); } });
-  },{threshold:.5});
-  secs.forEach(s=>io.observe(s));
+  // Contents list in the hero, grouped by part.
+  const toc=document.getElementById('toc');
+  if (toc){
+    let grp=null;
+    secs.forEach(s=>{
+      if (s.dataset.part){
+        const g=document.createElement('div');
+        const h=document.createElement('h3'); h.textContent=s.dataset.part; g.appendChild(h);
+        grp=document.createElement('div'); grp.className='links'; g.appendChild(grp); toc.appendChild(g);
+      }
+      if (!grp) return;
+      const a=document.createElement('a'); a.href='#'+s.id; a.textContent=s.dataset.nav; grp.appendChild(a);
+    });
+  }
+  // The active dot is the last section whose top has passed 40% of the viewport
+  // (sections with an expanded derivation can be taller than the screen).
   const prog=document.getElementById('progress');
-  addEventListener('scroll',()=>{ const h=document.documentElement.scrollHeight-innerHeight;
-    prog.style.width=(100*scrollY/Math.max(1,h))+'%'; },{passive:true});
+  function onScroll(){
+    const h=document.documentElement.scrollHeight-innerHeight;
+    prog.style.width=(100*scrollY/Math.max(1,h))+'%';
+    const lim=innerHeight*0.4; let k=0;
+    secs.forEach((s,i)=>{ if (s.getBoundingClientRect().top<=lim) k=i; });
+    btns.forEach((b,j)=>b.classList.toggle('on',j===k));
+  }
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+  onScroll();
+}
+
+/* ============================================================================
+   STEP-BY-STEP DERIVATIONS — reveal one KKT step at a time (buttons or ← →).
+   Add ?all to the URL to open every derivation fully.
+============================================================================ */
+function initSteppers(){
+  const openAll = new URLSearchParams(location.search).has('all');
+  const ders=[...document.querySelectorAll('.derive')];
+  ders.forEach(d=>{
+    const steps=[...d.querySelectorAll('.step')];
+    steps.forEach((s,i)=>{ const n=s.querySelector('.step-n'); if(n) n.textContent=i+1; });
+    const bNext=d.querySelector('[data-act=next]'), bAll=d.querySelector('[data-act=all]'),
+          bReset=d.querySelector('[data-act=reset]'), count=d.querySelector('.step-count');
+    let shown = openAll ? steps.length : 1;
+    function apply(follow){
+      steps.forEach((s,i)=>s.classList.toggle('shown', i<shown));
+      count.textContent=`step ${shown} of ${steps.length}`;
+      bNext.disabled = shown>=steps.length; bAll.disabled = shown>=steps.length;
+      bReset.disabled = shown<=1;
+      if (follow){ // keep the newest step and the buttons on screen
+        const r=d.querySelector('.derive-ctl').getBoundingClientRect();
+        if (r.bottom>innerHeight-16) window.scrollBy({top:r.bottom-innerHeight+40, behavior:'smooth'});
+      }
+    }
+    d._next=()=>{ if(shown<steps.length){ shown++; apply(true); } };
+    d._prev=()=>{ if(shown>1){ shown--; apply(false); } };
+    bNext.addEventListener('click', d._next);
+    bAll.addEventListener('click', ()=>{ shown=steps.length; apply(false); });
+    bReset.addEventListener('click', ()=>{ shown=1; apply(false);
+      d.closest('section').scrollIntoView({behavior:'smooth'}); });
+    apply(false);
+  });
+  // Arrow keys drive the derivation that is currently on screen.
+  addEventListener('keydown', e=>{
+    if (e.metaKey||e.ctrlKey||e.altKey) return;
+    if (e.key!=='ArrowRight' && e.key!=='ArrowLeft') return;
+    const tag=(e.target.tagName||'').toLowerCase();
+    if (tag==='input'||tag==='textarea'||tag==='select') return;
+    const d=ders.find(x=>{ const r=x.getBoundingClientRect(); return r.top<innerHeight*0.75 && r.bottom>innerHeight*0.2; });
+    if (!d) return;
+    e.preventDefault();
+    (e.key==='ArrowRight'? d._next : d._prev)();
+  });
+}
+
+/* ============================================================================
+   PART I PLOTS
+============================================================================ */
+const C_SCORE='#94a3b8', C_ENT='#0f766e', C_TOT='#4f46e5', C_ZERO='#f43f5e';
+function fmtW(x){                         // a weight as a short label
+  if (x===0) return '0';
+  if (x>=0.0995) return Math.round(x*100)+'%';
+  if (x>=0.001) return (x*100).toFixed(1)+'%';
+  return x.toExponential(1).replace('e-','e−');
+}
+function fmtP(x){                         // a probability for the stat pills
+  if (x===0) return '0';
+  if (x>=0.001) return x.toFixed(3);
+  return x.toExponential(1).replace('e-','e−');
+}
+function texNum(x){                       // a number as TeX, scientific when very large or small
+  if (x===0) return '0';
+  const ax=Math.abs(x);
+  if (ax>=1e4 || ax<1e-3){
+    let e=Math.floor(Math.log10(ax)), mm=(x/Math.pow(10,e)).toFixed(1);
+    if (Math.abs(+mm)>=10){ e+=1; mm=(x/Math.pow(10,e)).toFixed(1); }
+    return `${mm}\\times 10^{${e}}`;
+  }
+  if (ax>=100) return x.toFixed(0);
+  if (ax>=1) return x.toFixed(2);
+  return x.toFixed(3);
+}
+function sigmoid(u){ return 1/(1+Math.exp(-u)); }
+function hShannon(t){ let h=0; if(t>0) h-=t*Math.log(t); if(t<1) h-=(1-t)*Math.log(1-t); return h; }
+function hTsallis(t,a){ return a<1.001 ? hShannon(t) : (1-Math.pow(t,a)-Math.pow(1-t,a))/(a*(a-1)); }
+function gateFn(u,a){ return a<1.001 ? Math.exp(u) : Math.pow(Math.max(0,1+(a-1)*u), 1/(a-1)); }
+function legendHTML(items){
+  return items.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
+}
+
+/* Softmax as you know it: bars + a live "exp over sum of exps" for the tapped token. */
+function softmaxViz(){
+  const el=document.getElementById('smviz'); if(!el) return;
+  const W=el.clientWidth||900, H=290, m={t:24,r:12,b:62,l:12};
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`);
+  addBarGrad(svg,'smGrad');
+  const n=SCORES.length;
+  const x=d3.scaleBand().domain(d3.range(n)).range([m.l,W-m.r]).padding(0.34);
+  const bw=x.bandwidth(), gap=x.step()-bw;
+  let sel=1, theta=1;
+  const selBg=svg.append('rect').attr('y',4).attr('height',H-8).attr('rx',10).attr('fill','rgba(99,102,241,.08)');
+  const bars=svg.selectAll('rect.b').data(d3.range(n)).join('rect').attr('class','b')
+    .attr('x',i=>x(i)).attr('width',bw).attr('rx',Math.min(7,bw/2)).attr('y',H-m.b).attr('height',0)
+    .attr('fill','url(#smGrad)');
+  const pct=svg.selectAll('text.p').data(d3.range(n)).join('text').attr('class','p')
+    .attr('x',i=>x(i)+bw/2).attr('text-anchor','middle')
+    .style('font','600 12px "Space Grotesk"').style('fill',COL.indigoD);
+  svg.selectAll('text.zs').data(SCORES).join('text').attr('class','zs tokenlabel')
+    .attr('x',(d,i)=>x(i)+bw/2).attr('y',H-m.b+16).attr('text-anchor','middle').style('font-size','11px')
+    .text(d=>d.toFixed(1));
+  svg.selectAll('text.tk').data(TOKENS).join('text').attr('class','tk tokenlabel')
+    .attr('x',(d,i)=>x(i)+bw/2).attr('y',H-m.b+34).attr('text-anchor','middle')
+    .attr('transform',(d,i)=>`rotate(20 ${x(i)+bw/2} ${H-m.b+34})`).text(d=>d);
+  svg.selectAll('rect.hit').data(d3.range(n)).join('rect').attr('class','hit')
+    .attr('x',i=>x(i)-gap/2).attr('width',x.step()).attr('y',0).attr('height',H)
+    .attr('fill','transparent').style('cursor','pointer')
+    .on('click',(ev,i)=>{ sel=i; update(); });
+  const live=document.getElementById('sm-live');
+  function update(){
+    const p=softmax(SCORES.map(s=>s/theta));
+    const mx=Math.max(...p);
+    const y=d3.scaleLinear().domain([0,mx*1.12]).range([H-m.b,m.t]);
+    bars.data(p).transition().duration(140)
+      .attr('y',d=>Math.min(y(d),H-m.b-2)).attr('height',d=>Math.max(2,H-m.b-y(d)))
+      .attr('opacity',(d,i)=> i===sel?1:0.72);
+    pct.data(p).transition().duration(140).attr('y',d=>Math.min(y(d),H-m.b-2)-7).text(d=>fmtW(d));
+    selBg.attr('x',x(sel)-gap/2+2).attr('width',x.step()-4);
+    const ex=SCORES.map(s=>Math.exp(s/theta)), S=ex.reduce((a,b)=>a+b,0);
+    document.getElementById('sm-tv').textContent=theta.toFixed(2);
+    document.getElementById('sm-max').textContent=fmtW(mx);
+    document.getElementById('sm-min').textContent=fmtW(Math.min(...p));
+    document.getElementById('sm-zero').textContent=p.filter(v=>v===0).length;
+    if (typeof katex!=='undefined' && live){
+      const one=Math.abs(theta-1)<0.005, z=SCORES[sel];
+      const num = one? `${z.toFixed(1)}` : `${z.toFixed(1)}/${theta.toFixed(2)}`;
+      const den = one? 'z_j' : `z_j/${theta.toFixed(2)}`;
+      const tex=`p_{\\text{${TOKENS[sel]}}}=\\frac{e^{${num}}}{\\sum_{j=1}^{${n}} e^{${den}}}=\\frac{${texNum(ex[sel])}}{${texNum(S)}}=${texNum(p[sel])}`;
+      try{ kx(tex, live, true); }catch(e){}
+    }
+  }
+  document.getElementById('sm-t').addEventListener('input', e=>{ theta=Math.pow(10,+e.target.value); update(); });
+  update();
+}
+
+/* Two scores z = (z1, 0), p = (t, 1-t): the objective along the segment (left) and the
+   optimal p1 as z1 varies (right). kind: 'none' (argmax), 'shannon' (k = θ), 'tsallis' (k = α). */
+function objViz(pre, kind){
+  const elO=document.getElementById(pre+'-obj'), elM=document.getElementById(pre+'-map');
+  if (!elO || !elM) return;
+  const zIn=document.getElementById(pre+'-z'), kIn=document.getElementById(pre+'-k');
+  const W=elO.clientWidth||440, H=256, m={t:14,r:14,b:42,l:44};
+
+  // ---- left: objective along the segment
+  const sO=d3.select(elO).append('svg').attr('viewBox',`0 0 ${W} ${H}`);
+  const xO=d3.scaleLinear().domain([0,1]).range([m.l,W-m.r]);
+  const yO=d3.scaleLinear().range([H-m.b,m.t]);
+  sO.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(xO).ticks(5));
+  const gyO=sO.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`);
+  sO.append('text').attr('class','tokenlabel').attr('x',(m.l+W-m.r)/2).attr('y',H-3).attr('text-anchor','middle').text('t = p₁');
+  const zeroO=sO.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('stroke','#d5d9e6');
+  const pS=sO.append('path').attr('fill','none').attr('stroke',C_SCORE).attr('stroke-width',2);
+  const pE=sO.append('path').attr('fill','none').attr('stroke',C_ENT).attr('stroke-width',2.2);
+  const pT=sO.append('path').attr('fill','none').attr('stroke',C_TOT).attr('stroke-width',3.2);
+  const guide=sO.append('line').attr('stroke-width',1.5).attr('stroke-dasharray','4 4');
+  const dot=sO.append('circle').attr('r',7).attr('stroke','#fff').attr('stroke-width',2);
+  const lab=sO.append('text').style('font','600 12.5px "Space Grotesk"');
+  const entName = kind==='shannon' ? 'entropy θ·H(t)' : 'entropy Hα(t)';
+  document.getElementById(pre+'-leg').innerHTML = kind==='none'
+    ? legendHTML([[C_TOT,'objective z₁·t']])
+    : legendHTML([[C_SCORE,'score term z₁·t'],[C_ENT,entName],[C_TOT,'sum (the objective)']]);
+
+  // ---- right: best p1 as a function of z1
+  const sM=d3.select(elM).append('svg').attr('viewBox',`0 0 ${W} ${H}`);
+  const xM=d3.scaleLinear().domain([-3,3]).range([m.l,W-m.r]);
+  const yM=d3.scaleLinear().domain([0,1]).range([H-m.b,m.t]);
+  const shade=sM.append('g');
+  sM.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(xM).ticks(6));
+  sM.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(yM).ticks(4));
+  sM.append('text').attr('class','tokenlabel').attr('x',(m.l+W-m.r)/2).attr('y',H-3).attr('text-anchor','middle').text('score z₁');
+  const pRef=sM.append('path').attr('fill','none').attr('stroke',C_SCORE).attr('stroke-width',2);
+  const pMap=sM.append('path').attr('fill','none').attr('stroke',C_TOT).attr('stroke-width',3);
+  const mGuide=sM.append('line').attr('stroke-width',1.5).attr('stroke-dasharray','4 4');
+  const mdot=sM.append('circle').attr('r',6.5).attr('stroke','#fff').attr('stroke-width',2);
+  document.getElementById(pre+'-mleg').innerHTML =
+      kind==='none'    ? legendHTML([[C_TOT,'argmax (a step)']])
+    : kind==='shannon' ? legendHTML([[C_TOT,'softmax: 1/(1+e^(−z₁/θ))'],[C_SCORE,'argmax']])
+    :                    legendHTML([[C_TOT,'α‑entmax'],[C_SCORE,'softmax (α = 1)'],['rgba(244,63,94,.35)','one weight exactly 0']]);
+
+  const TS=d3.range(0,1.000001,0.0025), ZS=d3.range(-3,3.000001,0.02);
+  const STEP=[[-3,0],[0,0],[0,1],[3,1]];
+  function reg(t,k){ return kind==='none'?0 : kind==='shannon'? k*hShannon(t) : hTsallis(t,k); }
+  function best(z,k){                         // [p1, p2]; NaN on an exact argmax tie
+    if (kind==='none') return z>1e-9?[1,0]:(z<-1e-9?[0,1]:[NaN,NaN]);
+    if (kind==='shannon') return [sigmoid(z/k), sigmoid(-z/k)];
+    if (k<1.001) return [sigmoid(z), sigmoid(-z)];
+    return entmaxFull([z,0],k).p;
+  }
+  function update(){
+    const z=+zIn.value, k= kIn ? +kIn.value : 1;
+    document.getElementById(pre+'-zv').textContent=z.toFixed(2);
+    if (kIn) document.getElementById(pre+'-kv').textContent=k.toFixed(2);
+    // left
+    const S=TS.map(t=>t*z), E=TS.map(t=>reg(t,k)), T=S.map((v,i)=>v+E[i]);
+    const vals=kind==='none'? T : [...S,...E,...T];
+    const lo=Math.min(0,...vals), hi=Math.max(0,...vals), pad=Math.max(0.15,(hi-lo)*0.14);
+    yO.domain([lo-pad*0.5, hi+pad]);
+    gyO.call(d3.axisLeft(yO).ticks(5));
+    zeroO.attr('y1',yO(0)).attr('y2',yO(0));
+    const L=arr=>d3.line().x((v,i)=>xO(TS[i])).y(v=>yO(v))(arr);
+    pS.attr('d', kind==='none'? null : L(S));
+    pE.attr('d', kind==='none'? null : L(E));
+    pT.attr('d', L(T));
+    const [p1,p2]=best(z,k);
+    const edge = kind==='tsallis' && (p1===0 || p2===0);
+    const col = edge ? C_ZERO : C_TOT;
+    if (isNaN(p1)){
+      dot.attr('opacity',0); guide.attr('opacity',0);
+      lab.attr('x',(xO(0)+xO(1))/2).attr('y',yO(0)-12).attr('text-anchor','middle').style('fill',C_TOT)
+        .text('a tie: every t is optimal');
+    } else {
+      const vb=p1*z+reg(p1,k);
+      dot.attr('opacity',1).attr('cx',xO(p1)).attr('cy',yO(vb)).attr('fill',col);
+      guide.attr('opacity',1).attr('x1',xO(p1)).attr('x2',xO(p1)).attr('y1',yO(vb)).attr('y2',H-m.b).attr('stroke',col);
+      const anchor = p1>0.72?'end':(p1<0.28?'start':'middle'), dx = anchor==='end'?-12:(anchor==='start'?12:0);
+      const txt = edge ? (p2===0 ? 't* = 1, so p₂ = 0 exactly' : 't* = 0, so p₁ = 0 exactly')
+                       : `t* = ${p1.toFixed(3)}`;
+      lab.attr('x',xO(p1)+dx).attr('y',yO(vb)-12).attr('text-anchor',anchor).style('fill',col).text(txt);
+    }
+    // right
+    const LM=d3.line().x(d=>xM(d[0])).y(d=>yM(d[1]));
+    pMap.attr('d', kind==='none' ? LM(STEP) : LM(ZS.map(zz=>[zz,best(zz,k)[0]])));
+    pRef.attr('d', kind==='shannon' ? LM(STEP) : kind==='tsallis' ? LM(ZS.map(zz=>[zz,sigmoid(zz)])) : null);
+    let regions=[];
+    if (kind==='tsallis' && k>=1.001){ const zc=1/(k-1); if (zc<3) regions=[[zc,3,'p₂ = 0'],[-3,-zc,'p₁ = 0']]; }
+    shade.selectAll('rect').data(regions).join('rect')
+      .attr('x',d=>xM(d[0])).attr('width',d=>xM(d[1])-xM(d[0])).attr('y',m.t).attr('height',H-m.b-m.t)
+      .attr('fill','rgba(244,63,94,.09)');
+    shade.selectAll('text').data(regions).join('text')   // label where the curve is not: bottom for p2 = 0, top for p1 = 0
+      .attr('x',d=>(xM(d[0])+xM(d[1]))/2).attr('y',d=> d[0]>0 ? H-m.b-10 : m.t+14).attr('text-anchor','middle')
+      .style('font','600 11px "Space Grotesk"').style('fill',C_ZERO)
+      .attr('opacity',d=> xM(d[1])-xM(d[0])>44 ? 1 : 0).text(d=>d[2]);
+    const pm = isNaN(p1) ? 0.5 : p1;
+    mdot.attr('cx',xM(z)).attr('cy',yM(pm)).attr('fill',col);
+    mGuide.attr('x1',xM(z)).attr('x2',xM(z)).attr('y1',yM(pm)).attr('y2',H-m.b).attr('stroke',col);
+    // stats
+    const e1=document.getElementById(pre+'-p1'), e2=document.getElementById(pre+'-p2');
+    e1.textContent = isNaN(p1) ? 'any' : fmtP(p1);
+    e2.textContent = isNaN(p2) ? 'any' : fmtP(p2);
+    e1.style.color = p1===0 ? C_ZERO : ''; e2.style.color = p2===0 ? C_ZERO : '';
+  }
+  zIn.addEventListener('input', update);
+  if (kIn) kIn.addEventListener('input', update);
+  update();
+}
+
+/* Tsallis entropy of (t, 1-t) for a few α, the current α, and its tangent at t = 0. */
+function tsallisViz(){
+  const el=document.getElementById('tsviz'); if(!el) return;
+  const aIn=document.getElementById('ts-a');
+  const W=el.clientWidth||900, H=300, m={t:16,r:16,b:42,l:44};
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`);
+  const x=d3.scaleLinear().domain([0,1]).range([m.l,W-m.r]);
+  const y=d3.scaleLinear().domain([0,0.75]).range([H-m.b,m.t]);
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(5));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5));
+  svg.append('text').attr('class','tokenlabel').attr('x',(m.l+W-m.r)/2).attr('y',H-3).attr('text-anchor','middle').text('t');
+  const T=d3.range(0,1.000001,0.002);
+  const L=a=>d3.line().x(t=>x(t)).y(t=>y(hTsallis(t,a)))(T);
+  const refs=[[1,'#94a3b8','Shannon (α = 1)'],[1.5,'#f59e0b','α = 1.5'],[2,'#10b981','α = 2']];
+  refs.forEach(([a,c])=> svg.append('path').attr('fill','none').attr('stroke',c).attr('stroke-width',1.8).attr('d',L(a)));
+  const cur=svg.append('path').attr('fill','none').attr('stroke',C_TOT).attr('stroke-width',3.4);
+  const tan=svg.append('line').attr('stroke',C_ENT).attr('stroke-width',2);
+  const tanLab=svg.append('text').style('font','600 12px "Space Grotesk"').style('fill',C_ENT);
+  document.getElementById('ts-leg').innerHTML =
+    legendHTML([...refs.map(r=>[r[1],r[2]]), [C_TOT,'current α'], [C_ENT,'tangent at t = 0']]);
+  function update(){
+    const a=+aIn.value;
+    document.getElementById('ts-av').textContent=a.toFixed(2);
+    cur.attr('d',L(a));
+    const slope = a<1.001 ? Infinity : 1/(a-1), ymax=0.7;
+    if (isFinite(slope)){
+      const t1=Math.min(0.32, ymax/slope);
+      tan.attr('x1',x(0)).attr('y1',y(0)).attr('x2',x(t1)).attr('y2',y(slope*t1));
+      tanLab.attr('x',x(t1)+8).attr('y',y(slope*t1)+4).attr('text-anchor','start').text(`slope ${slope.toFixed(2)}`);
+    } else {
+      tan.attr('x1',x(0)).attr('y1',y(0)).attr('x2',x(0)).attr('y2',y(ymax));
+      tanLab.attr('x',x(0)+8).attr('y',y(ymax)+4).attr('text-anchor','start').text('slope ∞');
+    }
+    document.getElementById('ts-slope').textContent = isFinite(slope) ? slope.toFixed(2) : '∞';
+    document.getElementById('ts-max').textContent = hTsallis(0.5,a).toFixed(3);
+  }
+  aIn.addEventListener('input', update);
+  update();
+}
+
+/* g_α(u) = [1 + (α-1) u]_+^{1/(α-1)}, with exp as the α → 1 limit. */
+function gateViz(){
+  const el=document.getElementById('gateviz'); if(!el) return;
+  const aIn=document.getElementById('gt-a');
+  const W=el.clientWidth||900, H=296, m={t:14,r:16,b:42,l:40};
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`);
+  const x=d3.scaleLinear().domain([-4,2]).range([m.l,W-m.r]);
+  const y=d3.scaleLinear().domain([0,3]).range([H-m.b,m.t]);
+  svg.append('defs').append('clipPath').attr('id','gateClip').append('rect')
+    .attr('x',m.l).attr('y',m.t-2).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b+4);
+  svg.append('g').attr('class','axis').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(7));
+  svg.append('g').attr('class','axis').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4));
+  svg.append('text').attr('class','tokenlabel').attr('x',(m.l+W-m.r)/2).attr('y',H-3).attr('text-anchor','middle').text('u = score − threshold');
+  const U=d3.range(-4,2.000001,0.01);
+  const L=a=>d3.line().x(u=>x(u)).y(u=>y(Math.min(gateFn(u,a),3.5)))(U);
+  const g=svg.append('g').attr('clip-path','url(#gateClip)');
+  const refs=[[1,'#94a3b8','exp (α = 1)'],[1.5,'#f59e0b','α = 1.5'],[2,'#10b981','α = 2']];
+  refs.forEach(([a,c])=> g.append('path').attr('fill','none').attr('stroke',c).attr('stroke-width',1.8).attr('d',L(a)));
+  const cur=g.append('path').attr('fill','none').attr('stroke',C_TOT).attr('stroke-width',3.4);
+  const zdot=svg.append('circle').attr('r',6).attr('fill',C_ZERO).attr('stroke','#fff').attr('stroke-width',2);
+  const zlab=svg.append('text').style('font','600 12px "Space Grotesk"').style('fill',C_ZERO).attr('text-anchor','middle');
+  document.getElementById('gt-leg').innerHTML = legendHTML([...refs.map(r=>[r[1],r[2]]), [C_TOT,'current α']]);
+  function update(){
+    const a=+aIn.value;
+    document.getElementById('gt-av').textContent=a.toFixed(2);
+    cur.attr('d',L(a));
+    const u0 = a<1.001 ? -Infinity : -1/(a-1);
+    const vis = isFinite(u0) && u0>=-4;
+    zdot.attr('opacity',vis?1:0).attr('cx',x(Math.max(u0,-4))).attr('cy',y(0));
+    zlab.attr('opacity',vis?1:0).attr('x',x(Math.max(u0,-4))).attr('y',y(0)-12).text(vis?`u = ${u0.toFixed(2)}`:'');
+    document.getElementById('gt-zero').textContent = isFinite(u0) ? u0.toFixed(2) : 'never';
+  }
+  aIn.addEventListener('input', update);
+  update();
 }
 
 /* ============================================================================
@@ -1297,7 +2142,9 @@ function helmetViz(){
 
 function boot(){
   renderMath();
-  heroViz(); simplexViz(); dispViz(); entmaxViz(); threshViz();
+  heroViz(); softmaxViz(); objViz('am','none'); objViz('sh','shannon'); initSteppers();
+  tsallisViz(); objViz('zr','tsallis'); gateViz();
+  simplexViz(); dispViz(); entmaxViz(); threshViz();
   solverViz(); histViz(); gradViz(); blockViz(); speedViz(); bitmaskViz();
   rulerViz(); helmetViz(); initNav();
 }
