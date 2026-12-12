@@ -201,7 +201,7 @@
     </h1>
     <p class="font-head text-xl sm:text-2xl text-left mb-6" style="color:var(--teal)">Part 1 · A short history, and why top-k is only one branch</p>
     <p class="text-lg leading-relaxed mb-6" style="color:var(--muted)">
-      Sparse attention is older than transformers, and keeping the top-\(k\) tokens is only one way of doing
+      Sparse attention has a long history, and keeping the top-\(k\) tokens is only one way of doing
       it. In this post I go over what makes attention sparse, the main families of methods (hard attention, fixed
       patterns, top-\(k\) selection, and sparse normalizers like sparsemax and entmax), and how people tried to
       make each of them fast.
@@ -235,7 +235,7 @@
             <li><a href="#llm">3.7. Long-context LLMs</a></li>
           </ul>
         </li>
-        <li><a href="#forgotten">4. Why sparse normalizers are often left out</a></li>
+        <li><a href="#offer">4. What sparse normalizers offer</a></li>
         <li><a href="#next">5. What Parts 2 and 3 cover</a></li>
         <li><a href="#refs">References</a></li>
       </ul>
@@ -255,20 +255,17 @@
         In all three, a selector scores the context, keeps the top-\(k\) tokens or blocks, and softmax is applied only
         to those. They are great pieces of engineering, and I spend a good part of
         <a href="sparse-attention-part-3.html#frontier">Part 3</a> on how DSA and MiniMax’s MSA train their selectors.
-        But sparse attention has been around for much longer than these models, and in some form since before
-        transformers.
+        They are also part of a longer line of work, which started before transformers and has more branches than
+        top-\(k\).
       </p>
       <p>
-        Some dates help here. Martins and Astudillo put sparsemax on arXiv on 5 February 2016, about sixteen months
-        before the transformer paper. The title already says what it was for: <em>From Softmax to Sparsemax: A
-        Sparse Model of Attention and Multi-Label Classification</em>
-        <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>. In October of the
-        same year, Sparse Access Memory read from a neural memory through an approximate nearest-neighbour index that
+        Here are three examples from that line of work. Sparsemax was proposed in 2016 as a sparse model of
+        attention, with a normalizer that can give exactly zero weight to some of the keys
+        <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>. In the same
+        year, Sparse Access Memory read from a neural memory through an approximate nearest-neighbour index that
         returned only a few rows <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>.
-        Top-\(k\) attention inside a transformer reached arXiv in December 2019 (an earlier version had been
-        submitted to ICLR 2020 that September), and that paper already compared it with
-        sparsemax and entmax <a class="cite" href="https://arxiv.org/abs/1912.11637">(Zhao et al., 2019)</a>.
-        DeepSeek-V3.2-Exp was released in September 2025.
+        And when top-\(k\) attention was tried inside a transformer in 2019, the paper compared it with sparsemax
+        and entmax <a class="cite" href="https://arxiv.org/abs/1912.11637">(Zhao et al., 2019)</a>.
       </p>
       <p>
         Why does this matter for a series that is mostly about math and kernels? If we take “sparse attention” to
@@ -279,8 +276,8 @@
         things:
       </p>
       <ul class="pts">
-        <li><strong>Sparse attention is older than transformers.</strong> Hard attention, local attention windows,
-          sparse normalizers and top-\(k\) memory reads all came before it.</li>
+        <li><strong>Sparse attention has a long history.</strong> Hard attention, local attention windows,
+          sparse normalizers and top-\(k\) memory reads were all in use before transformers.</li>
         <li><strong>Top-\(k\) is one way to make attention sparse.</strong> Fixed patterns, hard attention and sparse
           normalizers like sparsemax and α-entmax choose the support in different ways, and that affects how the model
           learns.</li>
@@ -299,12 +296,10 @@
         Part 3 is about finding the support and exploiting it.
       </p>
       <p>
-        Two caveats before we start. First, I work on one of these families, since most of my papers are about sparsemax,
+        One caveat before we start. I work on one of these families, since most of my papers are about sparsemax,
         entmax, and how to make them fast. I tried to be fair to the other families, but keep that in mind while
-        reading. Second, this is a narrative review and not a systematic one. When I say something came “first,” I
-        mean it is the earliest example I could find under the definition I give, dated by its first public version.
-        There may well be earlier work in neuroscience, on associative memories, or in venues I did not search, and I
-        am happy to be corrected.
+        reading. This is also a narrative review and not a systematic one, so the papers I mention are a selection,
+        and I am happy to hear about work that I missed.
       </p>
       <p>
         <strong>Notation.</strong> Query \(i\) has scores \(z_{ij}\) over the keys it may attend to. A normalizing
@@ -337,7 +332,8 @@
       </p>
       <ul class="pts">
         <li><strong>Hard attention</strong> picks a single key, so \(|\mathcal S_i|=1\). There are two versions, and they are
-          not the same thing. The stochastic one <em>samples</em> a key. Each sample is one-hot, but the distribution
+          not the same thing. The stochastic one <em>samples</em> a key
+          <a class="cite" href="https://arxiv.org/abs/1502.03044">(Xu et al., 2015)</a>. Each sample is one-hot, but the distribution
           it is drawn from is usually a dense softmax. The deterministic one takes the argmax, which is top-\(k\)
           with \(k=1\). Either way the choice is discrete, so training needs REINFORCE-style estimators, supervision
           on which key to pick, or marginalizing over all the choices.</li>
@@ -345,8 +341,10 @@
         <li><strong>Top-\(k\) selection</strong> lets the content decide which keys, and a budget \(k\) decide how
           many: \(\mathcal S_i=\operatorname{TopK}(\mathbf z_i,k)\). Block variants pick \(k\) blocks instead of \(k\)
           tokens.</li>
-        <li><strong>Sparse normalizers</strong> let the content decide both. Sparsemax and α-entmax return
-          \(\mathcal S_i=\{j:(\alpha-1)z_{ij}>\tau_i\}\), where \(\tau_i\) is a threshold chosen so that the weights sum to one
+        <li><strong>Sparse normalizers</strong> let the content decide both. Sparsemax keeps the keys whose score
+          is above a threshold, \(\mathcal S_i=\{j:z_{ij}>\tau_i\}\), where \(\tau_i\) is set so that the weights
+          sum to one <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins &amp; Astudillo, 2016)</a>.
+          α-entmax generalizes sparsemax, and its condition is \((\alpha-1)z_{ij}>\tau_i\)
           <a class="cite" href="https://arxiv.org/abs/1905.05702">(Peters, Niculae &amp; Martins, 2019)</a>. So the
           number of nonzeros comes out of the computation instead of being fixed beforehand.</li>
       </ul>
@@ -387,20 +385,21 @@
         In practice, systems often combine several of these. NSA uses a sliding window, selected blocks and a
         compressed branch together <a class="cite" href="https://arxiv.org/abs/2502.11089">(Yuan et al., 2025)</a>.
         DashAttention uses entmax to route blocks
-        <a class="cite" href="https://arxiv.org/abs/2605.18753">(Huang et al., 2026)</a>, and you can also cap
-        sparsemax at \(k\) nonzeros (<a href="sparse-attention-part-2.html#compose">Part 2 §5.1</a>). So the four categories
+        <a class="cite" href="https://arxiv.org/abs/2605.18753">(Huang et al., 2026)</a>, and top-\(k\) sparsemax limits
+        sparsemax to at most \(k\) nonzeros (<a href="sparse-attention-part-2.html#compose">Part 2 §5.1</a>). So the four categories
         above describe mechanisms rather than whole papers.
       </p>
       <p>
-        These four are how I organize this post, and they do not cover everything. Three other rules are worth
-        naming. <strong>Top-\(p\) selection</strong> keeps the smallest set of keys whose softmax weights add up to
-        at least \(p\) <a class="cite" href="https://arxiv.org/abs/2502.02770">(Lin et al., 2025)</a>. The number of
-        keys then depends on the scores, as with entmax, but the set is still chosen by a hard rule, as with
-        top-\(k\). A key at the boundary goes from a small positive weight, at most \(1-p\), to exactly zero. A
-        <strong>fixed threshold</strong> on the scores is another option. ReLU-based attention gives zero weight to
-        every key with a negative score and does not normalize the rest (<a href="#program">§3.4</a>). And with
-        <strong>hashing or clustering</strong>, a query attends to the keys that fall in its own bucket or cluster,
-        as in Reformer and the Routing Transformer (<a href="#transformers">§3.5</a>).
+        These four are how I organize this post, and they do not cover everything. <strong>Top-\(p\)
+        selection</strong> keeps the smallest set of keys whose softmax weights add up to at least \(p\)
+        <a class="cite" href="https://arxiv.org/abs/2502.02770">(Lin et al., 2025)</a>, the same rule that nucleus
+        sampling applies to the next-token distribution
+        <a class="cite" href="https://arxiv.org/abs/1904.09751">(Holtzman et al., 2020)</a>. The number of keys
+        then depends on the scores, as with entmax, but the set is still chosen by a hard rule, as with top-\(k\).
+        A key at the boundary goes from a small positive weight, at most \(1-p\), to exactly zero. Other rules use a
+        fixed threshold on the scores, as in ReLU-based attention (<a href="#program">§3.4</a>), or hashing and
+        clustering, where a query attends to the keys in its own bucket or cluster
+        (<a href="#transformers">§3.5</a>).
       </p>
 
       <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="candidates">2.2. Candidate set versus support</h3>
@@ -430,8 +429,7 @@
           <tr><td>Longformer</td><td>positional pattern</td><td>softmax</td><td>\(=\mathcal C_i\)</td></tr>
           <tr><td>DeepSeek’s DSA</td><td>top-\(k\) of a learned indexer</td><td>softmax</td><td>\(=\mathcal C_i\)</td></tr>
           <tr><td>α-entmax attention</td><td>all eligible keys</td><td>α-entmax</td><td>\(\subseteq \mathcal C_i\), set by the scores</td></tr>
-          <tr><td>Sparsefinder</td><td>predicted support</td><td>α-entmax</td><td>\(\subseteq \mathcal C_i\); exact if \(\mathcal C_i\) covers the full support</td></tr>
-          <tr><td>Capped sparsemax</td><td>top-\(k\) of the scores</td><td>sparsemax</td><td>\(\subseteq \mathcal C_i\), at most \(k\)</td></tr>
+          <tr><td>Top-\(k\) sparsemax</td><td>top-\(k\) of the scores</td><td>sparsemax</td><td>\(\subseteq \mathcal C_i\), at most \(k\)</td></tr>
         </tbody>
       </table>
       </div>
@@ -479,8 +477,7 @@
         the \(k\)-th and \((k+1)\)-th scores swap. Swaps among the selected keys, or among the excluded ones, do
         not cause a jump. Sparsemax and α-entmax are
         continuous everywhere. They have simple closed-form Jacobians wherever they are differentiable, and a weight
-        goes to zero gradually instead of all at once. Both kinds of maps are differentiable almost everywhere, so
-        “differentiable” does not really separate them, but “continuous” does. That is why I prefer to call sparsemax
+        goes to zero gradually instead of all at once. That is why I prefer to call sparsemax
         and entmax <em>continuous</em> sparse maps.
       </p>
       <p>
@@ -522,32 +519,12 @@
         Done exhaustively, exact top-\(k\) needs all the scores to know which \(k\) are the largest, and exact entmax
         needs all the scores to know where the threshold is. (With certified bounds on the scores, or a search
         structure over the keys, an exact method does not have to compute every score. Several methods in Section 3.6
-        and in Part 3 work this way.) Table 3 shows what this means asymptotically.
-      </p>
-      <div class="tbl-scroll" tabindex="0" role="region" aria-label="Attention cost by strategy">
-      <table class="taxo" style="max-width:560px">
-        <thead><tr><th scope="col">Strategy</th><th scope="col">Attention cost</th></tr></thead>
-        <tbody>
-          <tr><td>Dense softmax</td><td>\(O(n^2)\)</td></tr>
-          <tr><td>Sparsemax / entmax on dense scores</td><td>\(O(n^2)\)<span class="mref">a</span></td></tr>
-          <tr><td>Exhaustive exact top-\(k\)</td><td>at least \(O(n^2)\) to compute the scores</td></tr>
-          <tr><td>Local window of size \(w\)</td><td>\(O(nw)\)</td></tr>
-          <tr><td>Sparse Transformer (strided)</td><td>\(O(n\sqrt n)\)</td></tr>
-          <tr><td>Reformer (LSH buckets)</td><td>\(O(n\log n)\)<span class="mref">b</span></td></tr>
-          <tr><td>Routing Transformer (\(k\)-means)</td><td>\(O(n^{1.5})\)<span class="mref">b</span></td></tr>
-          <tr><td>Longformer (window + \(g\) global tokens)</td><td>\(O(n(w+g))\)</td></tr>
-          <tr><td>BigBird (window + global + random)</td><td>\(O(n)\)<span class="mref">c</span></td></tr>
-        </tbody>
-      </table>
-      </div>
-      <p class="fig-caption" style="margin-top:-8px">
-        Table 3. Typical costs, ignoring the head dimension and constants.
-        <span class="mref">a</span> With a linear-time or fixed-iteration solver for each row; sort-based solvers add a
-        log factor. <span class="mref">b</span> If bucket or cluster sizes behave as each paper assumes.
-        <span class="mref">c</span> With a constant number of window, global and random keys per query.
+        and in Part 3 work this way.)
       </p>
       <p>
-        What decides the asymptotic cost is how the support is found, and not which normalizer is used. This is also
+        So what decides the asymptotic cost is how the support is found, and not which normalizer is used. A local
+        window of size \(w\) costs \(O(nw)\), while sparsemax, entmax and exhaustive top-\(k\) all stay at
+        \(O(n^2)\) as long as they compute every score. This is also
         why “sparse attention” and “efficient attention” mean different things. Section 3.6 covers work on finding
         content-dependent supports cheaply, and Part 3 goes into the kernels.
       </p>
@@ -618,8 +595,11 @@
         Two more works fit here. <a class="cite" href="https://arxiv.org/abs/1508.04025">Luong, Pham &amp;
         Manning (2015)</a> proposed <em>local</em> attention, which only looks at a window around a predicted source
         position, an early example of a structural restriction in NLP. And monotonic hard attention made attention
-        cheap for transduction tasks, first for morphological inflection
-        <a class="cite" href="https://arxiv.org/abs/1611.01487">(Aharoni &amp; Goldberg, 2017)</a> and then with
+        cheap for transduction tasks. Online segment-to-segment transduction treated the alignment as a latent
+        variable that is marginalized exactly during training
+        <a class="cite" href="https://arxiv.org/abs/1609.08194">(Yu, Buys &amp; Blunsom, 2016)</a>, and later work
+        used hard monotonic attention for morphological inflection
+        <a class="cite" href="https://arxiv.org/abs/1611.01487">(Aharoni &amp; Goldberg, 2017)</a> and for
         linear-time online decoding <a class="cite" href="https://arxiv.org/abs/1704.00784">(Raffel et al., 2017)</a>.
       </p>
 
@@ -639,8 +619,8 @@
       <p>
         Its output can have exact zeros, and the number of nonzeros depends on the input. Its Jacobian has a closed
         form, so it can be trained with ordinary backpropagation, without sampling and without a separate selector. The
-        paper also derived the matching loss and used sparse attention for natural language inference. The
-        projection itself is much older than the paper, as I explain in <a href="#classical">§3.3</a>.
+        paper also derived the matching loss and used sparse attention for natural language inference. Projecting onto the simplex was already a well-studied problem in optimization, as I explain in
+        <a href="#classical">§3.3</a>.
       </p>
       <p>
         <strong>Sparse Access Memory</strong> tackled a different problem, which was reading from a neural memory with \(N\)
@@ -655,7 +635,6 @@
         This is basically the same structure as today’s indexer-based sparse attention. A cheap index proposes
         candidates without gradients, and the expensive differentiable computation runs only on those. Sparsemax has
         the structure of the other family, where there is no index and the normalizer itself decides which keys get zero.
-        Both came before transformers.
       </p>
 
       <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="classical">3.3. An older problem: splitting a fixed budget</h3>
@@ -670,7 +649,7 @@
       </p>
       <p>
         The simplest version asks for the point of the simplex closest to a score vector, which is exactly sparsemax.
-        The answer is \([z_j-\tau]_+\). In words, subtract a threshold, clip at zero, and choose \(\tau\) so that the result
+        The answer is \([z_j-\tau]_+\). In words, subtract a threshold and clip at zero, with \(\tau\) set so that the result
         sums to one. This is often called <em>water-filling</em>, a name that comes from information theory, where the
         same rule allocates power across parallel Gaussian channels
         <a class="cite" href="https://onlinelibrary.wiley.com/doi/book/10.1002/047174882X">(Cover &amp; Thomas, 2006)</a>.
@@ -718,10 +697,11 @@
         <a class="cite" href="https://arxiv.org/abs/1705.07704">Niculae &amp; Blondel (2017)</a> wrote attention as
         a regularized argmax, \(\arg\max_{\mathbf p\in\triangle^n}\langle\mathbf z,\mathbf p\rangle-\Omega(\mathbf p)\),
         so that softmax, sparsemax and new structured maps like fusedmax (which prefers contiguous segments) all
-        correspond to different choices of the regularizer \(\Omega\). Constrained versions put upper bounds on the
-        attention weights, for easy-first tagging
-        <a class="cite" href="https://aclanthology.org/D17-1036/">(Martins &amp; Kreutzer, 2017)</a> and for modeling
-        fertility in machine translation
+        correspond to different choices of the regularizer \(\Omega\). Constrained softmax puts upper bounds on the
+        attention weights, so that every word gets the same total attention over the decoding steps, and it was
+        used to build a fully differentiable easy-first tagger
+        <a class="cite" href="https://aclanthology.org/D17-1036/">(Martins &amp; Kreutzer, 2017)</a>. Constrained
+        sparsemax applied the same idea to model fertility in machine translation
         <a class="cite" href="https://arxiv.org/abs/1805.08241">(Malaviya, Ferreira &amp; Martins, 2018)</a>.
         <a class="cite" href="https://arxiv.org/abs/1810.11975">Laha et al. (2018)</a> proposed sparse maps where the
         amount of sparsity can be controlled. In parallel, structured attention networks had used the marginals of a
@@ -737,7 +717,7 @@
         &amp; Martins, 2019)</a>. A few months later, the Adaptively Sparse Transformer replaced softmax with α-entmax
         in every attention head, with a separate learned α for each head
         <a class="cite" href="https://arxiv.org/abs/1909.00015">(Correia, Niculae &amp; Martins, 2019)</a>.
-        As far as I know, it was the first transformer with content-dependent sparse attention everywhere, with exact zeros,
+        Its attention is content-dependent in every layer, with exact zeros,
         a support size that changes with the input, and a level of sparsity learned from the task loss. It also showed
         that different heads end up with very different amounts of sparsity, which I come back to in
         <a href="sparse-attention-part-2.html#fixedalso">Part 2 §6.2</a>.
@@ -766,7 +746,7 @@
         <a class="cite" href="https://arxiv.org/abs/1710.10903">(Veličković et al., 2018)</a>.
       </p>
       <p>
-        The earliest implementation of a sparse transformer for sequences that I could find is from January 2018, for
+        An early sparse transformer for sequences came in January 2018, for
         generating Wikipedia articles from long source documents
         <a class="cite" href="https://arxiv.org/abs/1801.10198">(Liu et al., 2018)</a>. Its decoder alternates
         <em>local</em> attention, within blocks of 256 tokens, with <em>memory-compressed</em> attention, where keys and
@@ -798,16 +778,16 @@
         <a class="cite" href="https://arxiv.org/abs/1907.05242">(Lample et al., 2019)</a>.
       </p>
       <p>
-        In 2020, content-dependent routing became subquadratic, using locality-sensitive hashing
-        <a class="cite" href="https://arxiv.org/abs/2001.04451">(Reformer; Kitaev, Kaiser &amp; Levskaya, 2020)</a>,
-        online \(k\)-means <a class="cite" href="https://arxiv.org/abs/2003.05997">(Routing Transformer; Roy et al.,
-        2021)</a>, and learned block sorting
-        <a class="cite" href="https://arxiv.org/abs/2002.11296">(Sparse Sinkhorn Attention; Tay et al., 2020)</a>.
-        Meanwhile, sliding windows with global tokens
+        In 2020, sliding windows with global tokens
         <a class="cite" href="https://arxiv.org/abs/2004.05150">(Longformer; Beltagy, Peters &amp; Cohan, 2020)</a>
         and window, global and random patterns
         <a class="cite" href="https://arxiv.org/abs/2007.14062">(BigBird; Zaheer et al., 2020)</a> became the standard
-        choice for long documents. Figure 4 shows these patterns side by side.
+        choice for long documents. Content-dependent routing also became subquadratic that year, by attending
+        within hash buckets
+        <a class="cite" href="https://arxiv.org/abs/2001.04451">(Reformer; Kitaev, Kaiser &amp; Levskaya, 2020)</a>
+        or within clusters
+        <a class="cite" href="https://arxiv.org/abs/2003.05997">(Routing Transformer; Roy et al., 2021)</a>.
+        Figure 4 shows these patterns side by side.
       </p>
 
       <!-- FIGURE 4 -->
@@ -858,18 +838,14 @@
       <p>
         I think this explains a lot of what happened next. In 2019, sparse normalizers gave exact and adaptive zeros,
         but they were slower than softmax, and their implementations did not skip any work. It makes sense that people
-        who cared about efficiency went with top-\(k\) and fixed patterns. At that time, the efficient-attention
-        papers were still aware of sparse normalizers. For example, the related work of the Routing Transformer
-        discusses sparsemax variants and entmax as content-based sparse attention
-        <a class="cite" href="https://arxiv.org/abs/2003.05997">(Roy et al., 2021)</a>. The speed gap was real, and
+        who cared about efficiency went with top-\(k\) and fixed patterns. The speed gap was real, and
         Section 3.6 and Part 3 describe how it got smaller.
       </p>
 
       <h3 class="font-head text-2xl font-semibold mt-10 mb-4" id="predict">3.6. Predicting the support</h3>
       <p>
         If the support depends on the content, you need to find it before you can skip anything. Around 2020 and 2021,
-        two groups of papers worked on this, and I think they are closer to today’s indexers than people usually
-        realize.
+        two groups of papers worked on this, and their ideas are close to today’s indexers.
       </p>
       <p>
         The first group came from computer architecture. A³ searched approximately for the keys likely to get large
@@ -877,15 +853,14 @@
         <a class="cite" href="https://arxiv.org/abs/2002.10941">(Ham et al., 2020)</a>. SpAtten pruned unimportant
         tokens and heads on the fly with a top-\(k\) engine, and only fetched low-order bits when needed
         <a class="cite" href="https://arxiv.org/abs/2012.09852">(Wang, Zhang &amp; Han, 2021)</a>. And a 2021 paper
-        called <em>Transformer Acceleration with Dynamic Sparse Attention</em> (DSA for short, four years before
-        DeepSeek used the same acronym) predicted the attention pattern from low-rank, low-precision approximations of
+        called <em>Transformer Acceleration with Dynamic Sparse Attention</em> (also abbreviated DSA, not to be confused with DeepSeek’s) predicted the attention pattern from low-rank, low-precision approximations of
         the scores, trained jointly with the model
         <a class="cite" href="https://arxiv.org/abs/2110.11299">(Liu et al., 2021)</a>.
       </p>
       <p>
         The second group asked the same question for sparse normalizers. For entmax there is a clear target, which is the support \(\{j:(\alpha-1)z_{ij}>\tau_i\}\) of the distribution over the full context. If you recover every key
         in it, computing entmax only on those candidates gives exactly the same output as the original layer
-        (<a href="sparse-attention-part-3.html#candidates">Part 3 §4.2</a>). Sparsefinder, which we first posted in 2021,
+        (<a href="sparse-attention-part-3.html#candidates">Part 3 §4.2</a>). Sparsefinder
         learned to predict this support using distances, quantization and clustering
         <a class="cite" href="https://arxiv.org/abs/2109.12188">(Treviso et al., 2022)</a>. Top-\(k\) attention also got
         better implementations. <a class="cite" href="https://arxiv.org/abs/2106.06899">Gupta et al. (2021)</a>
@@ -984,53 +959,21 @@
       <p>
         DeepSeek’s work is an important contribution. It showed that learned, fine-grained token selection can work in
         a frontier model at scale, and it came with a training recipe and released inference code. I see it as a
-        milestone in the adoption of sparse attention, but it was not where sparse attention started.
+        milestone in the adoption of sparse attention.
       </p>
     </div>
   </section>
 
   <div class="section-divider"></div>
 
-  <!-- 4. FORGOTTEN -->
-  <section class="mb-16" id="forgotten">
-    <h2 class="font-head text-3xl font-semibold mb-8">4. Why sparse normalizers are often left out</h2>
+  <!-- 4. WHAT SPARSE NORMALIZERS OFFER -->
+  <section class="mb-16" id="offer">
+    <h2 class="font-head text-3xl font-semibold mb-8">4. What sparse normalizers offer</h2>
     <div class="narrative-section">
       <p>
-        This post started from something I noticed. I searched the full text, including the references, of four of the
-        best-known recent sparse attention papers: NSA, MoBA, DeepSeek-V3.2 and MiniMax Sparse Attention. None of them
-        mentions sparsemax or entmax. To be fair, they also leave out other older work.
-        None of the four cites the Explicit Sparse Transformer, which introduced row-wise top-\(k\) attention in
-        transformers, or Sparse Access Memory, and only MoBA cites the Sparse Transformer or the Routing Transformer.
-        Four papers are not a proper bibliometric study, and none of them is meant to be a survey. Still, it matches
-        what I keep seeing in reviews and reading groups.
-      </p>
-      <p>
-        This was not always the case. As we saw in Section 3.5, papers from 2019 and 2020 knew about the different
-        approaches and compared them. Here are my guesses for what changed, in no particular order. I don’t have
-        evidence for how much each one matters.
-      </p>
-      <ul class="pts">
-        <li><strong>Efficiency became the main goal.</strong> Sparsemax was originally motivated by selectivity and
-          interpretability, and in 2019 its implementations were slower than softmax (Figure 5). That was a fair
-          criticism back then, but it kept being repeated after the kernels got faster, and it became a reason to ignore
-          the whole family.</li>
-        <li><strong>Softmax became a given.</strong> The question changed from “which normalizer should we use?” to
-          “which keys should softmax see?”, and sparse normalizers don’t really fit the second question, since they
-          replace the selection step altogether.</li>
-        <li><strong>The communities drifted apart.</strong> Sparse normalizers came from structured prediction and
-          convex optimization, while today’s sparse attention comes from GPU systems and large-scale pretraining. These
-          groups publish in different venues and cite different papers.</li>
-        <li><strong>Deployment gets noticed.</strong> A method used in a frontier model gets much more attention than
-          one tested on translation or on 1B-parameter models, and it is easy to confuse the first big deployment with
-          the invention.</li>
-        <li><strong>Citations get lost along the way.</strong> New papers cite recent papers, which cite slightly
-          older ones. Once a family of methods drops out of an influential reference list, people who follow the
-          references back will not find it.</li>
-      </ul>
-      <p>
-        None of this means that anyone ignored prior work on purpose, and a paper about, say, KV-cache eviction does not
-        need to review sparse normalizers. The problem is when general claims about “sparse attention” are based on only
-        one of these families. Then some design choices start to look like facts:
+        The history above shows that today’s most common recipe (softmax, a fixed budget and a separately trained
+        selector) is one point in a larger design space. Some of its ingredients are so common that they can look
+        like requirements:
       </p>
       <ul class="pts">
         <li>sparsity has to be imposed from outside the normalizer;</li>
@@ -1040,10 +983,18 @@
         <li>so training a selector needs its own objective.</li>
       </ul>
       <p>
-        Each of these is a reasonable choice, but each also has an alternative that has been in the literature for
-        years. When we forget about the alternatives, we lose more than credit. We try fewer designs, we rediscover
-        known results, and we end up with architectures that are more complicated than they need to be. I think this
-        hurts the field, and it is the main reason I wrote this series.
+        Each of these is a reasonable choice, and each has an alternative that has been in the literature for
+        years. With a sparse normalizer, the zeros come from the normalizer itself, and the number of keys that a
+        query keeps follows its scores. Which keys are kept is learned from the task loss, through weights that
+        change continuously, so the layer does not need a separate selector. The two lines of work can also be
+        combined. A retrieval step can still propose candidates, and a kernel can still skip the blocks that end
+        up empty (<a href="#candidates">§2.2</a>).
+      </p>
+      <p>
+        For a long time, the price of these properties was speed (Figure 5). That gap is much smaller now, and
+        with enough empty blocks the entmax kernels are faster than FlashAttention-2 (<a href="#llm">§3.7</a>). So
+        I think this is a good time to look at sparse normalizers again, and I hope this series makes them easier
+        to understand and to use.
       </p>
     </div>
   </section>
@@ -1108,18 +1059,20 @@
       <li>Martins, Astudillo. <a href="https://arxiv.org/abs/1602.02068">From Softmax to Sparsemax: A Sparse Model of Attention and Multi-Label Classification</a>. ICML 2016.</li>
       <li>Rae, Hunt, Harley, Danihelka, Senior, Wayne, Graves, Lillicrap. <a href="https://arxiv.org/abs/1610.09027">Scaling Memory-Augmented Neural Networks with Sparse Reads and Writes</a>. NeurIPS 2016.</li>
       <li>Zhao, Lin, Zhang, Ren, Su, Sun. <a href="https://arxiv.org/abs/1912.11637">Explicit Sparse Transformer: Concentrated Attention Through Explicit Selection</a>. arXiv preprint, 2019.</li>
+      <li>Xu, Ba, Kiros, Cho, Courville, Salakhutdinov, Zemel, Bengio. <a href="https://arxiv.org/abs/1502.03044">Show, Attend and Tell: Neural Image Caption Generation with Visual Attention</a>. ICML 2015.</li>
       <li>Peters, Niculae, Martins. <a href="https://arxiv.org/abs/1905.05702">Sparse Sequence-to-Sequence Models</a>. ACL 2019.</li>
       <li>Huang, Gonçalves, Alvetreti, Li, Han, Ponti, Martins, Treviso. <a href="https://arxiv.org/abs/2605.18753">DashAttention: Differentiable and Adaptive Sparse Hierarchical Attention</a>. arXiv preprint, 2026.</li>
       <li>Lin, Tang, Yang, Wang, Tang, Tian, Stoica, Han, Gao. <a href="https://arxiv.org/abs/2502.02770">Twilight: Adaptive Attention Sparsity with Hierarchical Top-p Pruning</a>. NeurIPS 2025.</li>
+      <li>Holtzman, Buys, Du, Forbes, Choi. <a href="https://arxiv.org/abs/1904.09751">The Curious Case of Neural Text Degeneration</a>. ICLR 2020.</li>
       <li>Schmidhuber, Huber. <a href="https://doi.org/10.1142/S012906579100011X">Learning to Generate Artificial Fovea Trajectories for Target Detection</a>. International Journal of Neural Systems 2(1–2):125–134, 1991.</li>
       <li>Larochelle, Hinton. <a href="https://proceedings.neurips.cc/paper/2010/hash/677e09724f0e2df9b6c000b75b5da10d-Abstract.html">Learning to Combine Foveal Glimpses with a Third-Order Boltzmann Machine</a>. NeurIPS 2010.</li>
       <li>Mnih, Heess, Graves, Kavukcuoglu. <a href="https://arxiv.org/abs/1406.6247">Recurrent Models of Visual Attention</a>. NeurIPS 2014.</li>
       <li>Bahdanau, Cho, Bengio. <a href="https://arxiv.org/abs/1409.0473">Neural Machine Translation by Jointly Learning to Align and Translate</a>. ICLR 2015.</li>
       <li>Graves, Wayne, Danihelka. <a href="https://arxiv.org/abs/1410.5401">Neural Turing Machines</a>. arXiv preprint, 2014.</li>
-      <li>Xu, Ba, Kiros, Cho, Courville, Salakhutdinov, Zemel, Bengio. <a href="https://arxiv.org/abs/1502.03044">Show, Attend and Tell: Neural Image Caption Generation with Visual Attention</a>. ICML 2015.</li>
       <li>Weston, Chopra, Bordes. <a href="https://arxiv.org/abs/1410.3916">Memory Networks</a>. ICLR 2015.</li>
       <li>Sukhbaatar, Szlam, Weston, Fergus. <a href="https://arxiv.org/abs/1503.08895">End-To-End Memory Networks</a>. NeurIPS 2015.</li>
       <li>Luong, Pham, Manning. <a href="https://arxiv.org/abs/1508.04025">Effective Approaches to Attention-based Neural Machine Translation</a>. EMNLP 2015.</li>
+      <li>Yu, Buys, Blunsom. <a href="https://arxiv.org/abs/1609.08194">Online Segment to Segment Neural Transduction</a>. EMNLP 2016.</li>
       <li>Aharoni, Goldberg. <a href="https://arxiv.org/abs/1611.01487">Morphological Inflection Generation with Hard Monotonic Attention</a>. ACL 2017.</li>
       <li>Raffel, Luong, Liu, Weiss, Eck. <a href="https://arxiv.org/abs/1704.00784">Online and Linear-Time Attention by Enforcing Monotonic Alignments</a>. ICML 2017.</li>
       <li>Patriksson. <a href="https://doi.org/10.1016/j.ejor.2006.12.006">A Survey on the Continuous Nonlinear Resource Allocation Problem</a>. European Journal of Operational Research 185(1):1–46, 2008.</li>
@@ -1157,11 +1110,10 @@
       <li>Sukhbaatar, Grave, Bojanowski, Joulin. <a href="https://arxiv.org/abs/1905.07799">Adaptive Attention Span in Transformers</a>. ACL 2019.</li>
       <li>Shazeer, Mirhoseini, Maziarz, Davis, Le, Hinton, Dean. <a href="https://arxiv.org/abs/1701.06538">Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer</a>. ICLR 2017.</li>
       <li>Lample, Sablayrolles, Ranzato, Denoyer, Jégou. <a href="https://arxiv.org/abs/1907.05242">Large Memory Layers with Product Keys</a>. NeurIPS 2019.</li>
-      <li>Kitaev, Kaiser, Levskaya. <a href="https://arxiv.org/abs/2001.04451">Reformer: The Efficient Transformer</a>. ICLR 2020.</li>
-      <li>Roy, Saffar, Vaswani, Grangier. <a href="https://arxiv.org/abs/2003.05997">Efficient Content-Based Sparse Attention with Routing Transformers</a>. TACL 2021.</li>
-      <li>Tay, Bahri, Yang, Metzler, Juan. <a href="https://arxiv.org/abs/2002.11296">Sparse Sinkhorn Attention</a>. ICML 2020.</li>
       <li>Beltagy, Peters, Cohan. <a href="https://arxiv.org/abs/2004.05150">Longformer: The Long-Document Transformer</a>. arXiv preprint, 2020.</li>
       <li>Zaheer, Guruganesh, Dubey, Ainslie, Alberti, Ontañón, Pham, Ravula, Wang, Yang, Ahmed. <a href="https://arxiv.org/abs/2007.14062">Big Bird: Transformers for Longer Sequences</a>. NeurIPS 2020.</li>
+      <li>Kitaev, Kaiser, Levskaya. <a href="https://arxiv.org/abs/2001.04451">Reformer: The Efficient Transformer</a>. ICLR 2020.</li>
+      <li>Roy, Saffar, Vaswani, Grangier. <a href="https://arxiv.org/abs/2003.05997">Efficient Content-Based Sparse Attention with Routing Transformers</a>. TACL 2021.</li>
       <li>Ham, Jung, Kim, Oh, Park, Song, Park, Lee, Park, Lee, Jeong. <a href="https://arxiv.org/abs/2002.10941">A³: Accelerating Attention Mechanisms in Neural Networks with Approximation</a>. HPCA 2020.</li>
       <li>Wang, Zhang, Han. <a href="https://arxiv.org/abs/2012.09852">SpAtten: Efficient Sparse Attention Architecture with Cascade Token and Head Pruning</a>. HPCA 2021.</li>
       <li>Liu, Qu, Chen, Ding, Xie. <a href="https://arxiv.org/abs/2110.11299">Transformer Acceleration with Dynamic Sparse Attention</a>. arXiv preprint, 2021.</li>
@@ -1436,12 +1388,14 @@ const MAP_NODES = [
   ['H',2015,'Hard vs. soft attention','sat','Xu et al. (Feb 2015)','Show, Attend and Tell','Samples one image location; one-hot per sample.','https://arxiv.org/abs/1502.03044'],
   ['S',2015,'Local attention','luong','Luong, Pham & Manning (Aug 2015)','Effective Approaches to Attention-based NMT','Attends to a window around a predicted position.','https://arxiv.org/abs/1508.04025'],
   ['N',2016,'Sparsemax','sparsemax','Martins & Astudillo (Feb 2016)','From Softmax to Sparsemax','Euclidean projection onto the simplex: exact zeros, adaptive support, closed-form Jacobian.','https://arxiv.org/abs/1602.02068'],
+  ['H',2016,'Segment-to-segment','ssnt','Yu, Buys & Blunsom (Sep 2016)','Online Segment to Segment Neural Transduction','Alignment as a latent variable, marginalized exactly during training.','https://arxiv.org/abs/1609.08194'],
   ['R',2016,'Sparse Access Memory','sam','Rae et al. (Oct 2016)','Scaling Memory-Augmented Neural Networks with Sparse Reads and Writes','ANN index returns K memory rows; no gradient through the index.','https://arxiv.org/abs/1610.09027'],
   ['H',2016,'Hard monotonic attention','aharoni','Aharoni & Goldberg (Nov 2016)','Morphological Inflection Generation with Hard Monotonic Attention','Discrete, monotonic alignment for transduction.','https://arxiv.org/abs/1611.01487'],
   ['R',2017,'Noisy top-k gating','moe','Shazeer et al. (Jan 2017)','Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer','Softmax over the k largest gate logits; the other experts get exactly zero.','https://arxiv.org/abs/1701.06538'],
   ['H',2017,'Monotonic, linear-time','raffel','Raffel et al. (Apr 2017)','Online and Linear-Time Attention by Enforcing Monotonic Alignments','Expected alignments for training, linear-time hard decoding.','https://arxiv.org/abs/1704.00784'],
   ['N',2017,'Fusedmax','fusedmax','Niculae & Blondel (May 2017)','A Regularized Framework for Sparse and Structured Neural Attention','Attention as a regularized argmax; structured sparse maps.','https://arxiv.org/abs/1705.07704'],
   ['S',2017,'Restricted self-attention','vaswani','Vaswani et al. (Jun 2017)','Attention Is All You Need','Proposes attending to a neighbourhood of size r: O(r·n·d).','https://arxiv.org/abs/1706.03762'],
+  ['N',2017,'Constrained softmax','csoftmax','Martins & Kreutzer (Sep 2017)','Learning What’s Easy: Fully Differentiable Neural Easy-First Taggers','Softmax with upper bounds on the weights, so every word gets the same total attention.','https://aclanthology.org/D17-1036/'],
   ['S',2017,'Graph attention','gat','Veličković et al. (Oct 2017)','Graph Attention Networks','Self-attention restricted to graph neighbourhoods.','https://arxiv.org/abs/1710.10903'],
   ['S',2018,'Local + compressed','liu','Liu et al. (Jan 2018)','Generating Wikipedia by Summarizing Long Sequences','Block-local and memory-compressed layers; inputs up to 11,000 tokens.','https://arxiv.org/abs/1801.10198'],
   ['S',2018,'Image Transformer','parmar','Parmar et al. (Feb 2018)','Image Transformer','Local 1D and 2D attention neighbourhoods.','https://arxiv.org/abs/1802.05751'],
@@ -1465,7 +1419,7 @@ const MAP_NODES = [
   ['N',2021,'ReLA','rela','Zhang, Titov & Sennrich (Apr 2021)','Sparse Attention with Linear Units','ReLU-based attention, no simplex.','https://arxiv.org/abs/2104.07012'],
   ['R',2021,'Top-k attention','gupta','Gupta et al. (Jun 2021)','Memory-efficient Transformers via Top-k Attention','Exact top-k over query chunks; saves memory, still scores everything.','https://arxiv.org/abs/2106.06899'],
   ['N',2021,'Sparsefinder','sparsefinder','Treviso et al. (Sep 2021)','Predicting Attention Sparsity in Transformers','Predict the entmax support before computing it.','https://arxiv.org/abs/2109.12188'],
-  ['R',2021,'Dynamic Sparse Attention','dsa21','Liu et al. (Oct 2021)','Transformer Acceleration with Dynamic Sparse Attention','Low-rank, low-precision scores predict the pattern. The first “DSA”.','https://arxiv.org/abs/2110.11299'],
+  ['R',2021,'Dynamic Sparse Attention','dsa21','Liu et al. (Oct 2021)','Transformer Acceleration with Dynamic Sparse Attention','Low-rank, low-precision scores predict the pattern.','https://arxiv.org/abs/2110.11299'],
   ['N',2023,'Sparse top-k','sparsetopk','Sander et al. (Feb 2023)','Fast, Differentiable and Sparse Top-k: a Convex Analysis Perspective','Regularized top-k over a capped simplex: sparse and differentiable.','https://arxiv.org/abs/2302.01425'],
   ['R',2023,'Landmark attention','landmark','Mohtashami & Jaggi (May 2023)','Landmark Attention','Trained retrieval of blocks through landmark tokens.','https://arxiv.org/abs/2305.16300'],
   ['S',2023,'StreamingLLM','streaming','Xiao et al. (Sep 2023)','Efficient Streaming Language Models with Attention Sinks','Attention sinks plus a recent window, training-free.','https://arxiv.org/abs/2309.17453'],
