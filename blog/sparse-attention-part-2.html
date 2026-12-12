@@ -86,17 +86,10 @@
   .hm-control label{ white-space:nowrap; }
   .hm-controls input[type=range]{ accent-color:var(--teal); width:100%; min-width:140px; }
   /* kernel regression figure (Appendix B) */
-  .kr-controls{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin:0 0 14px; font-size:.88rem; color:var(--muted); font-family:"Inter"; }
+  .kr-controls{ display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:0 0 14px; font-size:.88rem; color:var(--muted); font-family:"Inter"; }
   .kr-controls label{ display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
-  .kr-controls strong{ color:var(--ink); font-variant-numeric:tabular-nums; }
-  .kr-controls input[type=range]{ accent-color:var(--teal); width:150px; }
   .kr-controls select, .kr-btn{ font:600 .84rem "Inter"; color:var(--ink); background:rgba(255,255,255,.7); border:1px solid var(--rule); border-radius:8px; padding:6px 10px; cursor:pointer; }
   .kr-btn:hover{ border-color:var(--teal); color:var(--teal); }
-  .viz-card p.kr-readout{ font-size:.88rem; color:var(--ink); margin:10px 0 0; text-align:left; font-variant-numeric:tabular-nums; min-height:1.5em; }
-  @media (max-width:640px){ .viz-card p.kr-readout{ min-height:3.1em; } .kr-controls input[type=range]{ width:120px; } }
-  #fig2regress svg{ touch-action:pan-y; cursor:crosshair; }
-  #fig2regress svg:focus{ outline:none; }
-  #fig2regress svg:focus-visible{ outline:2px solid var(--teal); outline-offset:3px; border-radius:6px; }
   /* viz */
   .viz-card{ background:rgba(255,255,255,0.55); border:1px solid var(--rule); border-radius:14px; padding:20px 20px 16px; margin:26px 0; }
   .viz-card h4{ margin:0 0 2px; font-size:1.02rem; } .viz-card .sub{ color:var(--muted); font-size:.9rem; margin:0 0 12px; }
@@ -1451,14 +1444,13 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
         <!-- The contrast with \(k\)-nearest-neighbor truncation is also classical, fixed cardinality versus fixed radius, and kernel regression has known for decades that these are different estimators.  -->
         <!-- The same paper measures the difference where it hurts: on associative recall (in Memory Mosaics, a network of associative memories rather than a vanilla transformer, means over 3 seeds), a uniform kNN kernel with \(k{=}32\) scores 0.04 exact match even in-distribution, while the compact-kernel maps extrapolate best <a class="cite" href="https://arxiv.org/abs/2601.22766">(Santos et al., 2026)</a>.  -->
         Figure 6 shows the
-        picture. Switch the kernel and watch the regression become local. Then switch the bandwidth from fixed to
-        adaptive and move the query to see how its window changes.
+        picture. Switch the kernel and watch the regression become local.
       </p>
 
       <!-- FIGURE 6 (interactive kernel/regression card) -->
       <div class="viz-card">
         <h4>Dense versus compact kernels</h4>
-        <p class="sub">Pick a kernel, a bandwidth and a set of keys. Move the pointer over the lower plot (or drag on a touch screen) to move the query.</p>
+        <p class="sub">The kernel shape (top) decides how far attention reaches; the regression fit (bottom) shows the consequence.</p>
         <div class="seg" id="ker-seg" role="group" aria-label="Kernel" style="margin-bottom:10px">
           <button type="button" data-ker="gauss" class="on" aria-pressed="true">Gaussian</button>
           <button type="button" data-ker="epan" aria-pressed="false">Epanechnikov</button>
@@ -1466,12 +1458,6 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
           <button type="button" data-ker="triweight" aria-pressed="false">Triweight</button>
         </div>
         <div class="kr-controls">
-          <div class="seg" id="ker-mode" role="group" aria-label="Bandwidth">
-            <button type="button" data-mode="fixed" class="on" aria-pressed="true">Fixed bandwidth</button>
-            <button type="button" data-mode="adaptive" aria-pressed="false">Adaptive (entmax)</button>
-          </div>
-          <label for="ker-h">\(h\) = <strong id="ker-h-val">0.13</strong>
-            <input type="range" id="ker-h" min="0.04" max="0.40" step="0.01" value="0.13"></label>
           <label for="ker-data">keys
             <select id="ker-data">
               <option value="even" selected>evenly spaced</option>
@@ -1480,30 +1466,18 @@ topv.sum().backward()    <span class="cmt"># gradients flow through the values..
             </select></label>
           <button type="button" class="kr-btn" id="ker-new">New points</button>
         </div>
-        <div style="display:grid; gap:10px; grid-template-columns:1fr;"><div id="fig2kernel"></div><div id="fig2regress"></div></div>
-        <p class="kr-readout" id="ker-readout" aria-live="polite"></p>
-        <div class="series-legend" aria-hidden="true">
-          <span><i style="background:#0A7C6A"></i>fit</span>
-          <span><i style="background:#C9C2B5"></i>function behind the values</span>
-          <span><i style="width:9px;height:9px;border-radius:50%;background:#0A7C6A"></i>key with nonzero weight (larger = more weight)</span>
-          <span><i style="width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px #9AA6A3"></i>key with exactly zero weight</span>
-          <span><i style="width:14px;height:9px;border-radius:2px;background:rgba(10,124,106,.2)"></i>window of the query</span>
-        </div>
+        <div style="display:grid; gap:16px; grid-template-columns:1fr;"><div id="fig2kernel"></div><div id="fig2regress"></div></div>
         <p class="fig-caption"><span class="fnum">Fig. 6.</span>
-          A one-dimensional Nadaraya-Watson regression on 16 noisy points, computed in your browser. The top panel
-          shows the selected kernel and where the keys fall on it for the current query (the faint dashed curve is
-          the Gaussian, kept for reference). The bottom panel shows the keys with their values, the fit, and the
-          window of the current query. The Gaussian is strictly positive everywhere, so distant points leak into
-          every estimate. The compact kernels vanish outside the window, and the fit becomes local, driven only by
-          nearby points. With a <em>fixed</em> bandwidth, the Gaussian uses standard deviation \(0.34h\) and the
-          compact kernels have support radius \(h\) for every query, so this compares kernel shapes and not matched
-          smoothing strengths. A query with no key inside its window has no estimate, and the fit is not sparsemax
-          or entmax. With the <em>adaptive</em> bandwidth, the weights are exactly α-entmax applied to the scores
-          \(-r\,(q-k_i)^2/h^2\), which is what dot-product scores are, up to a constant, for unit-norm queries and
-          keys. Epanechnikov then gives sparsemax, biweight gives 1.5-entmax, and triweight gives 4/3-entmax. The
-          window radius becomes \(h\sqrt{|\tau|}\), where \(\tau\) is the threshold of that query, so it shrinks
-          where the keys are dense and always reaches past the nearest key. The two clusters show this well. The
-          Gaussian does not change with this setting, because softmax has no threshold.
+          A one-dimensional Nadaraya-Watson regression on 16 noisy points, scale \(h=0.13\), with the
+          kernel selectable above (the faint dashed curve in the top panel is the Gaussian, kept for reference). The
+          Gaussian is strictly positive everywhere, so distant points leak into every estimate; the compact kernels
+          of the correspondence above vanish outside the bandwidth, and the fit becomes local, driven only by nearby
+          points. When the keys are clustered or random, a query can have no key within the bandwidth of a compact
+          kernel, and the fit has a gap there. The Gaussian uses standard deviation \(0.34h\); the compact kernels
+          have support radius \(h\).
+          This illustrates kernel shapes at fixed bandwidths, rather than comparing them at matched smoothing
+          strength. The plotted compact-kernel estimators are not exact sparsemax or entmax, because that correspondence uses the per-query adaptive bandwidth of Santos et al. Under that correspondence, Epanechnikov gives
+          sparsemax, biweight gives 1.5-entmax, and triweight gives 4/3-entmax.
         </p>
       </div>
     </div>
@@ -1631,15 +1605,15 @@ function twoLevelEntmaxEntropy(n, k, D, alpha){
 }
 
 /* ================= Figure 6: kernels and Nadaraya-Watson regression (interactive) ================= */
-/* Keys k_i on [0,1] with values v_i; the estimate at a query q is sum_i p_i v_i.
-   Gaussian: p_i ∝ exp(-(q-k_i)^2 / (2 (0.34 h)^2)). This is softmax, and it is never zero.
-   Compact, fixed bandwidth: p_i ∝ [1 - (q-k_i)^2/h^2]_+^r, which is textbook kernel regression.
-   Compact, adaptive bandwidth: p = alpha-entmax of the scores z_i = -r (q-k_i)^2/h^2 with alpha = 1 + 1/r,
-   that is p_i = [-(q-k_i)^2/h^2 - tau]_+^r with tau < 0 set so that sum_i p_i = 1. The window radius is h sqrt(|tau|). */
-const KR = { ker:'gauss', mode:'fixed', h:0.13, data:'even', seed:1, q:0.5 };
-const KR_R = { epan:1, biweight:2, triweight:3 };      // exponent r of the compact kernels
-const KR_GS = 0.34;                                    // standard deviation of the Gaussian, in units of h
-function krShape(ker, u){ return ker === 'gauss' ? Math.exp(-u*u/(2*KR_GS*KR_GS)) : Math.pow(Math.max(0, 1 - u*u), KR_R[ker]); }
+function kern(name, u2){ switch(name){
+  case 'gauss': return Math.exp(-u2/(2*0.34*0.34));
+  case 'epan': return Math.max(0, 1-u2);
+  case 'biweight': return Math.pow(Math.max(0, 1-u2), 2);
+  case 'triweight': return Math.pow(Math.max(0, 1-u2), 3);
+  default: return 0; } }
+const KR = { ker:'gauss', data:'even', seed:1 };
+const KR_H = 0.13;                                     // bandwidth h, the same for every query
+/* 16 keys on [0,1] with values sin(6x) plus Gaussian noise, from a seeded generator */
 function krData(kind, seed){
   let a = (seed*7919 + 13) | 0;
   const rng = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -1652,35 +1626,18 @@ function krData(kind, seed){
   else xs = d3.range(N).map(i => i/(N - 1));
   return { xs, ys: xs.map(x => Math.sin(6*x) + 0.14*normal()) };
 }
-/* weights of all keys for a query at q: p sums to one (null if no key is inside a fixed window),
-   R is the window radius (null for the Gaussian), nz is the number of nonzero weights */
-function krWeights(q, xs){
-  const h = KR.h, d2 = xs.map(x => (q - x)*(q - x));
-  if (KR.ker === 'gauss'){
-    const s2 = 2*(KR_GS*h)*(KR_GS*h), m = Math.min(...d2);
-    const w = d2.map(v => Math.exp(-(v - m)/s2)), sw = d3.sum(w);
-    return { p: w.map(v => v/sw), R: null, nz: xs.length };
-  }
-  const r = KR_R[KR.ker], a = d2.map(v => v/(h*h));
-  let t = 1;                                             // fixed bandwidth: every window has radius h
-  if (KR.mode === 'adaptive'){                           // entmax: t = |tau| solves sum_i (t - a_i)_+^r = 1
-    let lo = Math.min(...a), hi = lo + 1;                // the sum is 0 at lo and at least 1 at hi
-    for (let it = 0; it < 60; it++){
-      const mid = 0.5*(lo + hi);
-      if (a.reduce((acc, v) => acc + Math.pow(Math.max(mid - v, 0), r), 0) > 1) hi = mid; else lo = mid;
-    }
-    t = 0.5*(lo + hi);
-  }
-  const w = a.map(v => Math.pow(Math.max(t - v, 0), r)), sw = d3.sum(w);
-  return { p: sw > 0 ? w.map(v => v/sw) : null, R: h*Math.sqrt(t), nz: w.filter(v => v > 0).length };
+/* Nadaraya-Watson estimate at q, or null when a compact kernel has no key within its bandwidth.
+   The Gaussian weights are divided by the largest one, so they cannot all underflow to zero. */
+function krFit(q, xs, ys){
+  const u2 = xs.map(k => ((q - k)/KR_H)**2), m = KR.ker === 'gauss' ? Math.min(...u2) : 0;
+  let sw = 0, swy = 0;
+  u2.forEach((v, i) => { const w = kern(KR.ker, v - m); sw += w; swy += w*ys[i]; });
+  return sw > 0 ? swy/sw : null;
 }
 function figKernel(){
   const hostK = document.getElementById('fig2kernel'), hostR = document.getElementById('fig2regress');
-  const readout = document.getElementById('ker-readout');
-  const hIn = document.getElementById('ker-h'), dataSel = document.getElementById('ker-data');
-  const TEAL = '#0A7C6A', INK = '#0E1F1C', ZERO = '#9AA6A3';
-  KR.h = parseFloat(hIn.value); KR.data = dataSel.value;         // a reload can keep the form values
-  document.getElementById('ker-h-val').textContent = KR.h.toFixed(2);
+  const dataSel = document.getElementById('ker-data');
+  KR.data = dataSel.value;                                       // a reload can keep the form value
   let data = krData(KR.data, KR.seed), lastW = 0, draw = () => {};
   const widthNow = () => Math.max(300, Math.min(720, Math.round(hostR.clientWidth || 720)));
 
@@ -1688,100 +1645,46 @@ function figKernel(){
     const W = lastW = widthNow(), small = W < 480;
     hostK.innerHTML = ''; hostR.innerHTML = '';
 
-    /* top panel: the kernel, and where the keys fall on it for the current query */
-    const Hk = small ? 156 : 180, mk = {t:10, r:16, b:44, l:16};
-    const svgK = d3.select(hostK).append('svg').attr('viewBox', `0 0 ${W} ${Hk}`).attr('role','img')
-      .attr('aria-label','Kernel shape, with one dot for each key near the current query');
+    /* top panel: the kernel shape */
+    const Hk = small ? 150 : 176, mk = {t:10, r:16, b:44, l:16};
+    const svgK = d3.select(hostK).append('svg').attr('viewBox', `0 0 ${W} ${Hk}`).attr('role','img').attr('aria-label','Shape of the selected kernel');
     const xk = d3.scaleLinear().domain([-1.6, 1.6]).range([mk.l, W - mk.r]);
     const yk = d3.scaleLinear().domain([0, 1.05]).range([Hk - mk.b, mk.t]);
     svgK.append('g').attr('class','axis').attr('transform', `translate(0,${Hk - mk.b})`).call(d3.axisBottom(xk).ticks(small ? 5 : 7));
     svgK.append('text').attr('class','tokenlabel').attr('x', (mk.l + W - mk.r)/2).attr('y', Hk - 8).attr('text-anchor','middle')
-      .text(small ? 'distance to the query / bandwidth' : 'distance from the query to the key, divided by the bandwidth');
+      .text('distance  u = (q−kᵢ)/h');
     const us = d3.range(-1.6, 1.6001, 0.02);
-    const kArea = svgK.append('path').attr('fill','rgba(10,124,106,0.10)').attr('stroke', TEAL).attr('stroke-width', 2);
-    const kRef = svgK.append('path').attr('fill','none').attr('stroke','#C9C2B5').attr('stroke-width', 1.5).attr('stroke-dasharray','3 3')
-      .attr('d', d3.line().x(u => xk(u)).y(u => yk(krShape('gauss', u)))(us));
-    const kStems = svgK.append('g'), kDots = svgK.append('g');
+    const kArea = svgK.append('path').attr('fill','rgba(10,124,106,0.10)').attr('stroke','#0A7C6A').attr('stroke-width', 2.5);
+    const kRef = svgK.append('path').attr('fill','none').attr('stroke','#D5CFC3').attr('stroke-width', 1.5).attr('stroke-dasharray','3 3')
+      .attr('d', d3.line().x(u => xk(u)).y(u => yk(kern('gauss', u*u)))(us));
 
-    /* bottom panel: keys and values, the fit, and the window of the current query */
-    const Hr = small ? 236 : 272, mr = {t:12, r:16, b:44, l:16};
-    const svgR = d3.select(hostR).append('svg').attr('viewBox', `0 0 ${W} ${Hr}`)
-      .attr('tabindex', 0).attr('role','slider').attr('aria-label','Query position (left and right arrow keys move it)')
-      .attr('aria-valuemin', 0).attr('aria-valuemax', 1);
+    /* bottom panel: the (key, value) pairs and the fit */
+    const Hr = small ? 230 : 264, mr = {t:12, r:16, b:44, l:16};
+    const svgR = d3.select(hostR).append('svg').attr('viewBox', `0 0 ${W} ${Hr}`).attr('role','img').attr('aria-label','Keys, values and the Nadaraya-Watson fit');
     const x = d3.scaleLinear().domain([-0.03, 1.03]).range([mr.l, W - mr.r]);
     const y = d3.scaleLinear().domain([-1.55, 1.55]).range([Hr - mr.b, mr.t]);
-    svgR.append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', Hr).attr('fill','transparent');   // pointer target
     svgR.append('g').attr('class','axis').attr('transform', `translate(0,${Hr - mr.b})`).call(d3.axisBottom(x).tickValues([0, 0.2, 0.4, 0.6, 0.8, 1]));
     svgR.append('text').attr('class','tokenlabel').attr('x', (mr.l + W - mr.r)/2).attr('y', Hr - 8).attr('text-anchor','middle')
-      .text(small ? 'position' : 'position of the keys and of the query');
-    const win = svgR.append('rect').attr('y', mr.t).attr('height', Hr - mr.b - mr.t).attr('fill','rgba(10,124,106,0.10)');
+      .text(small ? 'query position q' : 'query position q · dots = (key, value) pairs · line = NW fit');
     const grid = d3.range(0, 1.00001, 0.005);
-    svgR.append('path').attr('fill','none').attr('stroke','#C9C2B5').attr('stroke-width', 1.5)
-      .attr('d', d3.line().x(g => x(g)).y(g => y(Math.sin(6*g)))(grid));
-    const fit = svgR.append('path').attr('fill','none').attr('stroke', TEAL).attr('stroke-width', 2.5).attr('stroke-linejoin','round');
-    const qLine = svgR.append('line').attr('y1', mr.t).attr('y2', Hr - mr.b).attr('stroke', INK).attr('stroke-opacity', .35);
+    const fit = svgR.append('path').attr('fill','none').attr('stroke','#0A7C6A').attr('stroke-width', 3).attr('stroke-linejoin','round');
     const dots = svgR.append('g');
-    const est = svgR.append('circle').attr('r', 5).attr('fill', TEAL).attr('stroke','#fff').attr('stroke-width', 2);
-
-    const setQ = ev => { KR.q = Math.max(0, Math.min(1, x.invert(d3.pointer(ev, svgR.node())[0]))); draw(); };
-    svgR.on('pointerdown', setQ)
-      .on('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons) setQ(ev); })
-      .on('keydown', ev => {
-        const step = ev.shiftKey ? 0.05 : 0.01;
-        if (ev.key === 'ArrowLeft') KR.q = Math.max(0, KR.q - step);
-        else if (ev.key === 'ArrowRight') KR.q = Math.min(1, KR.q + step);
-        else return;
-        ev.preventDefault(); draw();
-      });
 
     draw = function(){
-      const {xs, ys} = data, n = xs.length, q = KR.q;
-      const value = w => w.p ? d3.sum(w.p, (pi, i) => pi*ys[i]) : null;
-      const pts = grid.map(g => ({g, v: value(krWeights(g, xs))}));
+      const {xs, ys} = data;
+      kArea.attr('d', d3.area().x(u => xk(u)).y0(yk(0)).y1(u => yk(kern(KR.ker, u*u)))(us));
+      kRef.attr('opacity', KR.ker === 'gauss' ? 0 : .8);
+      const pts = grid.map(g => ({g, v: krFit(g, xs, ys)}));
       fit.attr('d', d3.line().defined(d => d.v !== null).x(d => x(d.g)).y(d => y(d.v))(pts));
-
-      const cur = krWeights(q, xs), pmax = cur.p ? Math.max(...cur.p) : 1;
-      const unit = cur.R === null ? KR.h : cur.R;                 // what "one bandwidth" means in the top panel
-      const wOf = i => cur.p ? cur.p[i] : 0;
-      const on = i => KR.ker === 'gauss' || wOf(i) > 0;           // Gaussian weights are positive even when they underflow
-      qLine.attr('x1', x(q)).attr('x2', x(q));
-      if (cur.R === null) win.attr('width', 0);
-      else { const x0 = Math.max(x(q - cur.R), x(-0.03)), x1 = Math.min(x(q + cur.R), x(1.03)); win.attr('x', x0).attr('width', Math.max(0, x1 - x0)); }
       dots.selectAll('circle').data(xs).join('circle')
-        .attr('cx', d => x(d)).attr('cy', (d, i) => y(ys[i]))
-        .attr('r', (d, i) => on(i) ? 3.5 + 2.5*Math.sqrt(wOf(i)/pmax) : 3.5)
-        .attr('fill', (d, i) => on(i) ? TEAL : '#fff')
-        .attr('fill-opacity', (d, i) => on(i) ? 0.25 + 0.75*Math.sqrt(wOf(i)/pmax) : 1)
-        .attr('stroke', (d, i) => on(i) ? TEAL : ZERO).attr('stroke-width', 1);
-      const v = value(cur);
-      est.attr('display', v === null ? 'none' : null).attr('cx', x(q)).attr('cy', v === null ? 0 : y(v));
-
-      kArea.attr('d', d3.area().x(u => xk(u)).y0(yk(0)).y1(u => yk(krShape(KR.ker, u)))(us));
-      kRef.attr('opacity', KR.ker === 'gauss' ? 0 : .9);
-      const near = xs.map((k, i) => ({u: (k - q)/unit, i})).filter(d => Math.abs(d.u) <= 1.6);
-      kStems.selectAll('line').data(near).join('line')
-        .attr('x1', d => xk(d.u)).attr('x2', d => xk(d.u)).attr('y1', yk(0)).attr('y2', d => yk(krShape(KR.ker, d.u)))
-        .attr('stroke', TEAL).attr('stroke-opacity', .45);
-      kDots.selectAll('circle').data(near).join('circle')
-        .attr('cx', d => xk(d.u)).attr('cy', d => yk(krShape(KR.ker, d.u))).attr('r', 3.5)
-        .attr('fill', d => on(d.i) ? TEAL : '#fff').attr('stroke', d => on(d.i) ? TEAL : ZERO).attr('stroke-width', 1);
-
-      let msg = `q = ${q.toFixed(2)}`;
-      if (KR.ker === 'gauss') msg += ` · all ${n} keys get nonzero weight` + (KR.mode === 'adaptive' ? ' (softmax has no threshold to adapt)' : '');
-      else if (!cur.p) msg += ` · window radius = ${cur.R.toFixed(3)} · no key inside it, so no estimate here`;
-      else msg += ` · window radius = ${cur.R.toFixed(3)} · ${cur.nz} of ${n} keys get nonzero weight`;
-      readout.textContent = msg;
-      svgR.attr('aria-valuenow', q.toFixed(2)).attr('aria-valuetext', msg);
+        .attr('cx', d => x(d)).attr('cy', (d, i) => y(ys[i])).attr('r', 4).attr('fill','#0E1F1C').attr('opacity', .55);
     };
   }
 
-  const press = (sel, attr, val) => document.querySelectorAll(sel).forEach(b => {
-    const isOn = b.getAttribute(attr) === val; b.classList.toggle('on', isOn); b.setAttribute('aria-pressed', isOn ? 'true' : 'false'); });
   document.getElementById('ker-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    KR.ker = b.dataset.ker; press('#ker-seg button', 'data-ker', KR.ker); draw(); });
-  document.getElementById('ker-mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    KR.mode = b.dataset.mode; press('#ker-mode button', 'data-mode', KR.mode); draw(); });
-  hIn.addEventListener('input', () => { KR.h = parseFloat(hIn.value); document.getElementById('ker-h-val').textContent = KR.h.toFixed(2); draw(); });
+    KR.ker = b.dataset.ker;
+    document.querySelectorAll('#ker-seg button').forEach(k => { const on = k === b; k.classList.toggle('on', on); k.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    draw(); });
   dataSel.addEventListener('change', () => { KR.data = dataSel.value; data = krData(KR.data, KR.seed); draw(); });
   document.getElementById('ker-new').addEventListener('click', () => { KR.seed += 1; data = krData(KR.data, KR.seed); draw(); });
   let timer = null;
