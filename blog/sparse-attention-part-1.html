@@ -235,8 +235,7 @@
             <li><a href="#llm">3.7. Long-context LLMs</a></li>
           </ul>
         </li>
-        <li><a href="#offer">4. What sparse normalizers offer</a></li>
-        <li><a href="#next">5. What Parts 2 and 3 cover</a></li>
+        <li><a href="#next">4. What Parts 2 and 3 cover</a></li>
         <li><a href="#refs">References</a></li>
       </ul>
     </div>
@@ -818,22 +817,17 @@
         directly. The Explicit Sparse Transformer paper compared its top-\(k\) attention with sparsemax, 1.5-entmax and
         the learned-α entmax of <a class="cite" href="https://arxiv.org/abs/1909.00015">Correia et al. (2019)</a>
         on machine translation. Translation quality was similar, except for a
-        lower sparsemax score on German–English. Speed was a different story, as Figure 5 shows.
+        lower sparsemax score on German–English.
       </p>
-
-      <!-- FIGURE 5 -->
-      <figure class="viz-card" aria-labelledby="fig5-title">
-        <h4 id="fig5-title">Throughput in December 2019</h4>
-        <p class="sub">Thousands of tokens per second, as reported by Zhao et al. (2019), Table 4.</p>
-        <div id="fig5"></div>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 5.</span>
-          Training and inference speed on IWSLT 2014 German–English, measured in PyTorch with an inference batch size
-          of 128. The same table reports De–En BLEU scores of 35.3 (softmax), 35.6 (top-\(k\)), 35.6 (1.5-entmax), 31.2
-          (sparsemax) and 35.5 (learned α). These numbers come from 2019 implementations, where the sort- or
-          bisection-based normalizers were written as sequences of framework operations, years before anyone wrote
-          fused kernels for them (Section 3.7).
-        </figcaption>
-      </figure>
+      <p>
+        Speed was a different story. In the paper’s PyTorch measurements on IWSLT 2014 German–English
+        (<a class="cite" href="https://arxiv.org/abs/1912.11637">Zhao et al., 2019</a>, Table 4), top-\(k\)
+        attention ran about as fast as the softmax baseline, while 1.5-entmax and sparsemax were around 20% slower
+        in training and 30% to 57% slower at inference. The learned-α version was the slowest by far, almost 4x
+        slower than softmax in training and more than 10x slower at inference. These were 2019 implementations,
+        where the sort- or bisection-based normalizers were written as sequences of framework operations, and
+        fused kernels for them only came years later (<a href="#llm">§3.7</a>).
+      </p>
 
       <p>
         I think this explains a lot of what happened next. In 2019, sparse normalizers gave exact and adaptive zeros,
@@ -860,61 +854,14 @@
       <p>
         The second group asked the same question for sparse normalizers. For entmax there is a clear target, which is the support \(\{j:(\alpha-1)z_{ij}>\tau_i\}\) of the distribution over the full context. If you recover every key
         in it, computing entmax only on those candidates gives exactly the same output as the original layer
-        (<a href="sparse-attention-part-3.html#candidates">Part 3 §4.2</a>). Sparsefinder
+        (<a href="sparse-attention-part-3.html#candidates">Part 3 §4.2</a>). Missing a key changes the output,
+        while extra candidates only cost time. Sparsefinder
         learned to predict this support using distances, quantization and clustering
         <a class="cite" href="https://arxiv.org/abs/2109.12188">(Treviso et al., 2022)</a>. Top-\(k\) attention also got
         better implementations. <a class="cite" href="https://arxiv.org/abs/2106.06899">Gupta et al. (2021)</a>
         computed exact top-\(k\) attention over chunks of queries with a custom backward pass. This saves a lot of
         memory, but it still computes every score, so exact top-\(k\) is not subquadratic by itself.
       </p>
-
-      <!-- FIGURE 6 -->
-      <figure class="viz-card" aria-labelledby="fig6-title">
-        <h4 id="fig6-title">One engineering problem, two goals</h4>
-        <svg viewBox="0 0 720 330" role="img" aria-label="Diagram: from queries and keys, a budgeted selector picks k candidates and runs softmax on them; a support predictor recovers the support of an entmax distribution, whose size depends on the scores.">
-          <defs>
-            <marker id="f7arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill="#9AA8A5"/>
-            </marker>
-          </defs>
-          <rect x="250" y="8" width="220" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
-          <text x="360" y="36" text-anchor="middle" style="font:600 15px Inter; fill:#0E1F1C">Queries and keys</text>
-          <path d="M360,52 L360,70 L170,70 L170,92" fill="none" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
-          <path d="M360,70 L550,70 L550,92" fill="none" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
-          <!-- left -->
-          <rect x="40" y="94" width="260" height="56" rx="10" fill="rgba(109,40,217,.07)" stroke="#6D28D9"/>
-          <text x="170" y="118" text-anchor="middle" style="font:600 15px Inter; fill:#0E1F1C">Budgeted selector</text>
-          <text x="170" y="138" text-anchor="middle" style="font:400 12.5px Inter; fill:#6B7C79">pick k candidates (k fixed in advance)</text>
-          <g id="f7left"></g>
-          <rect x="40" y="200" width="260" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
-          <text x="170" y="227" text-anchor="middle" style="font:600 14px Inter; fill:#0E1F1C">softmax over the k selected</text>
-          <path d="M170,150 L170,164" stroke="#9AA8A5" stroke-width="1.5"/>
-          <path d="M170,186 L170,198" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
-          <text x="170" y="270" text-anchor="middle" style="font:400 12px Inter; fill:#6B7C79">SAM 2016 · A³ 2020 · Dynamic Sparse Attention 2021</text>
-          <text x="170" y="288" text-anchor="middle" style="font:400 12px Inter; fill:#6B7C79">Quest 2024 · NSA, MoBA, DeepSeek DSA 2025 · MSA 2026</text>
-          <!-- right -->
-          <rect x="420" y="94" width="260" height="56" rx="10" fill="rgba(10,124,106,.07)" stroke="#0A7C6A"/>
-          <text x="550" y="118" text-anchor="middle" style="font:600 15px Inter; fill:#0E1F1C">Support predictor</text>
-          <text x="550" y="138" text-anchor="middle" style="font:400 12.5px Inter; fill:#6B7C79">find {j : (α−1)z_j &gt; τ} (size set adaptively)</text>
-          <g id="f7right"></g>
-          <rect x="420" y="200" width="260" height="44" rx="10" fill="#FFFDF9" stroke="#D5CFC3"/>
-          <text x="550" y="227" text-anchor="middle" style="font:600 14px Inter; fill:#0E1F1C">entmax on candidates ⊇ support</text>
-          <path d="M550,150 L550,164" stroke="#9AA8A5" stroke-width="1.5"/>
-          <path d="M550,186 L550,198" stroke="#9AA8A5" stroke-width="1.5" marker-end="url(#f7arrow)"/>
-          <text x="550" y="270" text-anchor="middle" style="font:400 12px Inter; fill:#6B7C79">Sparsefinder 2021 · AdaSplash 2025</text>
-          <text x="550" y="288" text-anchor="middle" style="font:400 12px Inter; fill:#6B7C79">AdaSplash-2, EntmaxKV 2026</text>
-          <text x="170" y="318" text-anchor="middle" style="font:italic 400 12.5px Inter; fill:#6D28D9">exact relative to a top-k model</text>
-          <text x="550" y="318" text-anchor="middle" style="font:italic 400 12.5px Inter; fill:#0A7C6A">exact relative to full-context entmax</text>
-        </svg>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 6.</span>
-          Two goals that share the same engineering problem. A budgeted selector picks \(k\) candidates and normalizes
-          over them; whether this approximates anything else depends on the model it is used in. A support predictor
-          tries to recover the support of a sparse distribution, whose size depends on the scores. Missing a key from
-          the support changes the output, while extra candidates only cost time. The small strips show a fixed budget
-          of four (left) and a support whose size changes from query to query (right). This is a conceptual
-          comparison, and the systems listed differ in many other ways.
-        </figcaption>
-      </figure>
 
       <p>
         Then FlashAttention changed the baseline
@@ -966,44 +913,9 @@
 
   <div class="section-divider"></div>
 
-  <!-- 4. WHAT SPARSE NORMALIZERS OFFER -->
-  <section class="mb-16" id="offer">
-    <h2 class="font-head text-3xl font-semibold mb-8">4. What sparse normalizers offer</h2>
-    <div class="narrative-section">
-      <p>
-        The history above shows that today’s most common recipe (softmax, a fixed budget and a separately trained
-        selector) is one point in a larger design space. Some of its ingredients are so common that they can look
-        like requirements:
-      </p>
-      <ul class="pts">
-        <li>sparsity has to be imposed from outside the normalizer;</li>
-        <li>the attention budget has to be fixed in advance;</li>
-        <li>softmax is the normalizer;</li>
-        <li>choosing keys is discrete, so the task loss cannot shape it;</li>
-        <li>so training a selector needs its own objective.</li>
-      </ul>
-      <p>
-        Each of these is a reasonable choice, and each has an alternative that has been in the literature for
-        years. With a sparse normalizer, the zeros come from the normalizer itself, and the number of keys that a
-        query keeps follows its scores. Which keys are kept is learned from the task loss, through weights that
-        change continuously, so the layer does not need a separate selector. The two lines of work can also be
-        combined. A retrieval step can still propose candidates, and a kernel can still skip the blocks that end
-        up empty (<a href="#candidates">§2.2</a>).
-      </p>
-      <p>
-        For a long time, the price of these properties was speed (Figure 5). That gap is much smaller now, and
-        with enough empty blocks the entmax kernels are faster than FlashAttention-2 (<a href="#llm">§3.7</a>). So
-        I think this is a good time to look at sparse normalizers again, and I hope this series makes them easier
-        to understand and to use.
-      </p>
-    </div>
-  </section>
-
-  <div class="section-divider"></div>
-
-  <!-- 5. NEXT -->
+  <!-- 4. NEXT -->
   <section class="mb-16" id="next">
-    <h2 class="font-head text-3xl font-semibold mb-8">5. What Parts 2 and 3 cover</h2>
+    <h2 class="font-head text-3xl font-semibold mb-8">4. What Parts 2 and 3 cover</h2>
     <div class="narrative-section">
       <p>
         The rest of the series focuses on the family I know best, and on where it connects to the others. It follows
@@ -1625,50 +1537,9 @@ function fig4(){
   draw(D[0].k);
 }
 
-/* ================= Figure 5: Zhao et al. (2019), Table 4 ================= */
-function fig5(){
-  const ROWS = [
-    {name:'Softmax transformer',         col:COL.soft, train:49, infer:7.0},
-    {name:'Top-k (Zhao et al.)',         col:COL.topk, train:48, infer:6.6},
-    {name:'1.5-entmax',                  col:COL.ent,  train:40, infer:4.9},
-    {name:'Sparsemax',                   col:COL.ent,  train:39, infer:3.0},
-    {name:'Learned-α entmax',            col:COL.ent,  train:13, infer:0.6},
-  ];
-  const W = 720, rowH = 30, mT = 30, lab = 170, gapC = 34, Hh = mT + ROWS.length*rowH + 8;
-  const colW = (W - lab - gapC)/2;
-  const svg = d3.select('#fig5').append('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('role','img')
-    .attr('aria-label', 'Training and inference throughput in thousands of tokens per second: softmax 49 and 7.0, top-k 48 and 6.6, 1.5-entmax 40 and 4.9, sparsemax 39 and 3.0, learned-alpha entmax 13 and 0.6');
-  [['Training', 'train', 50, lab], ['Inference', 'infer', 7.2, lab + colW + gapC]].forEach(([title, key, max, x0]) => {
-    const x = d3.scaleLinear().domain([0, max]).range([0, colW - 40]);
-    svg.append('text').attr('x', x0).attr('y', 16).style('font','600 13px Inter').style('fill','#0E1F1C').text(`${title} (K tok/s)`);
-    ROWS.forEach((r, i) => {
-      const y = mT + i*rowH;
-      svg.append('rect').attr('x', x0).attr('y', y + 5).attr('width', colW - 40).attr('height', rowH - 12).attr('rx', 4).attr('fill','rgba(14,31,28,.04)');
-      svg.append('rect').attr('x', x0).attr('y', y + 5).attr('width', x(r[key])).attr('height', rowH - 12).attr('rx', 4).attr('fill', r.col).attr('opacity', .85);
-      svg.append('text').attr('x', x0 + x(r[key]) + 6).attr('y', y + rowH/2 + 4).style('font','500 12px Inter').style('fill','#0E1F1C')
-        .style('font-variant-numeric','tabular-nums').text(key === 'infer' ? r[key].toFixed(1) : r[key]);
-    });
-  });
-  ROWS.forEach((r, i) => svg.append('text').attr('x', lab - 12).attr('y', mT + i*rowH + rowH/2 + 4).attr('text-anchor','end')
-    .style('font','500 12.5px Inter').style('fill', r.col).text(r.name));
-}
-
-/* ================= Figure 6: token strips for the two branches ================= */
-function fig6(){
-  const draw = (gid, cx, col, rows) => {
-    const g = d3.select(gid), n = 12, w = 15, gap = 3, x0 = cx - (n*w + (n - 1)*gap)/2;
-    rows.forEach((sel, r) => sel.forEach((on, j) => g.append('rect').attr('x', x0 + j*(w + gap)).attr('y', 160 + r*13 - 4)
-      .attr('width', w).attr('height', 10).attr('rx', 2).attr('fill', on ? col : 'rgba(14,31,28,.08)')));
-  };
-  const L = [[0,1,0,0,1,0,0,1,0,0,1,0],[1,0,0,1,0,0,0,0,1,1,0,0]].map(r => r.map(Boolean));
-  const Rr = [[0,1,0,0,1,0,0,0,0,0,0,0],[1,0,1,1,0,1,0,1,0,1,1,0]].map(r => r.map(Boolean));
-  draw('#f7left', 170, COL.topk, L);
-  draw('#f7right', 550, COL.ent, Rr);
-}
-
 /* ================= boot ================= */
 function boot(){
-  [fig1, fig2, fig3, fig4, fig5, fig6].forEach(f => { try { f(); } catch(e){ console.error(f.name, e); } });
+  [fig1, fig2, fig3, fig4].forEach(f => { try { f(); } catch(e){ console.error(f.name, e); } });
   document.getElementById('year').textContent = new Date().getFullYear();
 }
 function renderMath(){ if (window.renderMathInElement) renderMathInElement(document.body, {
