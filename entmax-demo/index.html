@@ -2,81 +2,344 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>α‑entmax demos</title>
-<meta name="description" content="Interactive demos of α-entmax, the sparse alternative to softmax." />
+<meta name="description" content="Interactive demos of α-entmax, the sparse alternative to softmax: a step-by-step explainer from softmax to α-entmax and AdaSplash, the simplex geometry, root finding for the threshold τ, and positional encodings in sparse attention." />
+<meta name="theme-color" content="#0b1020" />
 <link rel="icon" href="alpha.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body{margin:0; background:#f6f7fb; color:#0b1020; font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+  :root{
+    --bg:#f6f7fb; --panel:#fff; --ink:#0b1020; --ink-soft:#232c4a; --slate:#5b6579; --slate-l:#8a93a8;
+    --line:#e6e9f2; --line-soft:#eef1f8; --indigo:#6366f1; --indigo-d:#4f46e5; --violet:#8b5cf6;
+    --amber:#f59e0b; --rose:#f43f5e; --emerald:#10b981;
+    --grad:linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#a855f7 100%);
+    --shadow:0 10px 40px -14px rgba(30,25,80,.28);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
     font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased}
-  .wrap{max-width:760px; margin:0 auto; padding:56px 22px 48px}
-  h1,h2{font-family:'Space Grotesk','Inter',sans-serif; letter-spacing:-.02em}
-  h1{font-size:2.2rem; margin:0}
-  .sub{color:#5b6579; margin:8px 0 0}
-  h2{font-size:1rem; color:#5b6579; margin:40px 0 12px; font-weight:600}
-  .demo{display:block; background:#fff; border:1px solid #e6e9f2; border-radius:14px; padding:16px 20px;
-    margin-bottom:12px; text-decoration:none; color:inherit; transition:border-color .15s, box-shadow .15s}
-  .demo:hover{border-color:#a5b4fc; box-shadow:0 6px 20px -12px rgba(30,25,80,.3)}
-  .demo b{font-family:'Space Grotesk',sans-serif; font-size:1.1rem; color:#4f46e5}
-  .demo span{display:block; color:#5b6579; font-size:.94rem; margin-top:2px}
-  .demo.main{border-color:#c7d2fe; background:#fbfbff}
-  .demo .tag{display:inline-block; font-size:.72rem; font-weight:600; padding:2px 8px; border-radius:100px;
-    background:#4f46e5; color:#fff; margin:0 0 0 8px; vertical-align:2px}
-  footer{margin-top:40px; color:#8a93a8; font-size:.88rem}
-  footer a{color:#5b6579}
+  h1,h2,h3,.disp{font-family:'Space Grotesk','Inter',sans-serif; letter-spacing:-.02em}
+  a{color:inherit}
+  ::selection{background:rgba(139,92,246,.25)}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 22px}
+
+  /* ---------- header ---------- */
+  .head{padding-top:52px}
+  .head h1{font-size:2.3rem; margin:0}
+  .head .sub{color:var(--slate); margin:8px 0 0; font-size:1.05rem}
+  .btn{display:inline-flex; align-items:center; gap:8px; border:0; border-radius:12px; padding:11px 18px; font-weight:600;
+    font-size:.98rem; font-family:'Space Grotesk',sans-serif; background:var(--grad); color:#fff; text-decoration:none;
+    box-shadow:0 6px 18px -6px rgba(99,102,241,.7)}
+  .btn svg{width:16px; height:16px}
+
+  /* ---------- sections ---------- */
+  main{padding:8px 0 30px}
+  .sec-h{display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin:52px 0 16px; flex-wrap:wrap}
+  .sec-h h2{margin:0; font-size:1.6rem}
+  .sec-h p{margin:0; color:var(--slate); font-size:.95rem}
+
+  .featured.card{display:grid; gap:0; border-radius:20px; box-shadow:var(--shadow); margin-top:28px; position:relative}
+  @media (min-width:900px){ .featured.card{grid-template-columns:1fr 1.1fr} }
+  .featured.card .thumb{background:radial-gradient(500px 260px at 70% -20%, #2a2f7a 0%, #0b1020 65%); aspect-ratio:auto;
+    min-height:260px; border-bottom:0; display:flex; align-items:center; justify-content:center; padding:18px}
+  .featured.card .thumb svg{height:auto; max-width:560px}
+  .featured .body{padding:26px 28px 26px}
+  .featured h3{margin:8px 0 0; font-size:1.55rem}
+  .featured p{color:var(--slate); margin:10px 0 0}
+  .pill{display:inline-block; font-size:.72rem; font-weight:600; letter-spacing:.04em; padding:3px 9px; border-radius:100px;
+    background:rgba(99,102,241,.1); color:var(--indigo-d)}
+  .pill.solid{background:var(--indigo-d); color:#fff}
+  .featured .btn{margin-top:18px; align-self:flex-start}
+
+  .grid{display:grid; gap:20px}
+  @media (min-width:680px){ .grid{grid-template-columns:repeat(2,1fr)} }
+  @media (min-width:1000px){ .grid{grid-template-columns:repeat(3,1fr)} }
+  .card{display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    overflow:hidden; text-decoration:none; color:inherit; box-shadow:0 4px 18px -12px rgba(30,25,80,.25);
+    transition:transform .2s ease, box-shadow .2s ease}
+  .card:hover{transform:translateY(-3px); box-shadow:var(--shadow)}
+  .card .thumb{aspect-ratio:16/9; background:#fbfcff; border-bottom:1px solid var(--line); position:relative; overflow:hidden}
+  .card .thumb.dark{background:#0b1020}
+  .card .thumb svg,.card .thumb canvas{display:block; width:100%; height:100%}
+  .card .body{padding:16px 18px 18px; display:flex; flex-direction:column; flex:1}
+  .card h3{margin:0; font-size:1.15rem}
+  .card p{margin:6px 0 0; color:var(--slate); font-size:.92rem; flex:1}
+  .meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; align-items:center}
+  .meta .tech{font-size:.74rem; color:var(--slate-l); margin-left:auto}
+  .open{font-family:'Space Grotesk',sans-serif; font-weight:600; color:var(--indigo-d); font-size:.92rem; margin-top:12px}
+
+  .exp{background:var(--panel); border:1px dashed #cfd5e6; border-radius:18px; padding:18px 20px; display:flex; flex-direction:column}
+  .exp h3{margin:0; font-size:1.05rem}
+  .exp > p{margin:6px 0 4px; color:var(--slate); font-size:.9rem}
+  .exp a{display:block; text-decoration:none; padding:10px 0; border-top:1px solid var(--line)}
+  .exp a b{font-family:'Space Grotesk',sans-serif; color:var(--indigo-d); font-weight:600}
+  .exp a span{display:block; color:var(--slate); font-size:.86rem}
+
+  footer{border-top:1px solid var(--line); margin-top:56px; padding:22px 0 40px; color:var(--slate-l); font-size:.88rem}
+  footer a{color:var(--slate); text-decoration:none; border-bottom:1px solid var(--line)}
+  footer a:hover{color:var(--indigo-d)}
+  @media (prefers-reduced-motion: reduce){ .card{transition:none} .card:hover{transform:none} }
 </style>
 </head>
 <body>
-<div class="wrap">
+
+<header class="wrap head">
   <h1>α‑entmax demos</h1>
   <p class="sub">Interactive visualizations of α‑entmax, a sparse alternative to softmax.</p>
+</header>
 
-  <h2>Start here</h2>
-  <a class="demo main" href="adasplash.html">
-    <b>From softmax to α‑entmax to AdaSplash</b><span class="tag">ICML 2026</span>
-    <span>Derives softmax and α‑entmax step by step from the same optimization problem (KKT conditions),
-      then shows how AdaSplash makes α‑entmax attention fast.</span>
-  </a>
+<main class="wrap">
 
-  <h2>Demos</h2>
-  <a class="demo" href="simplex_v2.html">
-    <b>Simplex explorer</b>
-    <span>Map score vectors onto the probability simplex and compare softmax, α‑entmax, sparsemax and top‑k.</span>
-  </a>
-  <a class="demo" href="simplex.html">
-    <b>Support size in 3D</b>
-    <span>Random score vectors colored by support size, probability, entropy or threshold τ.</span>
-  </a>
-  <a class="demo" href="convergence.html">
-    <b>Convergence playground</b>
-    <span>2D slices, 3D surfaces, f(τ) curves, and root finding for τ (bisection, Newton, Halley, secant).</span>
-  </a>
-  <a class="demo" href="fractals.html">
-    <b>Fractal iteration maps</b>
-    <span>Slices of score space colored by how many iterations a root finder needs to find τ.</span>
-  </a>
-  <a class="demo" href="pos_x_attn.html">
-    <b>Positional encodings and sparse attention</b>
-    <span>NoPE, ALiBi and RoPE under softmax and α‑entmax attention.</span>
+  <!-- Featured: the explainer -->
+  <a class="featured card" href="adasplash.html" style="text-decoration:none">
+    <div class="thumb"><svg id="th-explainer" viewBox="0 0 480 270" role="img" aria-label="Best p1 as a function of the score gap for softmax, 1.5-entmax and sparsemax"></svg></div>
+    <div class="body">
+      <div class="meta" style="margin-top:0"><span class="pill solid">Start here</span><span class="pill">ICML 2026</span></div>
+      <h3>From softmax to α‑entmax to AdaSplash</h3>
+      <p>For people who know softmax as “exp divided by the sum of exps”. It derives softmax and α‑entmax from
+        the same optimization problem with the KKT conditions, then shows how AdaSplash makes α‑entmax attention
+        fast.</p>
+      <span class="btn">Open the explainer
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+    </div>
   </a>
 
-  <h2>Experiments</h2>
-  <a class="demo" href="entmax_3d_tau.html">
-    <b>τ‑space 3D convergence explorer</b>
-    <span>Iterations to converge for every starting point τ₀.</span>
-  </a>
-  <a class="demo" href="entmax_3d_volume.html">
-    <b>3D volume explorer</b>
-    <span>Mean iterations over a cube of score vectors.</span>
-  </a>
+  <div class="sec-h" id="demos">
+    <h2>Demos</h2>
+  </div>
+  <div class="grid">
 
-  <footer>
-    <a href="../index.html">Marcos Treviso</a> ·
-    <a href="https://github.com/deep-spin/entmax" target="_blank" rel="noopener">entmax on GitHub</a>
-  </footer>
-</div>
+    <a class="card" href="simplex_v2.html">
+      <div class="thumb"><svg id="th-simplex" viewBox="0 0 320 180" role="img" aria-label="Score vectors mapped onto the simplex"></svg></div>
+      <div class="body">
+        <h3>Simplex explorer</h3>
+        <p>Map score vectors onto the probability simplex and watch them land in the interior, on an edge or on a
+          corner. A second mode compares softmax, α‑entmax, sparsemax and top‑k as surfaces over the logits.</p>
+        <div class="meta"><span class="pill">simplex</span><span class="pill">compare maps</span><span class="tech">D3 · touch</span></div>
+        <div class="open">Open →</div>
+      </div>
+    </a>
+
+    <a class="card" href="simplex.html">
+      <div class="thumb"><svg id="th-support" viewBox="0 0 320 180" role="img" aria-label="Support size of 1.5-entmax over a slice of score space"></svg></div>
+      <div class="body">
+        <h3>Support size in 3D</h3>
+        <p>Thousands of random score vectors mapped by α‑entmax and colored by support size, probability, entropy
+          or threshold τ, in a 3D view you can rotate.</p>
+        <div class="meta"><span class="pill">n = 3</span><span class="pill">support</span><span class="tech">Three.js</span></div>
+        <div class="open">Open →</div>
+      </div>
+    </a>
+
+    <a class="card" href="convergence.html">
+      <div class="thumb"><svg id="th-conv" viewBox="0 0 320 180" role="img" aria-label="The function f of tau for three values of alpha"></svg></div>
+      <div class="body">
+        <h3>Convergence playground</h3>
+        <p>2D slices, 3D surfaces and f(τ) curves for α‑entmax and its relatives (sparsemax, normmax, top‑k and
+          others), with bisection, Newton, Halley and secant iterations for finding τ.</p>
+        <div class="meta"><span class="pill">τ</span><span class="pill">root finding</span><span class="tech">Plotly</span></div>
+        <div class="open">Open →</div>
+      </div>
+    </a>
+
+    <a class="card" href="fractals.html">
+      <div class="thumb dark"><canvas id="th-fractal" width="320" height="180" role="img" aria-label="Mean Newton iterations to find tau over a slice of score space"></canvas></div>
+      <div class="body">
+        <h3>Fractal iteration maps</h3>
+        <p>Color every point of a 2D or 3D slice of score space by how many Newton, Halley or secant steps it
+          takes to find τ, plus a map over τ‑space.</p>
+        <div class="meta"><span class="pill">τ</span><span class="pill">convergence</span><span class="tech">Three.js · WebGL</span></div>
+        <div class="open">Open →</div>
+      </div>
+    </a>
+
+    <a class="card" href="pos_x_attn.html">
+      <div class="thumb"><svg id="th-pos" viewBox="0 0 320 180" role="img" aria-label="Sinusoids at several frequencies, as in rotary positional encodings"></svg></div>
+      <div class="body">
+        <h3>Positional encodings and sparse attention</h3>
+        <p>NoPE, ALiBi and RoPE under softmax and α‑entmax attention. With RoPE and α‑entmax, dead zones appear
+          where the frequencies interfere destructively.</p>
+        <div class="meta"><span class="pill">attention</span><span class="pill">RoPE · ALiBi</span><span class="tech">D3 · KaTeX</span></div>
+        <div class="open">Open →</div>
+      </div>
+    </a>
+
+    <div class="exp">
+      <h3>Experiments</h3>
+      <p>Rougher tools for studying how the root finders behave. They take a few seconds to render.</p>
+      <a href="entmax_3d_tau.html"><b>τ‑space 3D convergence explorer</b>
+        <span>Iterations to converge for every starting point τ₀, as a 3D point cloud.</span></a>
+      <a href="entmax_3d_volume.html"><b>3D volume explorer</b>
+        <span>Mean iterations over a cube of score vectors, voxel by voxel.</span></a>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <div class="wrap"><a href="../index.html">Marcos Treviso</a> ·
+    <a href="https://github.com/deep-spin/entmax" target="_blank" rel="noopener">entmax on GitHub</a> ·
+    <a href="https://github.com/deep-spin/adasplash" target="_blank" rel="noopener">AdaSplash on GitHub</a></div>
+</footer>
+
+<script src="libs/d3.v7.min.js"></script>
+<script>
+/* Same α-entmax (bisection on τ) as the explainer. */
+function softmax(z){ const m=Math.max(...z), e=z.map(v=>Math.exp(v-m)), s=e.reduce((a,b)=>a+b,0); return e.map(v=>v/s); }
+function entmax(z, a, nIter=50){
+  if (a<1.001) return softmax(z);
+  const n=z.length, am1=a-1, X=z.map(v=>v*am1), mx=Math.max(...X);
+  let lo=mx-1, hi=mx-Math.pow(1/n,am1), p=null;
+  for (let it=0; it<nIter; it++){
+    const t=(lo+hi)/2;
+    p=X.map(x=>{ const d=x-t; return d>0?Math.pow(d,1/am1):0; });
+    if (p.reduce((u,v)=>u+v,0)>1) lo=t; else hi=t;
+  }
+  const s=p.reduce((u,v)=>u+v,0); return p.map(v=>v/s);
+}
+const SCORES=[2.9,3.6,1.4,2.2,0.5,0.9,1.9,3.1,0.2,0.7,2.6];
+
+/* Featured thumbnail: best p1 as a function of z1 (two scores) for softmax, 1.5-entmax, sparsemax. */
+function thExplainer(){
+  const svg=d3.select('#th-explainer'); if(svg.empty()) return;
+  const W=480, H=270, m={t:34,r:24,b:40,l:44};
+  const x=d3.scaleLinear().domain([-3,3]).range([m.l,W-m.r]), y=d3.scaleLinear().domain([0,1]).range([H-m.b,m.t]);
+  svg.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(6)).call(g=>g.selectAll('text').attr('fill','#8a93a8')).call(g=>g.selectAll('path,line').attr('stroke','rgba(255,255,255,.18)'));
+  svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3)).call(g=>g.selectAll('text').attr('fill','#8a93a8')).call(g=>g.selectAll('path,line').attr('stroke','rgba(255,255,255,.18)'));
+  const Z=d3.range(-3,3.0001,0.02);
+  const series=[[1,'#94a3b8','softmax'],[1.5,'#a78bfa','1.5‑entmax'],[2,'#f59e0b','sparsemax']];
+  series.forEach(([a,c])=> svg.append('path').attr('fill','none').attr('stroke',c).attr('stroke-width',a===1.5?3.4:2.4)
+    .attr('d',d3.line().x(z=>x(z)).y(z=>y(entmax([z,0],a)[0]))(Z)));
+  const lg=svg.append('g').attr('transform',`translate(${m.l+4},14)`);
+  series.forEach(([a,c,l],i)=>{ const g=lg.append('g').attr('transform',`translate(${i*120},0)`);
+    g.append('rect').attr('width',12).attr('height',12).attr('rx',3).attr('y',-1).attr('fill',c);
+    g.append('text').attr('x',18).attr('y',9.5).attr('fill','#dfe4f7').style('font','500 12.5px Inter,sans-serif').text(l); });
+  svg.append('text').attr('x',(m.l+W-m.r)/2).attr('y',H-6).attr('text-anchor','middle').attr('fill','#8a93a8')
+    .style('font','500 12px Inter,sans-serif').text('best p₁ for scores (z₁, 0), as z₁ varies');
+}
+
+/* Simplex explorer thumbnail: a grid of score vectors mapped by 1.6-entmax onto the triangle. */
+function thSimplex(){
+  const svg=d3.select('#th-simplex'); if(svg.empty()) return;
+  const V=[[160,16],[52,166],[268,166]], col={3:'#6366f1',2:'#f59e0b',1:'#f43f5e'};
+  svg.append('polygon').attr('points',V.map(v=>v.join(',')).join(' ')).attr('fill','rgba(139,92,246,.07)')
+    .attr('stroke','#c7cbe0').attr('stroke-width',1.5).attr('stroke-linejoin','round');
+  const pts=[], K=8, lo=0.2, hi=3.0;
+  for(let i=0;i<K;i++)for(let j=0;j<K;j++)for(let k=0;k<K;k++){
+    const z=[lo+(hi-lo)*i/(K-1), lo+(hi-lo)*j/(K-1), lo+(hi-lo)*k/(K-1)];
+    const p=entmax(z,1.6), s=p.filter(v=>v>1e-6).length;
+    pts.push({x:p[0]*V[0][0]+p[1]*V[1][0]+p[2]*V[2][0], y:p[0]*V[0][1]+p[1]*V[1][1]+p[2]*V[2][1], s});
+  }
+  pts.sort((a,b)=>b.s-a.s);
+  svg.selectAll('circle').data(pts).join('circle').attr('cx',d=>d.x).attr('cy',d=>d.y).attr('r',3.4)
+    .attr('fill',d=>col[d.s]).attr('opacity',.85).attr('stroke','#fff').attr('stroke-width',.6);
+  const lab=[['k₁',160,10,'middle'],['k₂',40,172,'end'],['k₃',280,172,'start']];
+  lab.forEach(([t,x,y,a])=> svg.append('text').attr('x',x).attr('y',y).attr('text-anchor',a).attr('fill','#5b6579').style('font','600 11px "Space Grotesk",sans-serif').text(t));
+  const leg=[['#6366f1','3 kept'],['#f59e0b','2 kept'],['#f43f5e','1 kept']];
+  leg.forEach(([c,t],i)=>{ const g=svg.append('g').attr('transform',`translate(10,${16+i*17})`);
+    g.append('rect').attr('width',10).attr('height',10).attr('rx',2).attr('fill',c);
+    g.append('text').attr('x',15).attr('y',9).attr('fill','#232c4a').style('font','500 11px Inter,sans-serif').text(t); });
+}
+
+/* Support size thumbnail: support of 1.5-entmax over (z1, z2) with z3 = 0. */
+function thSupport(){
+  const svg=d3.select('#th-support'); if(svg.empty()) return;
+  const W=320, H=180, nx=80, ny=45, R=2.8, col={3:'#6366f1',2:'#f59e0b',1:'#f43f5e'};
+  const cw=W/nx, ch=H/ny, cells=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const z1=-R*16/9+2*R*16/9*(i+.5)/nx, z2=R-2*R*(j+.5)/ny;
+    const p=entmax([z1,z2,0],1.5); cells.push({i,j,s:p.filter(v=>v>1e-6).length});
+  }
+  svg.selectAll('rect').data(cells).join('rect').attr('x',d=>d.i*cw).attr('y',d=>d.j*ch)
+    .attr('width',cw+.3).attr('height',ch+.3).attr('fill',d=>col[d.s]).attr('opacity',d=>d.s===3?.55:.8);
+  const g=svg.append('g').attr('transform','translate(8,8)');
+  g.append('rect').attr('width',166).attr('height',22).attr('rx',6).attr('fill','rgba(255,255,255,.88)');
+  g.append('text').attr('x',8).attr('y',15).attr('fill','#232c4a').style('font','500 11px Inter,sans-serif').text('support size over (z₁, z₂), z₃ = 0');
+}
+
+/* Convergence thumbnail: f(τ) = Σ[(α-1)(z_i - t)]_+^{1/(α-1)} - 1 in score units, for three α. */
+function thConv(){
+  const svg=d3.select('#th-conv'); if(svg.empty()) return;
+  const W=320, H=180, m={t:14,r:12,b:22,l:12};
+  const z=SCORES, zmax=Math.max(...z);
+  const series=[[1.25,'#10b981'],[1.5,'#6366f1'],[2,'#f59e0b']];
+  const f=(t,a)=>z.reduce((s,v)=>{ const d=(a-1)*(v-t); return s+(d>0?Math.pow(d,1/(a-1)):0); },0)-1;
+  const roots=series.map(([a])=>{ let lo=zmax-20, hi=zmax; for(let i=0;i<80;i++){ const mid=(lo+hi)/2; if(f(mid,a)>0) lo=mid; else hi=mid; } return lo; });
+  const t0=Math.min(...roots)-0.6, t1=zmax+0.15;
+  const x=d3.scaleLinear().domain([t0,t1]).range([m.l,W-m.r]), y=d3.scaleLinear().domain([-1.05,2.6]).range([H-m.b,m.t]);
+  svg.append('clipPath').attr('id','convClip').append('rect').attr('x',m.l).attr('y',m.t).attr('width',W-m.l-m.r).attr('height',H-m.t-m.b);
+  svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(0)).attr('y2',y(0)).attr('stroke','#c7cbe0').attr('stroke-width',1.2);
+  const T=d3.range(t0,t1+1e-9,(t1-t0)/300), g=svg.append('g').attr('clip-path','url(#convClip)');
+  series.forEach(([a,c],k)=>{
+    g.append('path').attr('fill','none').attr('stroke',c).attr('stroke-width',2.6)
+      .attr('d',d3.line().x(t=>x(t)).y(t=>y(f(t,a)))(T));
+    svg.append('circle').attr('cx',x(roots[k])).attr('cy',y(0)).attr('r',5).attr('fill',c).attr('stroke','#fff').attr('stroke-width',1.5);
+  });
+  const leg=svg.append('g').attr('transform',`translate(${W-118},14)`);
+  series.forEach(([a,c],i)=>{ const g=leg.append('g').attr('transform',`translate(0,${i*16})`);
+    g.append('rect').attr('width',10).attr('height',10).attr('rx',2).attr('fill',c);
+    g.append('text').attr('x',15).attr('y',9).attr('fill','#232c4a').style('font','500 11px Inter,sans-serif').text(`f(τ), α = ${a}`); });
+  svg.append('text').attr('x',W/2).attr('y',H-6).attr('text-anchor','middle').attr('fill','#8a93a8').style('font','500 11px Inter,sans-serif').text('threshold τ → the dots are the roots');
+}
+
+/* Fractal thumbnail: mean Newton iterations to find τ, starting from points spread over the
+   analytic bracket, on the slice z = (x, y, 0) — the same recipe as the 2D slice in fractals.html. */
+function thFractal(){
+  const cv=document.getElementById('th-fractal'); if(!cv) return;
+  const ctx=cv.getContext('2d'), W=cv.width, H=cv.height, R=6, a=1.5, am1=a-1, r=1/am1, T=25, S=8;
+  const img=ctx.createImageData(W,H), vals=new Float32Array(W*H);
+  function newton(X,t){
+    for(let it=0; it<T; it++){
+      let fv=-1, fp=0;
+      for(const x of X){ const d=x-t; if(d>0){ fv+=Math.pow(d,r); fp-=r*Math.pow(d,r-1); } }
+      if (Math.abs(fv)<1e-9) return it;
+      if (Math.abs(fp)<1e-14) return T+1;
+      t-=fv/fp;
+    }
+    return T+1;
+  }
+  for(let j=0;j<H;j++){
+    const yv=R-2*R*j/(H-1);
+    for(let i=0;i<W;i++){
+      const xv=-R*W/H+2*R*W/H*i/(W-1);
+      const X=[xv*am1, yv*am1, 0], mx=Math.max(...X), lo=mx-1, hi=mx-Math.pow(1/3,am1);
+      let sum=0, all=true;
+      for(let s=0;s<S;s++){ const it=newton(X, lo+(hi-lo)*(s+.5)/S); if(it<=T) all=false; sum+=it; }
+      vals[j*W+i] = all ? -1 : sum/S;
+    }
+  }
+  // colour by mean iterations, stretched to the range seen in this slice (white = never converged)
+  let vmin=Infinity, vmax=-Infinity; for(const v of vals){ if(v>=0){ vmin=Math.min(vmin,v); vmax=Math.max(vmax,v); } }
+  vals.forEach((v,idx)=>{
+    const c = v<0 ? d3.rgb(255,255,255) : d3.rgb(d3.interpolateViridis((v-vmin)/Math.max(1e-9,vmax-vmin)));
+    const k=idx*4; img.data[k]=c.r; img.data[k+1]=c.g; img.data[k+2]=c.b; img.data[k+3]=255;
+  });
+  ctx.putImageData(img,0,0);
+}
+
+/* Positional thumbnail: RoPE-style sinusoids, frequencies θ^(-2k/d), over 32 positions. */
+function thPos(){
+  const svg=d3.select('#th-pos'); if(svg.empty()) return;
+  const W=320, H=180, m={t:12,r:12,b:12,l:12}, K=5, d=16, base=100;
+  const x=d3.scaleLinear().domain([0,31]).range([m.l,W-m.r]);
+  const band=(H-m.t-m.b)/K, P=d3.range(0,31.001,0.1);
+  const cols=d3.quantize(d3.interpolateRgb('#6366f1','#f59e0b'),K);
+  for(let k=0;k<K;k++){
+    const w=Math.pow(base,-2*k/d), cy=m.t+band*(k+.5);
+    svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',cy).attr('y2',cy).attr('stroke','#e6e9f2');
+    svg.append('path').attr('fill','none').attr('stroke',cols[k]).attr('stroke-width',2.2)
+      .attr('d',d3.line().x(p=>x(p)).y(p=>cy-Math.cos(w*p)*band*0.38)(P));
+  }
+}
+
+function boot(){
+  thExplainer(); thSimplex(); thSupport(); thConv(); thPos();
+  setTimeout(thFractal, 30);
+}
+if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+</script>
 </body>
 </html>

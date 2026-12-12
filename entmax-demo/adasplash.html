@@ -180,32 +180,23 @@
   .toc a:hover{background:rgba(139,92,246,.28)}
   #rail .sep{height:12px}
 
-  /* ---------- step-by-step derivations ---------- */
-  .derive{margin-top:22px}
-  .steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px}
-  .step{display:none; grid-template-columns:34px minmax(0,1fr); gap:4px 14px; align-items:start;
-    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 18px 10px 14px;
-    box-shadow:0 4px 18px -10px rgba(30,25,80,.18)}
-  .step.shown{display:grid; animation:stepin .35s ease both}
-  @keyframes stepin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
-  @media (prefers-reduced-motion: reduce){ .step.shown{animation:none} }
-  .step-n{width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:.9rem; color:var(--indigo-d);
-    background:rgba(99,102,241,.1); margin-top:1px}
-  .step-label{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:1.02rem; color:var(--ink-soft); line-height:1.9}
-  .step .math-block{margin:6px 0 2px; text-align:left}
-  .step .math-block .katex{font-size:1.13em}
-  .step-note{margin:4px 0 6px; font-size:.94rem; color:var(--slate); line-height:1.6}
-  .step.result{border-color:rgba(99,102,241,.5); background:linear-gradient(180deg,rgba(99,102,241,.07),rgba(139,92,246,.03))}
-  .step.result .step-n{background:var(--grad); color:#fff}
-  .derive-ctl{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px}
-  .derive-ctl .btn{padding:10px 16px; font-size:.95rem}
-  .derive-ctl .btn:disabled{opacity:.4; cursor:default}
-  .step-count{margin-left:auto; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:.92rem;
-    color:var(--slate); font-variant-numeric:tabular-nums}
-  .keys{width:100%; font-size:.8rem; color:var(--slate-l)}
-  kbd{font-family:ui-monospace,monospace; font-size:.78rem; padding:1px 6px; border-radius:5px;
-    border:1px solid var(--line); background:#fff; color:var(--ink-soft)}
+  /* ---------- collapsible KKT derivations ---------- */
+  details.kkt{margin:10px 0 6px}
+  details.kkt > summary{list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:9px;
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:.98rem; color:var(--indigo-d);
+    padding:9px 16px; border-radius:12px; border:1.5px solid rgba(99,102,241,.4); background:#fff;
+    -webkit-tap-highlight-color:transparent; user-select:none}
+  details.kkt > summary::-webkit-details-marker{display:none}
+  details.kkt > summary::before{content:'▸'; display:inline-block; transition:transform .2s}
+  details.kkt[open] > summary::before{transform:rotate(90deg)}
+  details.kkt > summary:hover{background:rgba(99,102,241,.06)}
+  details.kkt .when-open, details.kkt[open] .when-closed{display:none}
+  details.kkt[open] .when-open{display:inline}
+  .proof{margin:16px 0 8px; padding:0 0 0 20px; border-left:2px solid var(--line)}
+  .proof p{margin:14px 0 0; color:var(--ink-soft); line-height:1.7}
+  .proof .math-block{margin:10px 0}
+  .proof .chips{margin-top:0}
+  .kkt-after{margin:4px 0 0; color:var(--ink-soft); line-height:1.7; max-width:820px}
   .chips{display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:16px; font-size:.86rem; color:var(--slate)}
   .chips span{display:inline-flex; align-items:center; gap:7px}
   .chips i{width:12px; height:12px; border-radius:3px; display:inline-block}
@@ -394,68 +385,43 @@
     <span class="kicker"><span class="dot"></span>3 · Solve it with the KKT conditions</span>
     <h2 class="title">Solve the problem, and out comes softmax.</h2>
     <p class="lead">
-      Set θ = 1. The objective is concave and the constraints are linear, so the Karush–Kuhn–Tucker (KKT)
-      conditions are both necessary and sufficient for the maximizer. The derivation below goes one step at a time.
+      Set θ = 1 and write the simplex out as constraints. The objective is concave and the constraints are
+      linear, so the Karush–Kuhn–Tucker (KKT) conditions are both necessary and sufficient for the maximizer.
     </p>
-    <div class="chips">
-      <span><i style="background:#0f766e"></i>entropy term</span>
-      <span><i style="background:#6d28d9"></i>multiplier λ and threshold τ (sum to one)</span>
-      <span><i style="background:#e11d48"></i>multipliers μᵢ (pᵢ ≥ 0)</span>
-    </div>
-    <div class="derive" id="der-softmax">
-      <ol class="steps">
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">The problem</div>
-          <div class="math-block" data-math-display="\max_{\mathbf p\in\mathbb R^n}\ \ \sum_i z_i\,p_i\ \Hc{-\ \sum_i p_i\log p_i}\qquad\text{subject to}\qquad\sum_i p_i=1,\quad p_i\ge 0\ \ \text{for all } i"></div>
-          <p class="step-note">Expected score plus Shannon entropy, with the simplex written out as constraints.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">The Lagrangian</div>
-          <div class="math-block" data-math-display="\mathcal L(\mathbf p,\Lc{\lambda},\Mc{\boldsymbol\mu})=\sum_i z_i\,p_i\ \Hc{-\ \sum_i p_i\log p_i}\ \Lc{-\ \lambda}\Big(\sum_i p_i-1\Big)\ \Mc{+\ \sum_i\mu_i\,p_i}"></div>
-          <p class="step-note">One multiplier <span data-math="\Lc{\lambda}\in\mathbb R"></span> for the equality
-            constraint, and one multiplier <span data-math="\Mc{\mu_i}"></span> for each inequality
-            <span data-math="p_i\ge 0"></span>.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">The KKT conditions</div>
-          <div class="math-block" data-math-display="\begin{aligned}\text{stationarity}\qquad&\frac{\partial\mathcal L}{\partial p_i}=z_i\ \Hc{-\ \log p_i-1}\ \Lc{-\ \lambda}\ \Mc{+\ \mu_i}=0\\[3pt]\text{primal feasibility}\qquad&\textstyle\sum_i p_i=1,\quad p_i\ge 0\\[3pt]\text{dual feasibility}\qquad&\Mc{\mu_i}\ge 0\\[3pt]\text{complementary slackness}\qquad&\Mc{\mu_i}\,p_i=0\end{aligned}"></div>
-          <p class="step-note">Complementary slackness says that, for each <span data-math="i"></span>, either
-            <span data-math="p_i=0"></span> or <span data-math="\Mc{\mu_i}=0"></span>.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">Zero is out of reach</div>
-          <div class="math-block" data-math-display="\lim_{p_i\to 0^{+}}\ \Hc{\big(-\log p_i-1\big)}=+\infty\quad\Longrightarrow\quad p_i>0\ \text{ for every } i\quad\Longrightarrow\quad\Mc{\mu_i}=0"></div>
-          <p class="step-note">If some <span data-math="p_i"></span> were zero, stationarity would need a finite
-            sum to cancel an infinite term. So every weight is strictly positive, and complementary slackness
-            switches off all the <span data-math="\Mc{\mu_i}"></span>.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">Solve stationarity for p<sub>i</sub></div>
-          <div class="math-block" data-math-display="z_i\ \Hc{-\ \log p_i-1}\ \Lc{-\ \lambda}=0\quad\Longrightarrow\quad\log p_i=z_i-1-\Lc{\lambda}\quad\Longrightarrow\quad p_i=\exp(z_i)\cdot\exp(-1-\Lc{\lambda})"></div>
-          <p class="step-note">Each weight is the exponential of its own score, times a constant shared by every token.
-            This is where the exponential comes from. It undoes the log that appeared when we differentiated the entropy.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">Use the constraint</div>
-          <div class="math-block" data-math-display="\sum_i p_i=1\quad\Longrightarrow\quad\exp(-1-\Lc{\lambda})\sum_j\exp(z_j)=1\quad\Longrightarrow\quad\exp(1+\Lc{\lambda})=\sum_j\exp(z_j)"></div>
-          <p class="step-note">The multiplier <span data-math="\Lc{\lambda}"></span> is whatever value makes the weights sum to one.</p>
-        </div></li>
-        <li class="step result"><div class="step-n"></div><div>
-          <div class="step-label">That is softmax</div>
-          <div class="math-block" data-math-display="p_i=\frac{\exp(z_i)}{\sum_j\exp(z_j)}=\exp(z_i-\Lc{\tau}),\qquad\Lc{\tau}=1+\Lc{\lambda}=\log\sum_j\exp(z_j)"></div>
-          <p class="step-note">The formula from the first slide. The normalizer turns out to be a threshold
-            <span data-math="\Lc{\tau}"></span> (the log-sum-exp) that is subtracted from every score, and it has a
-            closed form. With an entropy weight θ, the same steps give softmax of <span data-math="\mathbf z/\theta"></span>.</p>
-        </div></li>
-      </ol>
-      <div class="derive-ctl">
-        <button class="btn" data-act="next">Next step ▸</button>
-        <button class="btn ghost" data-act="all">Show all</button>
-        <button class="btn ghost" data-act="reset">Start over</button>
-        <span class="step-count"></span>
-        <span class="keys">Keyboard: <kbd>→</kbd> next step, <kbd>←</kbd> previous step.</span>
+    <div class="math-block" data-math-display="\max_{\mathbf p\in\mathbb R^n}\ \ \sum_i z_i\,p_i\ \Hc{-\ \sum_i p_i\log p_i}\qquad\text{subject to}\qquad\sum_i p_i=1,\quad p_i\ge 0\ \ \text{for all } i"></div>
+    <details class="kkt">
+      <summary><span class="when-closed">Show the KKT steps</span><span class="when-open">Hide the KKT steps</span></summary>
+      <div class="proof">
+        <div class="chips">
+          <span><i style="background:#0f766e"></i>entropy term</span>
+          <span><i style="background:#6d28d9"></i>multiplier λ and threshold τ (sum to one)</span>
+          <span><i style="background:#e11d48"></i>multipliers μᵢ (pᵢ ≥ 0)</span>
+        </div>
+        <p>Form the Lagrangian with a multiplier <span data-math="\Lc{\lambda}\in\mathbb R"></span> for the
+          equality constraint and one multiplier <span data-math="\Mc{\mu_i}"></span> for each inequality
+          <span data-math="p_i\ge 0"></span>:</p>
+        <div class="math-block" data-math-display="\mathcal L(\mathbf p,\Lc{\lambda},\Mc{\boldsymbol\mu})=\sum_i z_i\,p_i\ \Hc{-\ \sum_i p_i\log p_i}\ \Lc{-\ \lambda}\Big(\sum_i p_i-1\Big)\ \Mc{+\ \sum_i\mu_i\,p_i}"></div>
+        <p>The KKT conditions are</p>
+        <div class="math-block" data-math-display="\begin{aligned}\text{stationarity}\qquad&\frac{\partial\mathcal L}{\partial p_i}=z_i\ \Hc{-\ \log p_i-1}\ \Lc{-\ \lambda}\ \Mc{+\ \mu_i}=0\\[3pt]\text{primal feasibility}\qquad&\textstyle\sum_i p_i=1,\quad p_i\ge 0\\[3pt]\text{dual feasibility}\qquad&\Mc{\mu_i}\ge 0\\[3pt]\text{complementary slackness}\qquad&\Mc{\mu_i}\,p_i=0\end{aligned}"></div>
+        <p>Complementary slackness says that, for each <span data-math="i"></span>, either
+          <span data-math="p_i=0"></span> or <span data-math="\Mc{\mu_i}=0"></span>. Here the first option is out
+          of reach, because the entropy term in stationarity blows up at zero,</p>
+        <div class="math-block" data-math-display="\lim_{p_i\to 0^{+}}\ \Hc{\big(-\log p_i-1\big)}=+\infty\quad\Longrightarrow\quad p_i>0\ \text{ for every } i\quad\Longrightarrow\quad\Mc{\mu_i}=0."></div>
+        <p>If some <span data-math="p_i"></span> were zero, stationarity would need a finite sum to cancel an
+          infinite term. So every weight is strictly positive, all the <span data-math="\Mc{\mu_i}"></span> vanish,
+          and stationarity can be solved for <span data-math="p_i"></span>:</p>
+        <div class="math-block" data-math-display="z_i\ \Hc{-\ \log p_i-1}\ \Lc{-\ \lambda}=0\quad\Longrightarrow\quad\log p_i=z_i-1-\Lc{\lambda}\quad\Longrightarrow\quad p_i=\exp(z_i)\cdot\exp(-1-\Lc{\lambda})."></div>
+        <p>Each weight is the exponential of its own score, times a constant shared by every token. This is where
+          the exponential comes from. It undoes the log that appeared when we differentiated the entropy. The
+          multiplier <span data-math="\Lc{\lambda}"></span> is whatever value makes the weights sum to one,</p>
+        <div class="math-block" data-math-display="\sum_i p_i=1\quad\Longrightarrow\quad\exp(-1-\Lc{\lambda})\sum_j\exp(z_j)=1\quad\Longrightarrow\quad\exp(1+\Lc{\lambda})=\sum_j\exp(z_j)."></div>
       </div>
-    </div>
+    </details>
+    <p class="lead">Solving the KKT conditions gives back the formula from the first slide:</p>
+    <div class="math-block" data-math-display="p_i=\frac{\exp(z_i)}{\sum_j\exp(z_j)}=\exp(z_i-\Lc{\tau}),\qquad\Lc{\tau}=1+\Lc{\lambda}=\log\sum_j\exp(z_j)"></div>
+    <p class="kkt-after">The normalizer turns out to be a threshold <span data-math="\Lc{\tau}"></span> (the
+      log-sum-exp) that is subtracted from every score, and it has a closed form. With an entropy weight θ, the
+      same steps give softmax of <span data-math="\mathbf z/\theta"></span>.</p>
   </div>
 </section>
 
@@ -538,74 +504,47 @@
       Repeat the derivation with Tsallis entropy in place of Shannon. Only the entropy term changes, and that is
       enough to let some weights be exactly zero.
     </p>
-    <div class="chips">
-      <span><i style="background:#0f766e"></i>entropy term</span>
-      <span><i style="background:#6d28d9"></i>multiplier λ and threshold τ (sum to one)</span>
-      <span><i style="background:#e11d48"></i>multipliers μᵢ (pᵢ ≥ 0)</span>
-    </div>
-    <div class="derive" id="der-entmax">
-      <ol class="steps">
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">The problem, with Tsallis entropy</div>
-          <div class="math-block" data-math-display="\max_{\mathbf p\in\mathbb R^n}\ \ \sum_i z_i\,p_i\ \Hc{+\ \frac{1}{\alpha(\alpha-1)}\sum_i\big(p_i-p_i^{\alpha}\big)}\qquad\text{subject to}\qquad\sum_i p_i=1,\quad p_i\ge 0\ \ \text{for all } i"></div>
-          <p class="step-note">Same problem as before. Only the entropy term changed.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">The Lagrangian</div>
-          <div class="math-block" data-math-display="\mathcal L(\mathbf p,\Lc{\lambda},\Mc{\boldsymbol\mu})=\sum_i z_i\,p_i\ \Hc{+\ \frac{1}{\alpha(\alpha-1)}\sum_i\big(p_i-p_i^{\alpha}\big)}\ \Lc{-\ \lambda}\Big(\sum_i p_i-1\Big)\ \Mc{+\ \sum_i\mu_i\,p_i}"></div>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">The KKT conditions</div>
-          <div class="math-block" data-math-display="\begin{aligned}\text{stationarity}\qquad&\frac{\partial\mathcal L}{\partial p_i}=z_i\ \Hc{+\ \frac{1-\alpha\,p_i^{\alpha-1}}{\alpha(\alpha-1)}}\ \Lc{-\ \lambda}\ \Mc{+\ \mu_i}=0\\[3pt]\text{primal feasibility}\qquad&\textstyle\sum_i p_i=1,\quad p_i\ge 0\\[3pt]\text{dual feasibility}\qquad&\Mc{\mu_i}\ge 0\\[3pt]\text{complementary slackness}\qquad&\Mc{\mu_i}\,p_i=0\end{aligned}"></div>
-          <p class="step-note">Only stationarity changed, since the derivative of
-            <span data-math="p_i-p_i^{\alpha}"></span> is <span data-math="1-\alpha\,p_i^{\alpha-1}"></span>.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">Now zero is allowed</div>
-          <div class="math-block" data-math-display="\text{at }p_i=0:\qquad\Hc{\frac{1-\alpha\,p_i^{\alpha-1}}{\alpha(\alpha-1)}}=\Hc{\frac{1}{\alpha(\alpha-1)}}<\infty"></div>
-          <p class="step-note">For <span data-math="\alpha>1"></span> every term of stationarity stays finite at
-            <span data-math="p_i=0"></span>, so nothing rules out a zero weight. Complementary slackness now leaves
-            two cases, worked out in the next two steps.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">Case p<sub>i</sub> &gt; 0</div>
-          <div class="math-block" data-math-display="\Mc{\mu_i}=0\quad\Longrightarrow\quad p_i^{\alpha-1}=(\alpha-1)z_i-\underbrace{\Big((\alpha-1)\Lc{\lambda}-\tfrac{1}{\alpha}\Big)}_{=:\ \Lc{\tau}}\quad\Longrightarrow\quad p_i=\big((\alpha-1)z_i-\Lc{\tau}\big)^{1/(\alpha-1)}"></div>
-          <p class="step-note">The constants are collected into a threshold <span data-math="\Lc{\tau}"></span>.
-            This case needs <span data-math="(\alpha-1)z_i>\Lc{\tau}"></span>, otherwise no positive
-            <span data-math="p_i"></span> solves the equation.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">Case p<sub>i</sub> = 0</div>
-          <div class="math-block" data-math-display="\Mc{\mu_i}=\Lc{\lambda}-z_i-\frac{1}{\alpha(\alpha-1)}\ \ge\ 0\quad\Longleftrightarrow\quad(\alpha-1)z_i\le\Lc{\tau}"></div>
-          <p class="step-note">Stationarity at <span data-math="p_i=0"></span> fixes <span data-math="\Mc{\mu_i}"></span>,
-            and dual feasibility asks for it to be nonnegative. So a zero weight is consistent with every KKT
-            condition exactly when the score is at or below the threshold.</p>
-        </div></li>
-        <li class="step result"><div class="step-n"></div><div>
-          <div class="step-label">That is α‑entmax</div>
-          <div class="math-block" data-math-display="\alpha\text{-entmax}(\mathbf z)_i=p_i=\big[(\alpha-1)z_i-\Lc{\tau}\big]_+^{1/(\alpha-1)},\qquad\Lc{\tau}\ \text{chosen so that}\ \sum_i p_i=1"></div>
-          <p class="step-note">The positive part <span data-math="[x]_+=\max(x,0)"></span> merges the two cases.
-            Scores above the threshold get a positive weight and the others get exactly zero. Setting
-            <span data-math="\alpha=2"></span> gives sparsemax, <span data-math="p_i=[z_i-\Lc{\tau}]_+"></span>,
-            and <span data-math="\alpha\to 1"></span> gives softmax back.</p>
-        </div></li>
-        <li class="step"><div class="step-n"></div><div>
-          <div class="step-label">The catch</div>
-          <div class="math-block" data-math-display="\text{find }\Lc{\tau}\text{ such that}\quad f(\Lc{\tau})=\sum_i\big[(\alpha-1)z_i-\Lc{\tau}\big]_+^{1/(\alpha-1)}-1=0"></div>
-          <p class="step-note">Softmax got <span data-math="\Lc{\tau}=\log\sum_j\exp(z_j)"></span> in closed form.
-            For α‑entmax, <span data-math="\Lc{\tau}"></span> is the root of a decreasing function and in general has
-            to be found numerically (α = 2 and α = 1.5 also have exact algorithms based on sorting). Part II is
-            about finding it fast.</p>
-        </div></li>
-      </ol>
-      <div class="derive-ctl">
-        <button class="btn" data-act="next">Next step ▸</button>
-        <button class="btn ghost" data-act="all">Show all</button>
-        <button class="btn ghost" data-act="reset">Start over</button>
-        <span class="step-count"></span>
-        <span class="keys">Keyboard: <kbd>→</kbd> next step, <kbd>←</kbd> previous step.</span>
+    <div class="math-block" data-math-display="\max_{\mathbf p\in\mathbb R^n}\ \ \sum_i z_i\,p_i\ \Hc{+\ \frac{1}{\alpha(\alpha-1)}\sum_i\big(p_i-p_i^{\alpha}\big)}\qquad\text{subject to}\qquad\sum_i p_i=1,\quad p_i\ge 0\ \ \text{for all } i"></div>
+    <details class="kkt">
+      <summary><span class="when-closed">Show the KKT steps</span><span class="when-open">Hide the KKT steps</span></summary>
+      <div class="proof">
+        <div class="chips">
+          <span><i style="background:#0f766e"></i>entropy term</span>
+          <span><i style="background:#6d28d9"></i>multiplier λ and threshold τ (sum to one)</span>
+          <span><i style="background:#e11d48"></i>multipliers μᵢ (pᵢ ≥ 0)</span>
+        </div>
+        <p>The Lagrangian is the same as before, with the new entropy term:</p>
+        <div class="math-block" data-math-display="\mathcal L(\mathbf p,\Lc{\lambda},\Mc{\boldsymbol\mu})=\sum_i z_i\,p_i\ \Hc{+\ \frac{1}{\alpha(\alpha-1)}\sum_i\big(p_i-p_i^{\alpha}\big)}\ \Lc{-\ \lambda}\Big(\sum_i p_i-1\Big)\ \Mc{+\ \sum_i\mu_i\,p_i}"></div>
+        <p>So are the KKT conditions, except for stationarity, since the derivative of
+          <span data-math="p_i-p_i^{\alpha}"></span> is <span data-math="1-\alpha\,p_i^{\alpha-1}"></span>:</p>
+        <div class="math-block" data-math-display="\begin{aligned}\text{stationarity}\qquad&\frac{\partial\mathcal L}{\partial p_i}=z_i\ \Hc{+\ \frac{1-\alpha\,p_i^{\alpha-1}}{\alpha(\alpha-1)}}\ \Lc{-\ \lambda}\ \Mc{+\ \mu_i}=0\\[3pt]\text{primal feasibility}\qquad&\textstyle\sum_i p_i=1,\quad p_i\ge 0\\[3pt]\text{dual feasibility}\qquad&\Mc{\mu_i}\ge 0\\[3pt]\text{complementary slackness}\qquad&\Mc{\mu_i}\,p_i=0\end{aligned}"></div>
+        <p>This time every term of stationarity stays finite at <span data-math="p_i=0"></span> when
+          <span data-math="\alpha>1"></span>,</p>
+        <div class="math-block" data-math-display="\text{at }p_i=0:\qquad\Hc{\frac{1-\alpha\,p_i^{\alpha-1}}{\alpha(\alpha-1)}}=\Hc{\frac{1}{\alpha(\alpha-1)}}<\infty,"></div>
+        <p>so nothing rules out a zero weight, and complementary slackness leaves two cases.
+          <em>If <span data-math="p_i>0"></span></em>, then <span data-math="\Mc{\mu_i}=0"></span> and stationarity
+          can be solved for <span data-math="p_i"></span>, collecting the constants into a threshold
+          <span data-math="\Lc{\tau}"></span>:</p>
+        <div class="math-block" data-math-display="p_i^{\alpha-1}=(\alpha-1)z_i-\underbrace{\Big((\alpha-1)\Lc{\lambda}-\tfrac{1}{\alpha}\Big)}_{=:\ \Lc{\tau}}\quad\Longrightarrow\quad p_i=\big((\alpha-1)z_i-\Lc{\tau}\big)^{1/(\alpha-1)}."></div>
+        <p>This needs <span data-math="(\alpha-1)z_i>\Lc{\tau}"></span>, otherwise no positive
+          <span data-math="p_i"></span> solves the equation. <em>If <span data-math="p_i=0"></span></em>,
+          stationarity fixes <span data-math="\Mc{\mu_i}"></span>, and dual feasibility asks for it to be
+          nonnegative:</p>
+        <div class="math-block" data-math-display="\Mc{\mu_i}=\Lc{\lambda}-z_i-\frac{1}{\alpha(\alpha-1)}\ \ge\ 0\quad\Longleftrightarrow\quad(\alpha-1)z_i\le\Lc{\tau}."></div>
+        <p>So a zero weight is consistent with every KKT condition exactly when the score is at or below the
+          threshold. The positive part <span data-math="[x]_+=\max(x,0)"></span> merges the two cases.</p>
       </div>
-    </div>
+    </details>
+    <p class="lead">Solving the KKT conditions gives α‑entmax:</p>
+    <div class="math-block" data-math-display="\alpha\text{-entmax}(\mathbf z)_i=p_i=\big[(\alpha-1)z_i-\Lc{\tau}\big]_+^{1/(\alpha-1)},\qquad\Lc{\tau}\ \text{chosen so that}\ \sum_i p_i=1"></div>
+    <p class="kkt-after">Scores above the threshold get a positive weight and the others get exactly zero. Setting
+      <span data-math="\alpha=2"></span> gives sparsemax, <span data-math="p_i=[z_i-\Lc{\tau}]_+"></span>, and
+      <span data-math="\alpha\to 1"></span> gives softmax back.</p>
+    <div class="callout"><p><strong>The catch.</strong> Softmax got <span data-math="\Lc{\tau}=\log\sum_j\exp(z_j)"></span>
+      in closed form. For α‑entmax, <span data-math="\Lc{\tau}"></span> is the root of a decreasing function,</p>
+      <div class="math-block" data-math-display="f(\Lc{\tau})=\sum_i\big[(\alpha-1)z_i-\Lc{\tau}\big]_+^{1/(\alpha-1)}-1=0,"></div>
+      <p>and in general it has to be found numerically (α = 2 and α = 1.5 also have exact algorithms based on
+      sorting). Part II is about finding it fast.</p></div>
   </div>
 </section>
 
@@ -1650,50 +1589,6 @@ function initNav(){
 }
 
 /* ============================================================================
-   STEP-BY-STEP DERIVATIONS — reveal one KKT step at a time (buttons or ← →).
-   Add ?all to the URL to open every derivation fully.
-============================================================================ */
-function initSteppers(){
-  const openAll = new URLSearchParams(location.search).has('all');
-  const ders=[...document.querySelectorAll('.derive')];
-  ders.forEach(d=>{
-    const steps=[...d.querySelectorAll('.step')];
-    steps.forEach((s,i)=>{ const n=s.querySelector('.step-n'); if(n) n.textContent=i+1; });
-    const bNext=d.querySelector('[data-act=next]'), bAll=d.querySelector('[data-act=all]'),
-          bReset=d.querySelector('[data-act=reset]'), count=d.querySelector('.step-count');
-    let shown = openAll ? steps.length : 1;
-    function apply(follow){
-      steps.forEach((s,i)=>s.classList.toggle('shown', i<shown));
-      count.textContent=`step ${shown} of ${steps.length}`;
-      bNext.disabled = shown>=steps.length; bAll.disabled = shown>=steps.length;
-      bReset.disabled = shown<=1;
-      if (follow){ // keep the newest step and the buttons on screen
-        const r=d.querySelector('.derive-ctl').getBoundingClientRect();
-        if (r.bottom>innerHeight-16) window.scrollBy({top:r.bottom-innerHeight+40, behavior:'smooth'});
-      }
-    }
-    d._next=()=>{ if(shown<steps.length){ shown++; apply(true); } };
-    d._prev=()=>{ if(shown>1){ shown--; apply(false); } };
-    bNext.addEventListener('click', d._next);
-    bAll.addEventListener('click', ()=>{ shown=steps.length; apply(false); });
-    bReset.addEventListener('click', ()=>{ shown=1; apply(false);
-      d.closest('section').scrollIntoView({behavior:'smooth'}); });
-    apply(false);
-  });
-  // Arrow keys drive the derivation that is currently on screen.
-  addEventListener('keydown', e=>{
-    if (e.metaKey||e.ctrlKey||e.altKey) return;
-    if (e.key!=='ArrowRight' && e.key!=='ArrowLeft') return;
-    const tag=(e.target.tagName||'').toLowerCase();
-    if (tag==='input'||tag==='textarea'||tag==='select') return;
-    const d=ders.find(x=>{ const r=x.getBoundingClientRect(); return r.top<innerHeight*0.75 && r.bottom>innerHeight*0.2; });
-    if (!d) return;
-    e.preventDefault();
-    (e.key==='ArrowRight'? d._next : d._prev)();
-  });
-}
-
-/* ============================================================================
    PART I PLOTS
 ============================================================================ */
 const C_SCORE='#94a3b8', C_ENT='#0f766e', C_TOT='#4f46e5', C_ZERO='#f43f5e';
@@ -2142,7 +2037,7 @@ function helmetViz(){
 
 function boot(){
   renderMath();
-  heroViz(); softmaxViz(); objViz('am','none'); objViz('sh','shannon'); initSteppers();
+  heroViz(); softmaxViz(); objViz('am','none'); objViz('sh','shannon');
   tsallisViz(); objViz('zr','tsallis'); gateViz();
   simplexViz(); dispViz(); entmaxViz(); threshViz();
   solverViz(); histViz(); gradViz(); blockViz(); speedViz(); bitmaskViz();
