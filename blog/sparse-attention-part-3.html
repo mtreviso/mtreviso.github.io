@@ -133,8 +133,6 @@
   .viz-card p,.fig-caption{ text-align:left; }
   .narrative-section ul.pts{ list-style:disc; padding-left:1.4rem; margin:0 0 1.1rem 0; }
   .narrative-section ul.pts li{ margin:0 0 .8rem 0; line-height:1.7; opacity:.9; }
-  .narrative-section p.takeaway{ border-left:3px solid var(--teal); padding:.45rem 0 .45rem 1rem; margin:1.6rem 0 .4rem; font-size:.97rem; }
-  p.takeaway b{ font-family:"Inter"; font-weight:600; font-size:.76rem; text-transform:uppercase; letter-spacing:.07em; color:var(--teal); margin-right:.5rem; }
   .tile-readout{ font-family:"Inter"; font-size:.86rem; color:var(--ink); margin:8px 0 2px; min-height:1.3em; font-variant-numeric:tabular-nums; }
   .tile-legend{ display:flex; gap:6px 18px; flex-wrap:wrap; font-family:"Inter"; font-size:.84rem; color:var(--ink); margin-top:8px; }
   .tile-legend span{ display:inline-flex; align-items:center; gap:7px; }
@@ -700,11 +698,6 @@
         entropy and selection quality separately in these stages would help answer the question. The bound
         alone does not show that either system learns from a progressively flattening teacher at its operating lengths.
       </p>
-
-      <p class="takeaway"><b>Takeaway</b>
-        A list of indices blocks the task gradient. The selector can then be trained by imitation with the gradient
-        detached, through shared representations or a gate, or by making its sparse weights part of the output.
-      </p>
     </div>
   </section>
 
@@ -1043,12 +1036,6 @@
       <p>
         So when a sparsity percentage is reported next to a speedup, I check whether it counts tokens or tiles, and
         for which tile size.
-      </p>
-
-      <p class="takeaway"><b>Takeaway</b>
-        Zeros save time only after a kernel turns them into skipped loads and multiplications. A kernel that skips
-        tiles needs whole tiles to be empty, so what counts is block sparsity and not the share of zero entries, and
-        the work of finding the zeros has to be paid before anything is saved.
       </p>
     </div>
   </section>
