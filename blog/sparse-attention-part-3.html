@@ -115,9 +115,6 @@
   .flow-connector{ align-self:center; color:var(--muted); flex:none; }
   .execution-lane + .execution-lane{ border-top:1px solid var(--rule); padding-top:16px; margin-top:16px; }
   .execution-lane > strong{ font-size:.9rem; }
-  .gradient-paths{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .gradient-paths > div{ border-top:2px solid var(--teal); padding-top:10px; font-size:.88rem; }
-  .gradient-paths span{ display:block; color:var(--muted); }
   .tile-grid{ display:grid; grid-template-columns:30px repeat(8,1fr); gap:7px; margin:16px 0; }
   .tile-label{ align-self:center; text-align:center; font-size:.8rem; color:var(--muted); }
   .tile{ aspect-ratio:1; display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:16%; border:1px solid var(--rule); border-radius:5px; background:rgba(255,255,255,.55); }
@@ -133,18 +130,41 @@
   .viz-card p,.fig-caption{ text-align:left; }
   .narrative-section ul.pts{ list-style:disc; padding-left:1.4rem; margin:0 0 1.1rem 0; }
   .narrative-section ul.pts li{ margin:0 0 .8rem 0; line-height:1.7; opacity:.9; }
-  .tile-readout{ font-family:"Inter"; font-size:.86rem; color:var(--ink); margin:8px 0 2px; min-height:1.3em; font-variant-numeric:tabular-nums; }
-  .tile-legend{ display:flex; gap:6px 18px; flex-wrap:wrap; font-family:"Inter"; font-size:.84rem; color:var(--ink); margin-top:8px; }
-  .tile-legend span{ display:inline-flex; align-items:center; gap:7px; }
-  .tile-legend i{ width:16px; height:3px; border-radius:2px; display:inline-block; }
-  .tile-seg{ display:inline-flex; background:rgba(255,255,255,.6); border:1px solid var(--rule); border-radius:10px; padding:3px; gap:3px; flex-wrap:wrap; }
-  .tile-seg button{ border:0; background:transparent; padding:6px 12px; border-radius:8px; font-weight:600; font-size:.84rem; color:var(--muted); cursor:pointer; font-family:"Inter"; }
-  .tile-seg button[aria-pressed="true"]{ background:var(--teal); color:#fff; }
-  #figTile{ touch-action:pan-y; }
+  .plot-readout{ font-family:"Inter"; font-size:.86rem; color:var(--ink); margin:8px 0 2px; min-height:1.3em; }
+  .plot-readout b{ font-variant-numeric:tabular-nums; }
+  .plot-legend{ display:flex; gap:6px 18px; flex-wrap:wrap; font-family:"Inter"; font-size:.84rem; color:var(--ink); margin:2px 0 4px; }
+  .plot-legend span{ display:inline-flex; align-items:center; gap:7px; }
+  .plot-legend i{ width:16px; height:3px; border-radius:2px; display:inline-block; }
+  #figSpeed{ touch-action:pan-y; }
+  .land-legend{ display:flex; gap:6px 18px; flex-wrap:wrap; font-family:"Inter"; font-size:.84rem; color:var(--ink); margin:2px 0 14px; }
+  .land-legend span{ display:inline-flex; align-items:center; gap:7px; }
+  .land-dot{ width:9px; height:9px; border-radius:50%; display:inline-block; flex:none; }
+  .land-dot.p-prefill{ background:#0369A1; } .land-dot.p-decode{ background:#B45309; }
+  .land-dot.p-both{ background:linear-gradient(90deg,#0369A1 50%,#B45309 50%); } .land-dot.p-train{ background:#0E1F1C; }
+  .land-grid{ display:grid; grid-template-columns:minmax(140px,1fr) 2fr 2.1fr minmax(132px,.9fr); font-family:"Inter"; }
+  .land-r{ display:contents; }
+  .land-r > div{ padding:11px 12px 11px 0; border-top:1px solid var(--rule); min-width:0; }
+  .land-head > div{ border-top:0; padding:0 12px 7px 0; font-size:.84rem; font-weight:600; color:var(--ink); }
+  .land-head span{ display:block; font-weight:400; font-size:.76rem; color:var(--muted); }
+  .land-rowh strong{ display:block; font-size:.88rem; line-height:1.3; }
+  .land-rowh span{ display:block; font-size:.76rem; line-height:1.4; color:var(--muted); margin-top:3px; }
+  .land-cell{ display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start; }
+  .land-lab{ display:none; }
+  a.cite.land-chip{ display:inline-flex; align-items:center; gap:6px; padding:2px 9px 2px 7px; border:1px solid var(--rule);
+    border-radius:999px; background:rgba(255,255,255,.75); color:var(--ink); font:500 .78rem/1.5 "Inter"; white-space:nowrap; text-decoration:none; }
+  a.cite.land-chip:hover,a.cite.land-chip:focus-visible{ border-color:var(--teal); background:rgba(10,124,106,.08); }
+  @media(max-width:760px){
+    .land-grid{ display:block; }
+    .land-r{ display:block; padding:12px 0 10px; border-top:1px solid var(--rule); }
+    .land-r > div{ padding:0; border-top:0; }
+    .land-head{ display:none; }
+    .land-cell{ margin-top:8px; }
+    .land-cell.is-empty{ display:none; }
+    .land-lab{ display:block; flex-basis:100%; font-size:.76rem; color:var(--muted); }
+  }
   @media(max-width:600px){
     .diagram-flow{ flex-direction:column; gap:4px; }
     .flow-connector{ transform:rotate(90deg); line-height:1; }
-    .gradient-paths{ grid-template-columns:1fr; }
     .tile-grid{ gap:4px; grid-template-columns:24px repeat(8,1fr); }
     .tile{ gap:3px; border-radius:3px; }
     .viz-card{ padding:16px 12px; }
@@ -198,7 +218,7 @@
       I look at how a selector gets trained when the task loss cannot differentiate through its indices. DeepSeek’s
       DSA and MiniMax’s MSA distill it, and other designs let the task loss reach it. After that we will see how
       thresholds, masks and a few bit operations let a kernel skip work, and why token sparsity and tile sparsity are
-      different numbers. The broader literature is collected in a reference table at the end.
+      different numbers. The broader literature is collected in a figure and a reference table at the end.
     </p>
   </header>
 
@@ -228,7 +248,6 @@
             <li><a href="#tiling">4.1. Start from tiled attention</a></li>
             <li><a href="#candidates">4.2. Find a safe candidate set</a></li>
             <li><a href="#blockmask">4.3. Turn support into a block mask</a></li>
-            <li><a href="#tilesparsity">4.4. Token sparsity versus tile sparsity</a></li>
             </ul>
         </li>
         <li><a href="#landscape">5. The landscape</a></li>
@@ -289,52 +308,87 @@
         to distinguish them by the computation they are trying to reproduce.
       </p>
       <p>
-        <strong>Training-free methods</strong> aim to accelerate an existing model without retraining it.
-        For finite logits, softmax assigns positive weight to every causally visible, unmasked token. Dropping
-        any of those tokens and renormalizing changes the distribution. If the discarded mass is \(\delta<1\)
-        and every value vector has norm at most \(B\), the output error is bounded by
-        \(\|\mathbf o-\tilde{\mathbf o}\|\le 2B\delta\)
-        <a class="cite" href="https://arxiv.org/abs/2605.21649">(Duarte et al., 2026)</a>.
-        This is a tight worst-case <em>upper</em> bound. It does not imply a positive error for every input. For example, identical value vectors give the same output under any normalized weighting.
-        The practical question is how much accuracy can be retained at a given cost.
+        <strong>Training-free methods</strong> aim to accelerate an existing model without retraining it. Some of
+        them decide what to keep in the KV cache during decoding. StreamingLLM keeps the first tokens and a recent
+        window <a class="cite" href="https://arxiv.org/abs/2309.17453">(Xiao et al., 2024)</a>, H2O and TOVA evict
+        the tokens that receive the least attention
+        <a class="cite" href="https://arxiv.org/abs/2306.14048">(Zhang et al., 2023</a>;
+        <a class="cite" href="https://arxiv.org/abs/2401.06104">Oren et al., 2024)</a>, and SnapKV lets the end of
+        the prompt vote for what to keep
+        <a class="cite" href="https://arxiv.org/abs/2404.14469">(Li et al., 2024)</a>. Others keep the whole cache
+        and choose what to read at each step. Quest does this over pages of keys
+        <a class="cite" href="https://arxiv.org/abs/2406.10774">(Tang et al., 2024)</a>, and Twilight replaces the
+        fixed budget with a top-\(p\) one
+        <a class="cite" href="https://arxiv.org/abs/2502.02770">(Lin et al., 2025)</a>. A third group speeds up
+        prefill by computing only some blocks of the attention matrix, as in MInference
+        <a class="cite" href="https://arxiv.org/abs/2407.02490">(Jiang et al., 2024)</a>, FlexPrefill
+        <a class="cite" href="https://arxiv.org/abs/2502.20766">(Lai et al., 2025)</a> and XAttention
+        <a class="cite" href="https://arxiv.org/abs/2503.16428">(Xu et al., 2025)</a>, or by skipping blocks
+        inside the FlashAttention loop, as in BLASST
+        <a class="cite" href="https://arxiv.org/abs/2512.12087">(Yuan et al., 2026)</a>. The figure and the table
+        in §5 list many more.
       </p>
-      <details class="dv">
-        <summary>Where the \(2B\delta\) bound comes from</summary>
-        <div class="proof">
-          <p>
-            Let \(\mathcal D\) be the set of dropped tokens, with mass \(\delta=\sum_{j\in \mathcal D}p_j\). The full output is
-            \(\mathbf o=\sum_jp_j\mathbf v_j\), and the output after dropping \(\mathcal D\) and renormalizing is
-            \(\tilde{\mathbf o}=\frac{1}{1-\delta}\sum_{j\notin \mathcal D}p_j\mathbf v_j\). Write
-            \(\mathbf o_{\mathcal D}=\frac1\delta\sum_{j\in \mathcal D}p_j\mathbf v_j\) for the average of the dropped values. Then
-            \(\mathbf o=(1-\delta)\,\tilde{\mathbf o}+\delta\,\mathbf o_{\mathcal D}\), so
-          </p>
-          $$\mathbf o-\tilde{\mathbf o}=\delta\,(\mathbf o_{\mathcal D}-\tilde{\mathbf o}),
-          \qquad \|\mathbf o-\tilde{\mathbf o}\|=\delta\,\|\mathbf o_{\mathcal D}-\tilde{\mathbf o}\|\le 2B\delta .$$
-          <p>
-            The last step holds because \(\mathbf o_{\mathcal D}\) and \(\tilde{\mathbf o}\) are both averages of vectors with
-            norm at most \(B\). The error is the discarded mass times the distance between what was kept and what was
-            dropped. If the dropped tokens all have weight exactly zero, as with a sparse normalizer, then
-            \(\delta=0\) and nothing changes. <span class="qed">∎</span>
-          </p>
-        </div>
-      </details>
+      <p>
+        In all of them the reference is the dense model. For finite logits, softmax assigns positive weight to
+        every causally visible, unmasked token, so dropping tokens and renormalizing changes the distribution. If
+        the discarded mass is \(\delta<1\) and every value vector has norm at most \(B\), the output error satisfies
+        \(\|\mathbf o-\tilde{\mathbf o}\|\le 2B\delta\). This is a worst-case bound, and the practical question
+        is how much accuracy can be retained at a given cost.
+      </p>
       <p>
         <strong>Models trained with sparse attention</strong> learn under the restriction they will use at
-        inference. DSA and MSA select tokens or blocks and normalize within that selection. Entmax instead
-        produces sparse weights through the normalizer itself. In either case, an exact implementation means
-        reproducing <em>that model’s attention operator</em>; it does not mean matching an unrestricted softmax
-        layer. For entmax, recovering every token in the support is sufficient to reproduce full-context entmax
-        attention (§4.2).
+        inference. The first ones fixed the pattern in advance, as in the Sparse Transformer, Longformer and Big
+        Bird
+        <a class="cite" href="https://arxiv.org/abs/1904.10509">(Child et al., 2019</a>;
+        <a class="cite" href="https://arxiv.org/abs/2004.05150">Beltagy et al., 2020</a>;
+        <a class="cite" href="https://arxiv.org/abs/2007.14062">Zaheer et al., 2020)</a>, or grouped tokens by
+        content with hashing or clustering, as in Reformer and the Routing Transformer
+        <a class="cite" href="https://arxiv.org/abs/2001.04451">(Kitaev et al., 2020</a>;
+        <a class="cite" href="https://arxiv.org/abs/2003.05997">Roy et al., 2021)</a>. More recent ones let each
+        query select blocks of the context. Landmark Attention
+        <a class="cite" href="https://arxiv.org/abs/2305.16300">(Mohtashami and Jaggi, 2023)</a>, NSA
+        <a class="cite" href="https://arxiv.org/abs/2502.11089">(Yuan et al., 2025)</a>, MoBA
+        <a class="cite" href="https://arxiv.org/abs/2502.13189">(Lu et al., 2025)</a>, InfLLM-V2
+        <a class="cite" href="https://arxiv.org/abs/2509.24663">(Zhao et al., 2026)</a> and MSA
+        <a class="cite" href="https://arxiv.org/abs/2606.13392">(Lai et al., 2026)</a> work this way, and DSA
+        selects individual tokens
+        <a class="cite" href="https://arxiv.org/abs/2512.02556">(DeepSeek-AI, 2025)</a>. All of these apply
+        softmax to what was selected. Entmax models produce sparse weights through the normalizer itself
+        <a class="cite" href="https://arxiv.org/abs/1602.02068">(Martins and Astudillo, 2016</a>;
+        <a class="cite" href="https://arxiv.org/abs/1905.05702">Peters et al., 2019)</a>, with AdaSplash as their
+        kernels
+        <a class="cite" href="https://arxiv.org/abs/2502.12082">(Gonçalves et al., 2025</a>;
+        <a class="cite" href="https://arxiv.org/abs/2604.15180">2026)</a> and DashAttention as a version that
+        routes over blocks
+        <a class="cite" href="https://arxiv.org/abs/2605.18753">(Huang et al., 2026)</a>. Again, §5 has the
+        full list.
       </p>
       <p>
-        There is also a <strong>trained retrofit</strong> category. SeerAttention learns block gates from a
-        frozen model’s attention maps <a class="cite" href="https://arxiv.org/abs/2410.13276">(Gao et al., 2025)</a>;
-        DuoAttention learns which heads need the full cache
-        <a class="cite" href="https://arxiv.org/abs/2410.10819">(Xiao et al., 2024)</a>; Dynamic Memory Compression
-        learns how to compress an existing model’s cache
-        <a class="cite" href="https://arxiv.org/abs/2403.09636">(Nawrot et al., 2024)</a>.
-        These methods use training, but their starting point and reference remain a dense model. Calling them
-        training-free would hide a meaningful difference.
+        In all these cases, an exact implementation means reproducing <em>that model’s attention operator</em>;
+        it does not mean matching an unrestricted softmax layer. For entmax, recovering every token in the support
+        is sufficient to reproduce full-context entmax attention (§4.2).
+      </p>
+      <p>
+        There is also a <strong>trained retrofit</strong> category, which adapts an existing dense model with some
+        additional training. SeerAttention learns block gates from a frozen model’s attention maps
+        <a class="cite" href="https://arxiv.org/abs/2410.13276">(Gao et al., 2025)</a>, DuoAttention learns which
+        heads need the full cache
+        <a class="cite" href="https://arxiv.org/abs/2410.10819">(Xiao et al., 2024)</a>, and SAS trains a block
+        selector on a frozen backbone with the language-modeling loss
+        <a class="cite" href="https://arxiv.org/abs/2609.13141">(Li et al., 2026)</a>. Others learn to shrink the
+        KV cache. Dynamic Memory Compression learns when to merge a new key-value pair into the cache
+        <a class="cite" href="https://arxiv.org/abs/2403.09636">(Nawrot et al., 2024)</a>, and RefMem turns the
+        cache into a memory that is refreshed as the context grows
+        <a class="cite" href="https://arxiv.org/abs/2612.10052">(Adilazuarda et al., 2026)</a>. In RefMem, every
+        key-value pair is re-assessed against the latest query each time it crosses a window boundary, for each
+        layer and head, so the size of the memory adapts to the input. The policy is learned first by
+        self-distillation and then from task rewards, with a penalty that keeps the memory growing sub-linearly.
+        The same mechanism runs during training, which let the authors post-train a model on prompts of up to
+        160K tokens, with accuracy on par with the full memory on their long-context benchmarks.
+      </p>
+      <p>
+        These methods use training, but they start from a dense model, and most of them are judged by how closely
+        they reproduce it. Calling them training-free would hide a meaningful difference.
       </p>
       <p>
         These categories describe when sparsity enters the model, rather than ranking methods by quality.
@@ -454,176 +508,298 @@
     <h2 class="font-head text-3xl font-semibold mb-8">3. Three ways to train a selector</h2>
     <div class="narrative-section">
       <p>
-        A selector has to be trained somehow, and the task loss cannot differentiate through a list of indices. I
-        know of three ways around this. The first is to give the selector its own loss, by distilling the main
-        attention into it, and to keep that loss away from the backbone. This is what DSA and MSA do (§3.1 and
-        §3.2). The second is to build the selection from representations that already receive a task gradient, or to
-        put a continuous gate inside the selected set (§3.3). The third is to make the selector’s weights part of the
-        output through a sparse normalizer, so that the task loss reaches it directly (§3.4).
+        A selector that outputs a list of indices cannot be trained by the task loss directly. A small change to
+        its scores leaves the list as it was, so the loss has zero gradient with respect to them
+        (<a href="sparse-attention-part-2.html#gradientq">Part 2 §5.2</a>). I know of three ways around this. The
+        first is to give the selector its own loss, by distilling the main attention into it, and to keep that loss
+        away from the backbone. This is what DSA and MSA do (§3.1 and §3.2). The second is to build the selection
+        from representations that the task loss already trains, or to put a continuous gate inside the selected
+        set (§3.3). The third is to make the selector’s weights part of the output through a sparse normalizer, so
+        that the task loss reaches it directly (§3.4).
       </p>
       <p>
-        DeepSeek-V3.2’s DSA and MiniMax’s MSA both split attention into an indexer and a main attention branch.
-        The indexer decides which keys the main branch can see. During training, the main branch also provides
-        a target distribution for an auxiliary loss that trains the indexer. Let us follow the forward pass
-        first, then trace the two losses.
+        DSA and MSA get the most space. Both were trained at a large scale, DSA in DeepSeek-V3.2 and MSA in a
+        109B-parameter model, and both papers describe the training recipe in enough detail to follow it step by
+        step. To make them easier to compare I write them with the same symbols, which differ a little from each
+        paper’s. A query is at position \(i\), a key at position \(j\), and \(\mathcal S_i\) is the set of keys
+        selected for query \(i\).
       </p>
 
       <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="dsa">3.1. Detach and distill: DeepSeek-V3.2’s DSA</h3>
       <p>
-        For a query at position \(t\), DSA’s <em>lightning indexer</em> scores every token \(s\le t\)
-        in the causal prefix. It uses its own query and key projections, with a small number of indexer heads
-        and FP8 computation. Their scores are combined as
-      </p>
-      $$I_{t,s}=\sum_{j=1}^{H^I}w^I_{t,j}\,
-      \mathrm{ReLU}\!\left(\mathbf q^I_{t,j}\cdot\mathbf k^I_s\right).$$
-      <p>
-        Here \(j\) indexes the indexer heads and \(w^I_{t,j}\) is a query-dependent weight.
-        DSA keeps the indices of the top \(k=2048\) scores, or the whole prefix when it is shorter.
-        The main attention branch then reads the corresponding KV entries and computes attention using
-        <em>its own</em> scores. The indexer scores choose the entries; they are not the weights used to
-        average their values. In DeepSeek-V3.2 this is implemented on top of multi-head latent attention (MLA),
-        with the selected KV entries shared across query heads
+        DeepSeek Sparse Attention (DSA) is the only architectural change between DeepSeek-V3.1-Terminus and
+        DeepSeek-V3.2
         <a class="cite" href="https://arxiv.org/html/2512.02556v1#S2.SS1">(DeepSeek-AI, 2025, §2.1)</a>.
+        The model was not trained from scratch with it. A dense checkpoint with a 128K context was converted by
+        continued training. DSA has two parts. A <em>lightning indexer</em> scores every earlier token for each
+        query, and a top-\(k\) selection keeps the best-scoring ones for the main attention.
       </p>
       <p>
-        That separation explains the training problem. Changing an indexer score without changing the selected
-        indices leaves the main branch’s output unchanged. To train the indexer, DSA first runs a dense warm-up, in which the backbone is frozen, full attention is kept, and the indexer learns to match the main attention distribution.
-        For each query, sum the main branch’s attention probabilities across heads and normalize over the
-        visible prefix. Call this teacher \(p^{\mathrm{dense}}_{t,:}\).
+        <strong>The indexer.</strong> For a query at position \(i\) and an earlier token \(j\), the index score is
+      </p>
+      $$I_{i,j}=\sum_{h=1}^{H^I}w^I_{i,h}\,
+      \mathrm{ReLU}\!\left(\mathbf q^I_{i,h}\cdot\mathbf k^I_j\right).$$
+      <p>
+        This is a small attention-like layer with \(H^I\) heads. Each head \(h\) has its own query vector
+        \(\mathbf q^I_{i,h}\), and all heads share one key vector \(\mathbf k^I_j\) per token. The ReLU keeps only
+        the positive matches. The weights \(w^I_{i,h}\) are also computed from the query token, and they set how
+        much each head counts for this query. The result is one relevance score per pair of positions. The authors
+        chose ReLU for throughput, and the indexer has few heads and can run in FP8, so it is much cheaper than the
+        main attention even though it scores every pair.
+      </p>
+      <p>
+        <strong>Selection and main attention.</strong> For each query, DSA keeps the \(k=2048\) tokens with the
+        highest index scores, or the whole prefix when it is shorter. This is the set \(\mathcal S_i\). The main
+        attention reads only the key-value entries in \(\mathcal S_i\) and computes ordinary attention over them,
+        with <em>its own</em> queries, keys and values. So the index scores decide which entries are read, and they
+        are not the weights used to average the values. DeepSeek-V3.2 uses multi-head latent attention (MLA), and
+        DSA is built on its multi-query mode, in which all the heads of a query read the same latent key-value
+        entry for a token. One selected set then serves every head, which the paper motivates by kernel efficiency.
+      </p>
+      <p>
+        <strong>Training in two stages.</strong> Changing an index score without changing \(\mathcal S_i\) leaves
+        the output as it was, so the language-modeling loss gives the indexer nothing to learn from. DSA trains it
+        by distillation from the main attention instead.
+      </p>
+      <p>
+        The first stage is a <em>dense warm-up</em>. Attention stays dense, and every parameter is frozen except
+        the indexer. For each query, the main attention’s probabilities are summed over the heads and normalized to
+        sum to one. Call this target \(p_{i,:}\). The indexer learns to match it,
       </p>
       $$\mathcal L^I_{\mathrm{warm}}=
-      \sum_t D_{\mathrm{KL}}\!\left(p^{\mathrm{dense}}_{t,:}\,\|\,
-      \operatorname{softmax}(I_{t,:})\right).$$
+      \sum_i D_{\mathrm{KL}}\!\left(p_{i,:}\,\|\,
+      \operatorname{softmax}(I_{i,:})\right).$$
       <p>
-        After warm-up, selection is enabled and the backbone trains on language modeling. The indexer keeps
-        its KL objective, now over the selected set \(\mathcal S_t\):
+        This stage is short. It runs for 1,000 steps on sequences of 128K tokens, about 2.1B tokens in total.
+      </p>
+      <p>
+        The second stage is <em>sparse training</em>. The top-\(k\) selection is switched on and all parameters
+        are trained, so the main model learns from the language-modeling loss under the attention it will have at
+        inference. The indexer keeps its distillation loss, now restricted to the selected set,
       </p>
       $$\mathcal L^I_{\mathrm{sparse}}=
-      \sum_t D_{\mathrm{KL}}\!\left(p^{\mathrm{sel}}_{t,:}\,\|\,
-      \operatorname{softmax}(I_{t,\mathcal S_t})\right).$$
+      \sum_i D_{\mathrm{KL}}\!\left(p_{i,\mathcal S_i}\,\|\,
+      \operatorname{softmax}(I_{i,\mathcal S_i})\right).$$
       <p>
-        Both distributions in this expression sum to one <em>on \(\mathcal S_t\)</em>.
-        The teacher \(p^{\mathrm{sel}}\) comes from the main branch’s attention over the selected tokens;
-        it is not an unnormalized slice of the dense warm-up teacher. The paper also detaches the indexer’s
-        input, so the KL loss updates the indexer without updating the backbone. The language-modeling loss
-        updates the main model. It can affect what the indexer learns indirectly, by changing the hidden states
-        and teacher it receives at later steps.
+        Both distributions are normalized over \(\mathcal S_i\). The target is the main attention as it now runs,
+        over the selected tokens only. This is where most of the compute goes, with 15,000 steps and about 944B
+        tokens.
       </p>
       <p>
-        Selection reduces the main branch’s attention work, but the indexer still scans the prefix for every
-        query. Its scoring cost remains quadratic over a full sequence, with a smaller constant, as in the
-        count of §2.2. The
+        <strong>Detachment.</strong> In the sparse stage, the indexer’s input is detached from the computational
+        graph. As a result the indexer is trained only by \(\mathcal L^I\), and the main model only by the
+        language-modeling loss. The two still depend on each other from one step to the next. The indexer decides
+        what the main attention sees, and the main attention produces the hidden states and the target that the
+        indexer receives later. But neither loss sends a gradient into the other’s parameters.
+      </p>
+      <p>
+        One property of the sparse stage is worth pointing out. Its loss covers only the tokens that were already
+        selected. A relevant token outside \(\mathcal S_i\) appears in neither distribution, so this loss cannot
+        tell the indexer that it was missed. The indexer’s parameters are shared across positions, so what it
+        learns on the selected tokens also moves the scores of the others, but nothing supervises those directly.
+        A supervised ranking over the whole context comes only from the warm-up.
+      </p>
+      <p>
+        <strong>Cost and results.</strong> For a sequence of length \(n\), the main attention goes from
+        \(O(n^2)\) to \(O(nk)\). The indexer is still \(O(n^2)\), with a much smaller constant, as in the count of
+        §2.2. The paper reports no substantial degradation relative to DeepSeek-V3.1-Terminus on short- and
+        long-context tasks, and lower inference costs on long sequences. The
         <a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp/tree/main/inference">released inference code</a>
         contains both branches.
       </p>
 
       <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="msa">3.2. Detach and distill: MiniMax’s MSA</h3>
       <p>
-        MSA makes the selection at block granularity. Its main branch uses GQA, as described in §2.2. For each query and GQA group, an index query scores
-        the visible tokens against a shared index key head. The maximum token score in each block becomes
-        that block’s score. Top-\(k\) then selects blocks, and every query head in the group attends to their
-        causally visible tokens using its own main-branch attention weights.
+        MiniMax Sparse Attention (MSA) follows the same idea
+        <a class="cite" href="https://arxiv.org/html/2606.13392v1#S3">(Lai et al., 2026, §§3–4)</a>, with three
+        differences that matter here. It selects blocks of tokens and not single tokens. It is built on
+        grouped-query attention (GQA, §2.2) and not on MLA. And its paper trains a model with it from scratch, in
+        addition to converting a dense checkpoint, and reports ablations of the training recipe.
       </p>
       <p>
-        The paper uses blocks of 128 tokens and selects 16 blocks per group. One slot is reserved for the local
-        block containing the query; the indexer chooses the others. Thus the main branch sees at most 2048
-        tokens per query and group. The token-scoring scan is still there, but the downstream kernel receives
-        regular blocks and can share their KV loads across the group’s query heads
-        <a class="cite" href="https://arxiv.org/html/2606.13392v1#S3">(Lai et al., 2026, §§3–4)</a>.
+        <strong>The index branch.</strong> MSA adds two projection matrices to each attention layer. They produce
+        one index query per GQA group and one index key per token, shared by all groups. For group \(r\), query
+        \(i\) and key \(j\), the token score is
+      </p>
+      $$S^{(r)}_{i,j}=\frac{\langle\mathbf q^{\mathrm{idx},(r)}_i,\mathbf k^{\mathrm{idx}}_j\rangle}{\sqrt{d_{\mathrm{idx}}}}.$$
+      <p>
+        The context is cut into blocks of \(B_k=128\) tokens, and the score of a block is the <em>maximum</em>
+        token score inside it. One strongly matching token is therefore enough for its block to be selected. For
+        each query and group, the top \(k=16\) blocks are kept. One of them is always the block that contains the
+        query, and the indexer chooses the other 15. All the query heads of the group then run ordinary softmax
+        attention over the causally visible tokens of these blocks, at most 2,048 of them, each head with its own
+        weights. Because the selection is shared within a group, the kernel loads each selected block of keys and
+        values once for all 16 heads of the group.
       </p>
       <p>
-        As in DSA, the index projections need an auxiliary loss. After a dense warm-up, MSA computes the KL
-        over tokens in the selected blocks. For query \(i\) and group \(r\), let \(P^{\mathrm{idx},(r)}_{i,:}\)
-        be the softmax of the indexer’s <em>token</em> scores on that set. Its teacher \(P^{(r)}_{i,:}\)
-        averages the main branch’s per-head probabilities within the group, after each head has normalized
-        over the same set. With \(N\) queries and \(H_{kv}\) groups, the loss is
+        <strong>Training.</strong> The recipe has the same two stages as DSA. In the warm-up, both branches use
+        full attention, and the index branch learns to match the main attention over the whole sequence. Then the
+        selection is switched on, and the loss is computed over the tokens of the selected blocks. Let
+        \(P^{\mathrm{idx},(r)}_{i,:}\) be the softmax of the token scores \(S^{(r)}_{i,:}\) over those tokens, and
+        let \(P^{(r)}_{i,:}\) be the average, over the heads of group \(r\), of the main attention distributions on
+        the same tokens. With \(N\) queries and \(H_{kv}\) groups, the loss of one layer is
       </p>
       $$\mathcal L_{\mathrm{KL}}=
       \frac{1}{NH_{kv}}\sum_{i=1}^{N}\sum_{r=1}^{H_{kv}}
       D_{\mathrm{KL}}\!\left(\operatorname{stopgrad}(P^{(r)}_{i,:})\,\middle\|\,
-      P^{\mathrm{idx},(r)}_{i,:}\right).$$
+      P^{\mathrm{idx},(r)}_{i,:}\right),$$
       <p>
-        There are two gradient paths to block. Detaching the teacher prevents this loss from updating the
-        main attention projections through the target. Detaching the hidden states \(\mathbf X\) at the
-        indexer input prevents the loss from reaching the backbone through the student:
+        and the model is trained on \(\mathcal L_{\mathrm{LM}}+\lambda\sum_{\ell}\mathcal L^{(\ell)}_{\mathrm{KL}}\),
+        with one such term per layer \(\ell\). The loss is on <em>token</em> scores, although the selection is
+        over blocks.
       </p>
-      $$\mathbf Q^{\mathrm{idx}}=\operatorname{stopgrad}(\mathbf X)\mathbf W_q^{\mathrm{idx}},
+      <p>
+        There are two stop-gradients, and each one closes a different path. The first is on the target, as the
+        formula shows. Without it, the KL loss could also be lowered by changing the main attention. The second is
+        on the input of the index branch,
+      </p>
+      $$\mathbf Q^{\mathrm{idx}}=\operatorname{stopgrad}(\mathbf X)\,\mathbf W_q^{\mathrm{idx}},
       \qquad
-      \mathbf K^{\mathrm{idx}}=\operatorname{stopgrad}(\mathbf X)\mathbf W_k^{\mathrm{idx}}.$$
+      \mathbf K^{\mathrm{idx}}=\operatorname{stopgrad}(\mathbf X)\,\mathbf W_k^{\mathrm{idx}},$$
       <p>
-        Together, these choices confine the KL gradient to the two index projections. They do not freeze the backbone, which continues to learn from the language-modeling loss.
+        and it keeps the KL loss from reaching the backbone through the hidden states \(\mathbf X\). With both in
+        place, the KL loss updates only the two index projections \(\mathbf W_q^{\mathrm{idx}}\) and
+        \(\mathbf W_k^{\mathrm{idx}}\), and everything else is trained by the language-modeling loss alone. This
+        is the same split as in DSA.
       </p>
-
-      <figure class="viz-card" aria-labelledby="gradient-title">
-        <h4 id="gradient-title">The forward pass and the two learning signals</h4>
-        <div class="diagram-flow" aria-label="Forward computation">
-          <span class="flow-chip-box">Hidden states X</span><span class="flow-connector" aria-hidden="true">→</span>
-          <span class="flow-chip-box">Indexer scores</span><span class="flow-connector" aria-hidden="true">→</span>
-          <span class="flow-meta-box">Selected indices</span><span class="flow-connector" aria-hidden="true">→</span>
-          <span class="flow-chip-box">Main attention → output</span>
-        </div>
-        <p class="sub">Main attention also gets its own Q, K and V from X.</p>
-        <div class="gradient-paths">
-          <div><strong>Language-modeling loss</strong><span>→ main attention and backbone</span></div>
-          <div><strong>KL alignment loss</strong><span>→ index projections only</span></div>
-        </div>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 1.</span>
-          In the sparse stage, the task gradient does not pass through the discrete indices. The KL teacher
-          and the indexer input are detached, keeping the auxiliary gradient out of the backbone. Arrows in
-          the top row show forward data flow; the two rows below show which parameters each loss trains.
-        </figcaption>
-      </figure>
-
       <p>
-        MSA’s ablations make the reason for input detachment concrete. On the 10B-parameter pilot,
-        allowing the KL gradient into the backbone caused divergence at larger KL coefficients and gradual
-        short-context regression even at stable coefficients. The authors attribute the latter to the backbone
-        making its attention easier to imitate, rather than the indexer learning a better approximation
-        <a class="cite" href="https://arxiv.org/html/2606.13392v1#A2.SS3">(App. B.3)</a>.
+        <strong>What the ablations show.</strong> The paper tests these choices on a pilot model with about 10B
+        parameters. I find three of the results especially informative.
       </p>
+      <ul class="pts">
+        <li><strong>Input detachment.</strong> Without it, larger KL coefficients led to gradient spikes and to a
+          diverging language-modeling loss within a few hundred steps. With coefficients small enough to be
+          stable, the short-context benchmarks slowly got worse (Figure 1). The authors attribute this to a
+          self-distillation effect, in which the backbone lowers the KL by making its own attention simpler
+          (<a href="https://arxiv.org/html/2606.13392v1#A2.SS3">App. B.3</a>).</li>
+        <li><strong>Warm-up.</strong> The entropy of the main attention drops quickly during the first few hundred
+          steps of training, so a selection that starts at step zero follows a target that is still changing fast.
+          With the warm-up, both the short-context results and long-context retrieval improved
+          (<a href="https://arxiv.org/html/2606.13392v1#A2.SS4">App. B.4</a>).</li>
+        <li><strong>Which loss trains the index branch.</strong> In the pilot, the index branch could also have a
+          value projection and add its own attention output to the layer output, which gives it a path to the
+          language-modeling loss. With that path alone, the model kept its short-context ability but retrieved
+          poorly at long range. With the KL alone, retrieval was better and short-context ability lower, and using
+          both gave the best balance (<a href="https://arxiv.org/html/2606.13392v1#A2.SS2">App. B.2</a>). At full
+          scale and with the warm-up, the extra output was no longer needed, and the final design keeps only the KL
+          (<a href="https://arxiv.org/html/2606.13392v1#A3.SS3">App. C.3</a>).</li>
+      </ul>
       <figure class="viz-card">
         <img src="figs/msa_detach_ablation.png" alt="MSA pilot ablation: loss and gradient spikes without input detachment, plus short-context benchmark regression" loading="lazy"/>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 2.</span>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 1.</span>
           MSA’s input-detachment ablation on its 10B-parameter pilot. The top panels show training instability;
           the bottom panels show benchmark regression in runs with stable coefficients. Reproduced from
           Figures 8–9 of <a href="https://arxiv.org/html/2606.13392v1#A2.SS3">Lai et al. (2026)</a>.
         </figcaption>
       </figure>
       <p>
-        A separate pilot ablation added an attention output to the index branch, giving it a direct path to the
-        language-modeling loss. That helped short-context ability, but without KL supervision it selected poorly
-        for long-context retrieval. This extra output is not part of the final recipe. With indexer warm-up,
-        the full-scale model could remove it while retaining KL alignment and detachment. Keeping the pilot
-        architecture separate from the final one helps explain what those ablations actually establish.
+        <strong>Two routes to a sparse model.</strong> The full-size model has 41 layers and about 109B parameters,
+        and it is trained with a budget of 3T tokens in two ways. MSA-PT trains with sparse attention from scratch,
+        after a warm-up of 40B tokens. MSA-CPT starts from a GQA checkpoint trained on 2.6T tokens and continues
+        with MSA for 400B tokens, the first 40B of them as warm-up. The paper reports that the language-modeling
+        loss of MSA-PT is nearly indistinguishable from that of full attention, and that both versions are broadly
+        competitive with the full-attention model on its benchmarks. The operation counts and the measured
+        speedups are in §2.2. Table 2 puts DSA and MSA side by side.
+      </p>
+      <div class="tbl-scroll" tabindex="0" role="region" aria-label="DSA and MSA side by side; scroll horizontally on small screens">
+      <table class="taxo">
+        <thead>
+          <tr><th scope="col"></th><th scope="col">DSA</th><th scope="col">MSA</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Base attention</th><td>MLA, in its multi-query mode</td><td>GQA, with 64 query heads in 4 groups</td></tr>
+          <tr><th scope="row">What is selected</th><td>2,048 tokens per query</td><td>16 blocks of 128 tokens per query and group, one of them the query’s own block</td></tr>
+          <tr><th scope="row">Index score</th><td>a weighted sum of \(\mathrm{ReLU}(\mathbf q\cdot\mathbf k)\) over a few heads</td><td>one dot product per group, max-pooled into block scores</td></tr>
+          <tr><th scope="row">Selection shared by</th><td>all the heads of a query</td><td>the query heads of a group</td></tr>
+          <tr><th scope="row">Distillation target</th><td>main attention summed over the heads and renormalized</td><td>main attention averaged over the heads of the group</td></tr>
+          <tr><th scope="row">What the KL updates</th><td>the indexer only</td><td>the two index projections only</td></tr>
+          <tr><th scope="row">How it was trained</th><td>continued training of a dense checkpoint, with a 2.1B-token warm-up and then 944B tokens</td><td>from scratch, with a 40B-token warm-up in a 3T-token budget, or continued for 400B tokens from a dense checkpoint</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="fig-caption" style="margin-top:-8px">
+        Table 2. DSA and MSA side by side, in the configurations their papers report.
+      </p>
+      <p>
+        Training a selector to imitate attention had been done before on frozen models. SeerAttention trains block
+        gates to reproduce a frozen model’s attention maps, and DuoAttention distills the choice of which heads
+        need the full cache (§2.1). In DSA and MSA the backbone keeps training under the selection, and this is
+        where the detachment becomes necessary. The more general idea, a selector with no task gradient that
+        chooses what a differentiable read sees, is older than transformers. Sparse Access Memory used an
+        approximate nearest-neighbour index, whose search procedure is not learned, to find a few rows of a neural
+        memory and read only those
+        <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>.
+        <a href="sparse-attention-part-1.html#predict">Part 1</a> has more on this.
       </p>
 
       <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="precedents">3.3. Shared representations and gates</h3>
       <p>
-        Auxiliary supervision has precedents. SeerAttention trains block gates to imitate a frozen model’s
-        attention maps, while DuoAttention distills a choice of full-cache versus streaming heads (§2.1).
-        Other architectures avoid the auxiliary loss by reusing representations that already receive a task gradient. NSA derives block importance from its compressed-attention branch
-        <a class="cite" href="https://arxiv.org/abs/2502.11089">(Yuan et al., 2025)</a>.
-        InfLLM-V2 uses parameter-free compression for selection
-        <a class="cite" href="https://arxiv.org/abs/2509.24663">(Zhao et al., 2026)</a>, and MoBA scores pooled
-        key blocks with the query, without a separate learned gate
-        <a class="cite" href="https://arxiv.org/abs/2502.13189">(Lu et al., 2025)</a>.
-        Their underlying representations can learn even though hard selection itself has no membership gradient.
+        The second way is to do without a separate indexer. If the selection scores are computed from
+        representations that the main attention also uses, the task loss trains those representations, and the
+        selection changes with them. The top-\(k\) step still passes no gradient. But no parameter is left without
+        a training signal, so no second loss is needed. Four designs show how this can be done.
       </p>
       <p>
-        SAS goes one step further and trains a selector with the language-modeling loss alone
-        <a class="cite" href="https://arxiv.org/abs/2609.13141">(Li et al., 2026)</a>. In its main setting the backbone is frozen, and a
-        light block selector scores the past blocks. During training, those scores go through a softmax, and the log
-        of the resulting gate is added to the attention logits of the top-\(K\) blocks. So the selection is still a
-        hard top-\(K\), but inside the selected set the gate is continuous and the task loss can adjust it. No
-        distillation target is involved. At inference the gate is dropped and the selector is used as a plain
-        top-\(K\) over blocks.
+        <strong>MoBA</strong> is the simplest
+        <a class="cite" href="https://arxiv.org/abs/2502.13189">(Lu et al., 2025)</a>. The keys are cut into
+        blocks, and the score of a block is the dot product between the query and the mean of the block’s keys,
+        \(s_b=\langle\mathbf q,\operatorname{mean}(\mathbf K_b)\rangle\). A top-\(k\) over these scores picks the
+        blocks a query attends to, and its own block is always among them. This is the way a mixture of experts
+        routes an input to a few experts. The layer
+        has no parameters beyond those of ordinary attention. The queries and keys are trained with this selection
+        in place, although no gradient passes through it.
       </p>
       <p>
-        Using a selector that gets no task gradient to choose what a differentiable read sees is older than
-        transformers. Sparse Access Memory used an approximate nearest-neighbour index, whose search procedure is not
-        learned, to find a few rows of a neural memory and read only those
-        <a class="cite" href="https://arxiv.org/abs/1610.09027">(Rae et al., 2016)</a>.
-        <a href="sparse-attention-part-1.html#predict">Part 1</a> has more on this.
+        <strong>NSA</strong> has three branches in each layer
+        <a class="cite" href="https://arxiv.org/abs/2502.11089">(Yuan et al., 2025)</a>. A compression branch maps
+        each block of keys and values to one compressed key and value with a small learned MLP, and the query
+        attends to these compressed tokens. A selection branch takes the attention scores of the compression
+        branch as block importance scores, sums them over the heads of a group, and attends at token level to the
+        top-\(n\) blocks. The third branch is a sliding window. Each branch has its own keys and values, and a
+        learned gate mixes the three outputs. The compression branch contributes to the output, so the task loss
+        trains its scores, and the same scores drive the selection. The paper also reports an experiment with the
+        approach of §3.1 and §3.2 on a 3B-parameter model, where separate selection scores were trained with an
+        auxiliary loss towards the pooled attention scores. It reached a worse loss than the three-branch design,
+        and the authors mention the operator overhead it adds (§6.1 of the paper). DSA and MSA, which came later,
+        use the warm-up and the detachment described above.
+      </p>
+      <p>
+        <strong>InfLLM-V2</strong> starts from NSA and removes parts of it
+        <a class="cite" href="https://arxiv.org/abs/2509.24663">(Zhao et al., 2026)</a>. It adds no parameters.
+        The sparse path uses the same key and value projections as dense attention, initialized from a pretrained
+        dense model, so the model can use dense attention on short inputs and sparse attention on long ones. The
+        selected blocks and the sliding window are merged into a single sparse attention. The compression branch
+        no longer produces an output, and only its scores are kept for the selection. The authors note that a
+        learned compression MLP would then receive no gradient, and they replace it with pooling that has no
+        parameters. The keys are mean-pooled over overlapping sub-blocks, the query attends to the pooled keys,
+        and the scores are summed over the heads of a group and max-pooled into block scores. This is the
+        constraint of this section in a concrete case. Once the scores stop contributing to the output, a learned
+        component that only feeds them has no training signal.
+      </p>
+      <p>
+        <strong>SAS</strong> keeps a learned selector and trains it with the language-modeling loss alone
+        <a class="cite" href="https://arxiv.org/abs/2609.13141">(Li et al., 2026)</a>. In its main setting the
+        backbone is frozen. A light selector, the attention gate of
+        <a class="cite" href="https://arxiv.org/abs/2506.08889">SeerAttention-R</a>, scores the past blocks, and a
+        softmax over these scores gives a gate \(\mathbf g\). The top-\(K\) blocks and the block of the query form
+        the set \(\mathcal S\). During training, the log of the gate is added to the attention logits of the
+        selected blocks, so the output is
+      </p>
+      $$\mathbf o=\operatorname{softmax}\!\bigl(\mathbf q\mathbf K_{\mathcal S}^\top+\log\mathbf g_{\mathcal S}\bigr)\,\mathbf V_{\mathcal S}.$$
+      <p>
+        The block of the query gets no bias. The selection is still a hard top-\(K\), but inside the selected set
+        the gate is continuous, so the task loss can raise or lower the score of a selected block according to how
+        much the block helped the prediction. No distillation target is involved. At inference the gate is
+        dropped, and the selector is used as a plain top-\(K\) over blocks. The paper’s argument is that a ranking
+        distilled from dense attention is not necessarily the ranking that matters for the prediction when the
+        budget is fixed. As in the sparse stage of §3.1, blocks outside the top-\(K\) get no direct signal.
+      </p>
+      <p>
+        None of these designs needs a second loss or a stop-gradient, because their selection scores are tied to
+        quantities the model uses anyway. The price is a coarser selector. A pooled key or a compressed block is a
+        rough summary, and all four select blocks, while DSA’s indexer scores single tokens with projections made
+        for that purpose. And in all of them, as in DSA and MSA, the choice of what to read is still a hard
+        top-\(k\) with a fixed budget. The next design changes that.
       </p>
 
       <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="dash">3.4. Continuous sparse routing: DashAttention</h3>
@@ -680,7 +856,7 @@
       </table>
       </div>
       <p class="fig-caption" style="margin-top:-8px">
-        Table 2. Three ways to train a selector.
+        Table 3. Three ways to train a selector.
       </p>
       <p>
         I find detached alignment a reasonable response to the missing gradient. MSA provides evidence for the
@@ -756,7 +932,7 @@
             <span class="flow-chip-box">Visit active tiles; accumulate output</span>
           </div>
         </div>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 3.</span>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 2.</span>
           Both fused paths avoid full score and weight matrices in HBM. The sparse path shown here spends
           additional passes finding thresholds, then skips empty tiles in the output and backward passes.
           Inputs and final outputs still cross the memory boundary; scan counts depend on the kernel.
@@ -833,7 +1009,7 @@
             <h4>A coarse estimate brackets the true threshold</h4>
             <p class="sub">The same 24 shifted scores, α = 1.5, with 4, 8 and 16 bins. Scroll horizontally on small screens.</p>
             <div id="fig4" role="img" tabindex="0" aria-label="Histogram estimates lie at or below the exact entmax threshold, within one bin width; scroll horizontally to inspect"></div>
-            <figcaption class="fig-caption"><span class="fnum">Fig. 4.</span>
+            <figcaption class="fig-caption"><span class="fnum">Fig. 3.</span>
               The line marks the true threshold; each dot is the histogram estimate. The shaded closed
               interval \([\tau_h,\tau_h+1/B]\) contains the true threshold. Both roots are computed
               in-page by bisection. These are illustrative scores, not a runtime benchmark.
@@ -861,7 +1037,7 @@
         total independently of context length; it is the accumulated discarded mass that enters §2.1’s error bound.
       </p>
       <p>
-        So “exact” asks for something different in each case. Table 3 puts the three side by side.
+        So “exact” asks for something different in each case. Table 4 puts the three side by side.
       </p>
       <div class="tbl-scroll" tabindex="0" role="region" aria-label="What a candidate set must contain for each operator; scroll horizontally on small screens">
       <table class="taxo">
@@ -876,7 +1052,7 @@
       </table>
       </div>
       <p class="fig-caption" style="margin-top:-8px">
-        Table 3. What a candidate set has to contain, and what the kernel can then guarantee.
+        Table 4. What a candidate set has to contain, and what the kernel can then guarantee.
       </p>
 
       <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="blockmask">4.3. Turn support into a block mask</h3>
@@ -931,7 +1107,7 @@
           <span>First query block: <strong>0, 3, 6</strong> survive.</span>
           <span>Low eight bits: <code>01001001</code> = <strong>73</strong>.</span>
         </div>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 5.</span>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 4.</span>
           Key blocks run from 0 to 7, left to right. In the printed binary word, bit 0 is on the right.
           The first row therefore sets bits 0, 3 and 6. Only eight key blocks are shown; a uint32 stores
           32 flags. This is a schematic support pattern, with no causal mask imposed.
@@ -970,67 +1146,46 @@
         those tile calculations. This avoids their contributions; gradient outputs still need to be
         accumulated and written for the active work.
       </p>
-      <h3 class="font-head text-2xl font-semibold mt-8 mb-4" id="tilesparsity">4.4. Token sparsity versus tile sparsity</h3>
+      <span id="tilesparsity" class="anchor-alias"></span>
       <p>
-        A kernel that skips tiles saves work only on tiles that are completely empty. That is a much stronger
-        requirement than having many zeros, since one nonzero in every tile leaves every tile active, however sparse the
-        matrix is overall. To get a feel for the numbers, suppose a fraction \(s\) of the entries is nonzero and that
-        they are placed independently. A tile with \(B_r\) queries and \(B_c\) keys is then empty with probability
+        One caution about sparsity numbers. A kernel that skips tiles saves work only on tiles that are completely
+        empty, which is a much stronger requirement than having many zeros. If a fraction \(s\) of the entries
+        were nonzero and they were placed independently, a tile with \(B_r\) queries and \(B_c\) keys would be
+        empty with probability \((1-s)^{B_rB_c}\). With 64x64 tiles and 99.9% token sparsity, that is only about
+        1.7% of the tiles. Real attention does much better than this, because its nonzeros come in clusters.
+        Nearby queries tend to attend to the same keys and to their local window. Still, a token-sparsity number
+        alone says little about the speed of such a kernel. What it needs is block sparsity, measured for the model
+        and the tile size in question. Smaller tiles expose more empty blocks, but they also reduce data reuse and
+        matrix throughput.
       </p>
-      $$P(\text{tile is empty})=(1-s)^{B_rB_c}.$$
       <p>
-        With 64x64 tiles and \(s=0.1\%\), which is 99.9% token sparsity, only about 1.7% of the tiles are
-        empty. A tile-skipping kernel would still visit more than 98% of them. Figure 6 shows the same calculation
-        for other tile sizes.
+        Block sparsity also has to be high enough to pay for the search. A kernel of this kind scans for the
+        thresholds (§4.2) and builds the mask before it can skip anything, so when no block is empty it is slower
+        than a dense kernel, and it becomes faster only past a break-even point. Figure 5 shows one measured
+        example, with the entmax kernels AdaSplash and AdaSplash-2 against FlashAttention-2. With no empty blocks,
+        AdaSplash-2 runs at about two thirds of the speed of the dense Triton kernel. It catches up at about 45%
+        block sparsity, passes the CUDA implementation at about 60%, and is about 2.4x faster at 98%. The first
+        AdaSplash needs more iterations to find its thresholds and breaks even later, at about 70%. Where this
+        point falls depends on the kernel, the tile size and the hardware, but every kernel that searches before it
+        skips has one.
       </p>
-      <figure class="viz-card" aria-labelledby="tile-title">
-        <h4 id="tile-title">How many tiles stay active at a given token sparsity</h4>
-        <p class="sub">Independent nonzeros with density \(s\). Pick a tile size and move over the plot to read the values.</p>
-        <div class="tile-seg" id="tile-seg" role="group" aria-label="Tile size">
-          <button data-b="16" aria-pressed="false">16 x 16</button>
-          <button data-b="32" aria-pressed="false">32 x 32</button>
-          <button data-b="64" aria-pressed="true">64 x 64</button>
-          <button data-b="128" aria-pressed="false">128 x 128</button>
+      <figure class="viz-card" aria-labelledby="speed-title">
+        <h4 id="speed-title">A kernel that skips blocks has a break-even point</h4>
+        <p class="sub">Speed of two entmax kernels relative to FlashAttention-2, as more 64x64 blocks become empty. Move over the plot to read the values.</p>
+        <div class="plot-legend">
+          <span><i style="background:#6D28D9"></i>AdaSplash-2</span>
+          <span><i style="background:#B45309"></i>AdaSplash</span>
+          <span><i style="background:#6B7C79"></i>FlashAttention-2 (CUDA)</span>
+          <span><i style="background:#0E1F1C"></i>FlashAttention-2 (Triton), the reference</span>
         </div>
-        <div class="tile-readout" id="tile-readout" aria-live="polite"></div>
-        <div id="figTile"></div>
-        <div class="tile-legend">
-          <span><i style="background:#B45309"></i>tiles with at least one nonzero</span>
-          <span><i style="background:#8A9A97"></i>nonzero entries</span>
-        </div>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 6.</span>
-          Share of the tiles that contain at least one nonzero, as a function of token sparsity \(1-s\), when the
-          nonzeros are placed independently. A \(B\times B\) tile can be skipped only if all of its \(B^2\) entries
-          are zero. The grey line is the share of nonzero entries, for reference. Real attention patterns are
-          clustered, which leaves more tiles empty, so this is a pessimistic case and not a prediction for a trained
-          model.
-        </figcaption>
-      </figure>
-
-      <p>
-        Real attention does not look like this. Nonzeros come in clusters, because nearby queries tend to attend to
-        the same keys and to their local window, and this is why tile skipping does give useful speedups in
-        practice. But the example shows that a token-sparsity number says very little about the speed of a
-        tile-skipping kernel. What that kernel needs is block sparsity, and it has to be measured for the model and
-        the tile size in question. Smaller tiles expose more empty blocks, but they also reduce data reuse and matrix
-        throughput.
-      </p>
-      <p>
-        Figure 7 shows a measured curve for AdaSplash-2. Its x-axis is block sparsity, the share of empty 64x64
-        blocks, and not token sparsity. The kernel has to scan for the thresholds and build the mask before it can
-        skip anything (§4.2 and §4.3). When no block is empty, this extra work is not recovered, and the kernel runs
-        at about two thirds of the speed of the FlashAttention-2 Triton baseline. As more blocks become empty the
-        work is recovered. The curve crosses that baseline at roughly 45% block sparsity and the CUDA implementation
-        at roughly 60%, and it ends about 2.4x faster.
-      </p>
-      <figure class="viz-card">
-        <img src="figs/adasplash2_sparsity_speedup.png" alt="AdaSplash-2 relative speed rises with 64 by 64 block sparsity, crossing the dense baselines as more blocks become empty" loading="lazy"/>
-        <figcaption class="fig-caption"><span class="fnum">Fig. 7.</span>
-          Causal attention, forward-plus-backward kernel speed relative to FlashAttention-2 Triton; higher is faster.
-          Random Gaussian Q/K/V, query variance varied to control sparsity, head dimension 64, bf16,
-          one NVIDIA A6000. The x-axis measures empty 64x64 blocks. This is a kernel benchmark, not
-          end-to-end model throughput. Reproduced from Figure 1 of
-          <a href="https://arxiv.org/abs/2604.15180">Gonçalves et al. (2026)</a>.
+        <div class="plot-readout" id="speed-readout" aria-live="polite"></div>
+        <div id="figSpeed"></div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 5.</span>
+          Forward-plus-backward kernel speed for causal attention, relative to FlashAttention-2 in Triton; higher is
+          faster. Random Gaussian Q/K/V with the query variance varied to control sparsity, head dimension 64, bf16,
+          one NVIDIA A6000. This is a kernel benchmark, not end-to-end model throughput. Redrawn from Figure 1 of
+          <a href="https://arxiv.org/abs/2604.15180">Gonçalves et al. (2026)</a>, with values read from the
+          published figure.
         </figcaption>
       </figure>
       <p>
@@ -1047,9 +1202,36 @@
     <h2 class="font-head text-3xl font-semibold mb-8">5. The landscape</h2>
     <div class="narrative-section">
       <p>
-        The table below collects the methods discussed here alongside related architectures and KV-cache policies.
-        It separates models, trained retrofits and serving kernels because they solve different problems.
-        The reference column identifies what an implementation aims to reproduce. It is not an accuracy ranking.
+        Figure 6 places the methods discussed in this series, together with related architectures and KV-cache
+        policies, by when sparsity enters the model and by what is selected. It separates models, trained
+        retrofits and serving kernels because they solve different problems.
+      </p>
+      <figure class="viz-card" aria-labelledby="land-title">
+        <h4 id="land-title">A map of sparse attention methods</h4>
+        <p class="sub">Rows say when sparsity enters the model, and columns say what is selected. The dot marks the phase a method targets. Hover over a name, or tap it, for the reference.</p>
+        <div class="land-legend">
+          <span><i class="land-dot p-prefill"></i>prefill</span>
+          <span><i class="land-dot p-decode"></i>decoding</span>
+          <span><i class="land-dot p-both"></i>prefill and decoding</span>
+          <span><i class="land-dot p-train"></i>training and inference</span>
+        </div>
+        <div id="figLand" class="land-grid" role="table" aria-label="Sparse attention methods by family and by what they select"></div>
+        <figcaption class="fig-caption"><span class="fnum">Fig. 6.</span>
+          The methods of Table 5, grouped by family and by the unit they select. Pages, chunks, tiles, buckets and
+          clusters count as blocks. A method that works at two granularities is placed at the first one the table
+          lists. The placement says where a method sits; it is not an accuracy ranking.
+        </figcaption>
+      </figure>
+      <p>
+        Two things stand out to me. Among the training-free methods, those that work on tokens are mostly cache
+        policies for decoding, and those that speed up prefill work on blocks. And nearly all the models trained
+        with sparse attention select blocks, which is the unit that kernels handle well, while the entmax family
+        works on tokens and reaches blocks in the kernel or in DashAttention’s router.
+      </p>
+      <p>
+        The full table adds the selection signal of each method, whether the selection depends on the query, and
+        what an implementation aims to reproduce. That last column is a reference, and not an accuracy ranking
+        either.
       </p>
     </div>
     <details class="dv survey-details" id="survey">
@@ -1064,7 +1246,7 @@
         </tr>
         </thead>
         <tbody>
-        <tr class="grp"><td colspan="7">Training-free — retrofit sparsity onto a frozen softmax model, no retraining</td></tr>
+        <tr class="grp" data-g="tf"><td colspan="7">Training-free — retrofit sparsity onto a frozen softmax model, no retraining</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2309.17453">StreamingLLM</a></td><td>decode</td><td>token</td><td>first tokens + recent window</td><td>no</td><td class="ap">approximates dense softmax</td><td>retain initial sink tokens and a recent window</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2306.14048">H2O</a></td><td>decode</td><td>token</td><td>accumulated attention (heavy hitters)</td><td>no</td><td class="ap">approximates dense softmax</td><td>greedy heavy-hitter eviction, near-optimal only <em>if</em> attention is submodular</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2401.06104">TOVA</a></td><td>decode</td><td>token</td><td>lowest current attention</td><td>yes (at eviction)</td><td class="ap">approximates dense softmax</td><td>decoder as a multi-state RNN</td></tr>
@@ -1086,18 +1268,19 @@
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2512.12087">BLASST</a></td><td>prefill + decode</td><td>block</td><td>running-max gap \(\ln\lambda\)</td><td>yes</td><td class="ap">approximates dense softmax</td><td>skip blocks inside FlashAttention’s loop (§4.2)</td></tr>
         <tr><td class="m"><a class="cite" href="https://openreview.net/forum?id=lK2AzLDJal">TileSparse</a></td><td>decode (MLA)</td><td>compute tile</td><td>tile-level threshold, AutoTuner</td><td>yes</td><td class="ap">approximates dense softmax</td><td>choose tiles to balance sparsity and arithmetic intensity</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2508.07101">LessIsMore</a></td><td>decode (reasoning)</td><td>token</td><td>cross-head unified selection</td><td>yes</td><td class="ap">approximates dense softmax</td><td>one shared token set across heads for reasoning</td></tr>
-        <tr class="grp"><td colspan="7">Serving kernels for trained sparse models; engineering the scan, with semantics shown per row</td></tr>
+        <tr class="grp" data-g="sk"><td colspan="7">Serving kernels for trained sparse models; engineering the scan, with semantics shown per row</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2607.11976">LiteTopK</a></td><td>prefill</td><td>token (top-\(k\))</td><td>rescore frequent prior-chunk token IDs; histogram filter</td><td>yes</td><td class="ex">exact top-\(k\)</td><td>fuse scoring, candidate filtering and final selection</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2603.28458">HISA</a></td><td>prefill</td><td>block → token</td><td>pooled block keys, re-score survivors</td><td>yes</td><td class="fx">approximates full-scan selection</td><td>hierarchical scan pruning</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2605.02568">StreamIndex</a></td><td>prefill</td><td>token (top-\(k\))</td><td>chunked partition–merge</td><td>yes</td><td class="fx">streaming top-\(k\); empirical set agreement</td><td>avoid the full score tensor</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2603.12201">IndexCache</a></td><td>prefill</td><td>layer</td><td>cross-layer index reuse</td><td>yes</td><td class="ap">approximates fresh indices</td><td>reuse indices instead of selecting at every layer</td></tr>
-        <tr class="grp"><td colspan="7">Trained retrofit — adapt an existing dense model using additional training</td></tr>
+        <tr class="grp" data-g="rt"><td colspan="7">Trained retrofit — adapt an existing dense model using additional training</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2601.17367">Elastic Attention</a></td><td>test time</td><td>head</td><td>trained router choosing full or sparse attention</td><td>partly</td><td class="ap">approximates dense softmax</td><td>train the router on a frozen backbone; adapt allocation at inference</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2410.13276">SeerAttention</a> (<a class="cite" href="https://arxiv.org/abs/2506.08889">-R</a>)</td><td>prefill (R: decode)</td><td>block</td><td>self-distilled learned gates</td><td>yes</td><td class="ap">approximates dense softmax</td><td>learn the model’s own sparsity, backbone frozen (§3.3)</td></tr>
-        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2410.10819">DuoAttention</a></td><td>decode</td><td>head</td><td>learned retrieval/streaming split</td><td>partly</td><td class="ap">approximates dense softmax</td><td>full cache only for retrieval heads (§3.3)</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2410.13276" data-p="prefill">SeerAttention</a> (<a class="cite" href="https://arxiv.org/abs/2506.08889" data-label="SeerAttention-R" data-p="decode">-R</a>)</td><td>prefill (R: decode)</td><td>block</td><td>self-distilled learned gates</td><td>yes</td><td class="ap">approximates dense softmax</td><td>learn the model’s own sparsity, backbone frozen (§3.2)</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2410.10819">DuoAttention</a></td><td>decode</td><td>head</td><td>learned retrieval/streaming split</td><td>partly</td><td class="ap">approximates dense softmax</td><td>full cache only for retrieval heads (§3.2)</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2403.09636">DMC</a></td><td>decode</td><td>token</td><td>learned append-vs-merge</td><td>partly</td><td class="ap">approximates dense softmax</td><td>retrofit-trained eviction and merging</td></tr>
+        <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2612.10052">RefMem</a></td><td>train + decode</td><td>token</td><td>learned policy that re-assesses each KV pair against the latest query at window boundaries</td><td>yes</td><td class="ap">starts from a dense model; trained with task rewards</td><td>adaptive-size KV memory, used in training as well as at inference</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2609.13141">SAS</a></td><td>decode</td><td>block</td><td>block selector trained with the LM loss; continuous gate on the top-\(K\) blocks during training</td><td>yes</td><td class="ap">approximates dense softmax</td><td>frozen backbone, no distillation target (§3.3)</td></tr>
-        <tr class="grp"><td colspan="7">Models trained with sparse attention — the restriction is part of the architecture</td></tr>
+        <tr class="grp" data-g="tr"><td colspan="7">Models trained with sparse attention — the restriction is part of the architecture</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/1904.10509">Sparse Transformer</a></td><td>train</td><td>block</td><td>fixed strided + local</td><td>no</td><td class="fx">fixed pattern</td><td>\(O(n\sqrt n)\) factorized attention</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/1912.11637">Explicit Sparse Transformer</a></td><td>train</td><td>token (top-\(k\))</td><td>top-\(k\) of the full score row, then softmax</td><td>yes</td><td class="fx">native top-\(k\)</td><td>row-wise top-\(k\) attention (2019); still computes every score</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2004.05150">Longformer</a> / <a class="cite" href="https://arxiv.org/abs/2007.14062">Big Bird</a></td><td>train</td><td>block</td><td>window + global (+ random)</td><td>no</td><td class="fx">fixed pattern</td><td>\(O(n)\); Big Bird is a universal approximator</td></tr>
@@ -1111,7 +1294,7 @@
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2504.16795">HSA / RAMba</a></td><td>train</td><td>chunk</td><td>token-to-chunk relevance, hierarchical</td><td>yes</td><td class="fx">block-native</td><td>hierarchical retrieval of distant memory chunks</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2512.02556">DSA</a></td><td>train</td><td>token (top-\(k\))</td><td>FP8 lightning indexer, detached KL (§3.1)</td><td>yes</td><td class="fx">native top-\(k\)</td><td>trained sparse attention in a frontier model</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2606.13392">MSA</a></td><td>train</td><td>block</td><td>trained block scoring on GQA, detached KL (§3.2)</td><td>yes</td><td class="fx">block-native</td><td>group-shared block selection and sparse attention</td></tr>
-        <tr class="grp"><td colspan="7">Entmax operators, models and implementations; support sparsity at token or block granularity</td></tr>
+        <tr class="grp" data-g="em"><td colspan="7">Entmax operators, models and implementations; support sparsity at token or block granularity</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/1602.02068">sparsemax</a> / <a class="cite" href="https://arxiv.org/abs/1905.05702">α-entmax</a></td><td>train</td><td><strong>token</strong></td><td>input-dependent threshold \(\tau\), exact zeros</td><td>yes</td><td class="ex">full-context entmax operator</td><td>differentiable, input-adaptive sparsity (Part 2)</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2506.16640">ASEntmax</a></td><td>train</td><td><strong>token</strong></td><td>α-entmax + learned \((\delta+\beta(\log n)^{\gamma})\) scaling</td><td>yes</td><td class="ex">full-context entmax operator</td><td>length-generalizing sparse attention (Part 2 §6.1)</td></tr>
         <tr><td class="m"><a class="cite" href="https://arxiv.org/abs/2502.12082">AdaSplash</a> / <a class="cite" href="https://arxiv.org/abs/2604.15180">AdaSplash-2</a></td><td>train</td><td><strong>token</strong> → block-skip</td><td>entmax support; histogram initialization in v2; bitmask (§§4.2–4.3)</td><td>yes</td><td class="ex">full-context entmax operator</td><td>compute entmax with sparse output and backward passes</td></tr>
@@ -1121,7 +1304,7 @@
       </table>
     </div>
       <p class="fig-caption">
-        Table 4. “Approximates dense softmax” means the reference is an existing dense attention computation;
+        Table 5. “Approximates dense softmax” means the reference is an existing dense attention computation;
         it does not imply an unavoidable positive output error on every input. “Fixed pattern,” “block-native”
         and “content-native” describe restrictions used during model training. “Full-context entmax operator”
         identifies a different normalizer, not equality to softmax. Kernel exactness is understood up to
@@ -1169,7 +1352,7 @@
         <tbody>
           <tr><th scope="row">Finding the exact support in subquadratic time</th><td>Exact entmax and exact top-\(k\) still score every key. Bounds and search structures can certify a candidate set without scoring everything (§4.2), but nobody has a method that is exact, subquadratic and fast on a GPU.</td></tr>
           <tr><th scope="row">Adaptivity under a compute budget</th><td>An adaptive support has no built-in budget, so its cost is not known in advance. One could train with a constraint on the expected cost, \(\min\,\mathbb E[\mathcal L_{\mathrm{LM}}]\) subject to \(\mathbb E[C]\le B\), or with a penalty \(\mathcal L_{\mathrm{LM}}+\lambda C\). I have not seen this done for attention at scale.</td></tr>
-          <tr><th scope="row">Sparsity that hardware can use</th><td>Tile-skipping kernels want sparsity that falls into whole tiles (§4.4). Can a model be pushed towards such patterns during training, without fixing the pattern in advance?</td></tr>
+          <tr><th scope="row">Sparsity that hardware can use</th><td>Tile-skipping kernels want sparsity that falls into whole tiles (§4.3). Can a model be pushed towards such patterns during training, without fixing the pattern in advance?</td></tr>
           <tr><th scope="row">Recovering dropped tokens</th><td>A key outside the support gets no gradient through its own score (Part 2 §5.2). How often do sparse models drop something they needed, and how do they get it back?</td></tr>
           <tr><th scope="row">Evidence that is spread out</th><td>Retrieving a needle is the favourable case for sparsity. Tasks that need information from many places (aggregation, counting, sorting) are harder, and sorting fails beyond 4x the training length for every method we tried (Part 2 §6.1).</td></tr>
           <tr><th scope="row">Training at large scale</th><td>Language models with entmax attention have been trained up to about 1B parameters, while DSA and MSA run in frontier-scale models (MSA reports one with 109B parameters). No sparse normalizer has been tested at that scale.</td></tr>
@@ -1179,7 +1362,7 @@
       </table>
       </div>
       <p class="fig-caption" style="margin-top:-8px">
-        Table 5. Open problems.
+        Table 6. Open problems.
       </p>
     </div>
   </section>
@@ -1236,42 +1419,52 @@
     <h2 class="font-head text-3xl font-semibold mb-8">References</h2>
     <p class="text-sm mb-4" style="color:var(--muted)">In order of first appearance, including the expandable methods table. Links point to public papers and proceedings; preprints are marked as such.</p>
     <ol class="ref-list">
-      <li>Duarte, Couceiro, Treviso. <a href="https://arxiv.org/abs/2605.21649">EntmaxKV: Support-Aware Decoding for Entmax Attention</a>. arXiv preprint, 2026.</li>
-      <li>Gao, Zeng, Du, Cao, Zhou, Qi, Lai, So, Cao, Yang, Yang. <a href="https://arxiv.org/abs/2410.13276">SeerAttention: Self-Distilled Attention Gating for Efficient Long-Context Prefilling</a>. NeurIPS 2025 (arXiv title: Learning Intrinsic Sparse Attention in Your LLMs).</li>
-      <li>Xiao, Tang, Zuo, Guo, Yang, Tang, Fu, Han. <a href="https://arxiv.org/abs/2410.10819">DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads</a>. ICLR 2025.</li>
-      <li>Nawrot, Łańcucki, Chochowski, Tarjan, Ponti. <a href="https://arxiv.org/abs/2403.09636">Dynamic Memory Compression: Retrofitting LLMs for Accelerated Inference</a>. ICML 2024.</li>
-      <li>Lai, Xu, Yang, Chen, Xu, Zeng, Li, Sun, Zhu, Zhang, Hu, Li, Gao, Li, Zhu, Zhou, Zhao. <a href="https://arxiv.org/abs/2606.13392">MiniMax Sparse Attention</a>. arXiv preprint, 2026.</li>
-      <li>DeepSeek-AI. <a href="https://arxiv.org/abs/2512.02556">DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models</a>. arXiv preprint, 2025.</li>
-      <li>Yuan, Gao, Dai, Luo, Zhao, Zhang, Xie, Wei, Wang, Xiao, Wang, Ruan, Zhang, Liang, Zeng. <a href="https://arxiv.org/abs/2502.11089">Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention</a>. ACL 2025.</li>
-      <li>Zhao, Zhou, Su, Xiao, Li, Li, Zhang, Zhao, Li, Huang, Sun, Han, Liu. <a href="https://arxiv.org/abs/2509.24663">InfLLM-V2: Dense-Sparse Switchable Attention for Seamless Short-to-Long Adaptation</a>. ICLR 2026.</li>
-      <li>Lu, Jiang, Liu, et al. <a href="https://arxiv.org/abs/2502.13189">MoBA: Mixture of Block Attention for Long-Context LLMs</a>. NeurIPS 2025.</li>
-      <li>Li, Zhu, Gu, Hu, Wang, Mi, Han, Liang, Guo. <a href="https://arxiv.org/abs/2609.13141">SAS: Simple Attention Sparsification via End-to-End Optimization of Context Ranking</a>. NeurIPS 2026.</li>
-      <li>Rae, Hunt, Harley, Danihelka, Senior, Wayne, Graves, Lillicrap. <a href="https://arxiv.org/abs/1610.09027">Scaling Memory-Augmented Neural Networks with Sparse Reads and Writes</a>. NeurIPS 2016.</li>
-      <li>Huang, Gonçalves, Alvetreti, Li, Han, Ponti, Martins, Treviso. <a href="https://arxiv.org/abs/2605.18753">DashAttention: Differentiable and Adaptive Sparse Hierarchical Attention</a>. arXiv preprint, 2026.</li>
-      <li>Dao, Fu, Ermon, Rudra, Ré. <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a>. NeurIPS 2022.</li>
-      <li>Treviso, Góis, Fernandes, Fonseca, Martins. <a href="https://arxiv.org/abs/2109.12188">Predicting Attention Sparsity in Transformers</a>. SPNLP @ ACL 2022.</li>
-      <li>Gonçalves, Pitorro, Niculae, Ponti, Li, Martins, Treviso. <a href="https://arxiv.org/abs/2604.15180">AdaSplash-2: Faster Differentiable Sparse Attention</a>. ICML 2026.</li>
       <li>Xiao, Tian, Chen, Han, Lewis. <a href="https://arxiv.org/abs/2309.17453">Efficient Streaming Language Models with Attention Sinks</a>. ICLR 2024.</li>
       <li>Zhang, Sheng, Zhou, Chen, Zheng, Cai, Song, Tian, Ré, Barrett, Wang, Chen. <a href="https://arxiv.org/abs/2306.14048">H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models</a>. NeurIPS 2023.</li>
       <li>Oren, Hassid, Yarden, Adi, Schwartz. <a href="https://arxiv.org/abs/2401.06104">Transformers are Multi-State RNNs</a>. EMNLP 2024.</li>
-      <li>Ge, Zhang, Liu, Zhang, Han, Gao. <a href="https://arxiv.org/abs/2310.01801">Model Tells You What to Discard: Adaptive KV Cache Compression for LLMs</a>. ICLR 2024.</li>
       <li>Li, Huang, Yang, Venkitesh, Locatelli, et al. <a href="https://arxiv.org/abs/2404.14469">SnapKV: LLM Knows What You Are Looking for Before Generation</a>. NeurIPS 2024.</li>
-      <li>Cai, Zhang, Gao, Liu, Li, et al. <a href="https://arxiv.org/abs/2406.02069">PyramidKV: Dynamic KV Cache Compression Based on Pyramidal Information Funneling</a>. COLM 2025.</li>
       <li>Tang, Zhao, Zhu, Xiao, Kasikci, Han. <a href="https://arxiv.org/abs/2406.10774">Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference</a>. ICML 2024.</li>
-      <li>Singhania, Singh, He, Feizi, Bhatele. <a href="https://arxiv.org/abs/2406.02542">Loki: Low-Rank Keys for Efficient Sparse Attention</a>. NeurIPS 2024.</li>
-      <li>Sun, Chang, Bao, Zheng, Zheng, Liu, Dong, et al. <a href="https://arxiv.org/abs/2410.21465">ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference</a>. ICML 2025.</li>
+      <li>Lin, Tang, Yang, Wang, Tang, Tian, Stoica, Han, Gao. <a href="https://arxiv.org/abs/2502.02770">Twilight: Adaptive Attention Sparsity with Hierarchical Top-p Pruning</a>. NeurIPS 2025.</li>
       <li>Jiang, Li, Zhang, Wu, Luo, et al. <a href="https://arxiv.org/abs/2407.02490">MInference 1.0: Accelerating Pre-filling for Long-Context LLMs via Dynamic Sparse Attention</a>. NeurIPS 2024.</li>
       <li>Lai, Lu, Luo, Ma, Zhou. <a href="https://arxiv.org/abs/2502.20766">FlexPrefill: A Context-Aware Sparse Attention Mechanism for Efficient Long-Sequence Inference</a>. ICLR 2025.</li>
-      <li>Zhu, Duan, Chen, Liu, Feng, Lv, Chuanfu, Li, Lin, Yang. <a href="https://arxiv.org/abs/2406.15486">SampleAttention: Near-Lossless Acceleration of Long-Context LLM Inference with Adaptive Structured Sparse Attention</a>. MLSys 2025.</li>
       <li>Xu, Xiao, Huang, Guo, Han. <a href="https://arxiv.org/abs/2503.16428">XAttention: Block Sparse Attention with Antidiagonal Scoring</a>. ICML 2025.</li>
+      <li>Yuan, Shinn, Xu, Cui, Klimiashvili, Xiao, Zheng, Li, Zhou, Ye, You, Zheng, Brown, Wang, Hoehnerbach, Cai, Demouth, Owens, Hu, Han, Liu, Mao. <a href="https://arxiv.org/abs/2512.12087">BLASST: Dynamic Blocked Attention Sparsity via Softmax Thresholding</a>. MLSys 2026.</li>
+      <li>Child, Gray, Radford, Sutskever. <a href="https://arxiv.org/abs/1904.10509">Generating Long Sequences with Sparse Transformers</a>. arXiv preprint, 2019.</li>
+      <li>Beltagy, Peters, Cohan. <a href="https://arxiv.org/abs/2004.05150">Longformer: The Long-Document Transformer</a>. arXiv preprint, 2020.</li>
+      <li>Zaheer, Guruganesh, Dubey, Ainslie, Alberti, Ontañón, Pham, Ravula, Wang, Yang, Ahmed. <a href="https://arxiv.org/abs/2007.14062">Big Bird: Transformers for Longer Sequences</a>. NeurIPS 2020.</li>
+      <li>Kitaev, Kaiser, Levskaya. <a href="https://arxiv.org/abs/2001.04451">Reformer: The Efficient Transformer</a>. ICLR 2020.</li>
+      <li>Roy, Saffar, Vaswani, Grangier. <a href="https://arxiv.org/abs/2003.05997">Efficient Content-Based Sparse Attention with Routing Transformers</a>. TACL 2021.</li>
+      <li>Mohtashami, Jaggi. <a href="https://arxiv.org/abs/2305.16300">Landmark Attention: Random-Access Infinite Context Length for Transformers</a>. NeurIPS 2023.</li>
+      <li>Yuan, Gao, Dai, Luo, Zhao, Zhang, Xie, Wei, Wang, Xiao, Wang, Ruan, Zhang, Liang, Zeng. <a href="https://arxiv.org/abs/2502.11089">Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention</a>. ACL 2025.</li>
+      <li>Lu, Jiang, Liu, et al. <a href="https://arxiv.org/abs/2502.13189">MoBA: Mixture of Block Attention for Long-Context LLMs</a>. NeurIPS 2025.</li>
+      <li>Zhao, Zhou, Su, Xiao, Li, Li, Zhang, Zhao, Li, Huang, Sun, Han, Liu. <a href="https://arxiv.org/abs/2509.24663">InfLLM-V2: Dense-Sparse Switchable Attention for Seamless Short-to-Long Adaptation</a>. ICLR 2026.</li>
+      <li>Lai, Xu, Yang, Chen, Xu, Zeng, Li, Sun, Zhu, Zhang, Hu, Li, Gao, Li, Zhu, Zhou, Zhao. <a href="https://arxiv.org/abs/2606.13392">MiniMax Sparse Attention</a>. arXiv preprint, 2026.</li>
+      <li>DeepSeek-AI. <a href="https://arxiv.org/abs/2512.02556">DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models</a>. arXiv preprint, 2025.</li>
+      <li>Martins, Astudillo. <a href="https://arxiv.org/abs/1602.02068">From Softmax to Sparsemax: A Sparse Model of Attention and Multi-Label Classification</a>. ICML 2016 (PMLR 48:1614–1623).</li>
+      <li>Peters, Niculae, Martins. <a href="https://arxiv.org/abs/1905.05702">Sparse Sequence-to-Sequence Models</a>. ACL 2019.</li>
+      <li>Gonçalves, Treviso, Martins. <a href="https://arxiv.org/abs/2502.12082">AdaSplash: Adaptive Sparse Flash Attention</a>. ICML 2025.</li>
+      <li>Gonçalves, Pitorro, Niculae, Ponti, Li, Martins, Treviso. <a href="https://arxiv.org/abs/2604.15180">AdaSplash-2: Faster Differentiable Sparse Attention</a>. ICML 2026.</li>
+      <li>Huang, Gonçalves, Alvetreti, Li, Han, Ponti, Martins, Treviso. <a href="https://arxiv.org/abs/2605.18753">DashAttention: Differentiable and Adaptive Sparse Hierarchical Attention</a>. arXiv preprint, 2026.</li>
+      <li>Gao, Zeng, Du, Cao, Zhou, Qi, Lai, So, Cao, Yang, Yang. <a href="https://arxiv.org/abs/2410.13276">SeerAttention: Self-Distilled Attention Gating for Efficient Long-Context Prefilling</a>. NeurIPS 2025 (arXiv title: Learning Intrinsic Sparse Attention in Your LLMs).</li>
+      <li>Xiao, Tang, Zuo, Guo, Yang, Tang, Fu, Han. <a href="https://arxiv.org/abs/2410.10819">DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads</a>. ICLR 2025.</li>
+      <li>Li, Zhu, Gu, Hu, Wang, Mi, Han, Liang, Guo. <a href="https://arxiv.org/abs/2609.13141">SAS: Simple Attention Sparsification via End-to-End Optimization of Context Ranking</a>. NeurIPS 2026.</li>
+      <li>Nawrot, Łańcucki, Chochowski, Tarjan, Ponti. <a href="https://arxiv.org/abs/2403.09636">Dynamic Memory Compression: Retrofitting LLMs for Accelerated Inference</a>. ICML 2024.</li>
+      <li>Adilazuarda, Nawrot, Ponti. <a href="https://arxiv.org/abs/2612.10052">Training at Long Context via an Adaptive-Size Refreshable Memory</a>. arXiv preprint, 2026.</li>
+      <li>Rae, Hunt, Harley, Danihelka, Senior, Wayne, Graves, Lillicrap. <a href="https://arxiv.org/abs/1610.09027">Scaling Memory-Augmented Neural Networks with Sparse Reads and Writes</a>. NeurIPS 2016.</li>
+      <li>Gao, Guo, Cao, Xia, et al. <a href="https://arxiv.org/abs/2506.08889">SeerAttention-R: Sparse Attention Adaptation for Long Reasoning</a>. arXiv preprint, 2025.</li>
+      <li>Dao, Fu, Ermon, Rudra, Ré. <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a>. NeurIPS 2022.</li>
+      <li>Treviso, Góis, Fernandes, Fonseca, Martins. <a href="https://arxiv.org/abs/2109.12188">Predicting Attention Sparsity in Transformers</a>. SPNLP @ ACL 2022.</li>
+      <li>Ge, Zhang, Liu, Zhang, Han, Gao. <a href="https://arxiv.org/abs/2310.01801">Model Tells You What to Discard: Adaptive KV Cache Compression for LLMs</a>. ICLR 2024.</li>
+      <li>Cai, Zhang, Gao, Liu, Li, et al. <a href="https://arxiv.org/abs/2406.02069">PyramidKV: Dynamic KV Cache Compression Based on Pyramidal Information Funneling</a>. COLM 2025.</li>
+      <li>Singhania, Singh, He, Feizi, Bhatele. <a href="https://arxiv.org/abs/2406.02542">Loki: Low-Rank Keys for Efficient Sparse Attention</a>. NeurIPS 2024.</li>
+      <li>Sun, Chang, Bao, Zheng, Zheng, Liu, Dong, et al. <a href="https://arxiv.org/abs/2410.21465">ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference</a>. ICML 2025.</li>
+      <li>Zhu, Duan, Chen, Liu, Feng, Lv, Chuanfu, Li, Lin, Yang. <a href="https://arxiv.org/abs/2406.15486">SampleAttention: Near-Lossless Acceleration of Long-Context LLM Inference with Adaptive Structured Sparse Attention</a>. MLSys 2025.</li>
       <li>Zhang, Xiang, Huang, Wei, Xi, Zhu, Chen. <a href="https://arxiv.org/abs/2502.18137">SpargeAttention: Accurate and Training-Free Sparse Attention Accelerating Any Model Inference</a>. ICML 2025.</li>
       <li>Chen, Sadhukhan, Ye, Zhou, Zhang, et al. <a href="https://arxiv.org/abs/2410.16179">MagicPIG: LSH Sampling for Efficient LLM Generation</a>. ICLR 2025.</li>
-      <li>Lin, Tang, Yang, Wang, Tang, Tian, Stoica, Han, Gao. <a href="https://arxiv.org/abs/2502.02770">Twilight: Adaptive Attention Sparsity with Hierarchical Top-p Pruning</a>. NeurIPS 2025.</li>
       <li>Zhu, Tang, Xu, Gu, Zeng, Kadekodi, Zhao, Li, Jin, Krishnamurthy, Kasikci. <a href="https://arxiv.org/abs/2502.12216">Tactic: Adaptive Sparse Attention with Clustering and Distribution Fitting for Long-Context LLMs</a>. ICLR 2026.</li>
       <li>Ni, Zhang, Yu, Nelson, Lee, Cai, Porikli, Kim, Liu, Zhao. <a href="https://arxiv.org/abs/2602.05191">Double-P: Hierarchical Top-P Sparse Attention for Long-Context LLMs</a>. arXiv preprint, 2026.</li>
       <li>Ji, Zhang, Fu, Cui. <a href="https://arxiv.org/abs/2505.24179">SALE: Low-Bit Estimation for Efficient Sparse Attention in Long-Context LLM Prefilling</a>. ICML 2026.</li>
       <li>Liu, Ning, Li, Liu, Song, Zhang, He, Qiu. <a href="https://openreview.net/forum?id=r8YhlMRUR2">Faster Than Flash: Exploiting Attention Sparsity for Efficient Long-Context Decoding</a>. ICML 2026.</li>
-      <li>Yuan, Shinn, Xu, Cui, Klimiashvili, Xiao, Zheng, Li, Zhou, Ye, You, Zheng, Brown, Wang, Hoehnerbach, Cai, Demouth, Owens, Hu, Han, Liu, Mao. <a href="https://arxiv.org/abs/2512.12087">BLASST: Dynamic Blocked Attention Sparsity via Softmax Thresholding</a>. MLSys 2026.</li>
       <li>Wang, Zuo, Chen, Zhou, Ho, Yang. <a href="https://openreview.net/forum?id=lK2AzLDJal">TileSparse: Arithmetic-Intensity-Aware Sparse Attention for Compute-Bound LLM Decoding</a>. ICML 2026.</li>
       <li>Yang, Zhang, Jain, Cao, Yuan, Chen, Jia, Netravali. <a href="https://arxiv.org/abs/2508.07101">Less Is More: Fast and Accurate Reasoning with Cross-Head Unified Sparse Attention</a>. ICML 2026.</li>
       <li>Yin, Gao, Li, Yin, Cong. <a href="https://arxiv.org/abs/2607.11976">LiteTopK: Exploiting the Curse of Dimensionality for a Fused Indexer-TopK Kernel in Long-Context Sparse Attention</a>. arXiv preprint, 2026.</li>
@@ -1279,20 +1472,11 @@
       <li>Jaber, Jaber. <a href="https://arxiv.org/abs/2605.02568">StreamIndex: Memory-Bounded Compressed Sparse Attention via Streaming Top-k</a>. arXiv preprint, 2026.</li>
       <li>Bai, Dong, Jiang, Lv, Du, Zeng, Tang, Li. <a href="https://arxiv.org/abs/2603.12201">IndexCache: Accelerating Sparse Attention via Cross-Layer Index Reuse</a>. arXiv preprint, 2026.</li>
       <li>Tang, Qiu, Yang, et al. <a href="https://arxiv.org/abs/2601.17367">Elastic Attention: Test-Time Adaptive Sparsity Ratios for Efficient Transformers</a>. ICML 2026.</li>
-      <li>Gao, Guo, Cao, Xia, et al. <a href="https://arxiv.org/abs/2506.08889">SeerAttention-R: Sparse Attention Adaptation for Long Reasoning</a>. arXiv preprint, 2025.</li>
-      <li>Child, Gray, Radford, Sutskever. <a href="https://arxiv.org/abs/1904.10509">Generating Long Sequences with Sparse Transformers</a>. arXiv preprint, 2019.</li>
       <li>Zhao, Lin, Zhang, Ren, Su, Sun. <a href="https://arxiv.org/abs/1912.11637">Explicit Sparse Transformer: Concentrated Attention Through Explicit Selection</a>. arXiv preprint, 2019.</li>
-      <li>Beltagy, Peters, Cohan. <a href="https://arxiv.org/abs/2004.05150">Longformer: The Long-Document Transformer</a>. arXiv preprint, 2020.</li>
-      <li>Zaheer, Guruganesh, Dubey, Ainslie, Alberti, Ontañón, Pham, Ravula, Wang, Yang, Ahmed. <a href="https://arxiv.org/abs/2007.14062">Big Bird: Transformers for Longer Sequences</a>. NeurIPS 2020.</li>
-      <li>Kitaev, Kaiser, Levskaya. <a href="https://arxiv.org/abs/2001.04451">Reformer: The Efficient Transformer</a>. ICLR 2020.</li>
-      <li>Roy, Saffar, Vaswani, Grangier. <a href="https://arxiv.org/abs/2003.05997">Efficient Content-Based Sparse Attention with Routing Transformers</a>. TACL 2021.</li>
-      <li>Mohtashami, Jaggi. <a href="https://arxiv.org/abs/2305.16300">Landmark Attention: Random-Access Infinite Context Length for Transformers</a>. NeurIPS 2023.</li>
       <li>Huang, Wang, Han, Zhao, Su, Sun, et al. <a href="https://arxiv.org/abs/2510.13602">NOSA: Native and Offloadable Sparse Attention</a>. arXiv preprint, 2025.</li>
       <li>Hu, Leng, Zhao, Tu, Wu. <a href="https://arxiv.org/abs/2504.16795">Hardware-Aligned Hierarchical Sparse Attention for Efficient Long-Term Memory Access</a>. NeurIPS 2025.</li>
-      <li>Martins, Astudillo. <a href="https://arxiv.org/abs/1602.02068">From Softmax to Sparsemax: A Sparse Model of Attention and Multi-Label Classification</a>. ICML 2016 (PMLR 48:1614–1623).</li>
-      <li>Peters, Niculae, Martins. <a href="https://arxiv.org/abs/1905.05702">Sparse Sequence-to-Sequence Models</a>. ACL 2019.</li>
       <li>Vasylenko, Pitorro, Martins, Treviso. <a href="https://arxiv.org/abs/2506.16640">Long-Context Generalization with Sparse Attention</a>. ICLR 2026.</li>
-      <li>Gonçalves, Treviso, Martins. <a href="https://arxiv.org/abs/2502.12082">AdaSplash: Adaptive Sparse Flash Attention</a>. ICML 2025.</li>
+      <li>Duarte, Couceiro, Treviso. <a href="https://arxiv.org/abs/2605.21649">EntmaxKV: Support-Aware Decoding for Entmax Attention</a>. arXiv preprint, 2026.</li>
       <li>Nawrot, Li, Huang, Ruder, Marchisio, Ponti. <a href="https://arxiv.org/abs/2504.17768">The Sparse Frontier: Sparse Attention Trade-offs in Transformer LLMs</a>. Findings of ACL 2026.</li>
       <li>Li, Jiang, Wu, Luo, Ahn, et al. <a href="https://arxiv.org/abs/2412.10319">SCBench: A KV Cache-Centric Analysis of Long-Context Methods</a>. ICLR 2025.</li>
       <li>Goldman, Jacovi, Slobodkin, Maimon, Dagan, Tsarfaty. <a href="https://aclanthology.org/2024.emnlp-main.924/">Is It Really Long Context if All You Need Is Retrieval? Towards Genuinely Difficult Long Context NLP</a>. EMNLP 2024.</li>
@@ -1319,7 +1503,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
 <script>
-/* ================= Figure 4: the histogram bracket ================= */
+/* ================= Figure 3: the histogram bracket ================= */
 /* exact entmax normalization on shifted scores z in [0,1] (alpha=1.5 -> gate [z - tau]^2), and its histogram version */
 function entmaxTau(zs){                    // f(tau) = sum [z - tau]_+^2 - 1 = 0, true tau in [0, 1); histogram tau may be negative
   const f = t => zs.reduce((a,z)=>a + Math.pow(Math.max(z-t,0),2), 0) - 1;
@@ -1385,74 +1569,128 @@ function fig4Hist(){
   svg.append("g").attr("class","axis").attr("transform",`translate(0,${Hh-34})`).call(d3.axisBottom(x).ticks(5));
 }
 
-/* ================= Figure 6: token sparsity vs. active tiles (independence model) ================= */
-function figTile(){
-  const host = d3.select('#figTile'); if (host.empty()) return;
-  const W = Math.max(330, Math.min(720, host.node().clientWidth || 720)), Hh = W < 500 ? 270 : 312, mL = 46, mR = 18, mT = 28, mB = 44;
+/* ================= Figure 5: kernel speed versus block sparsity ================= */
+/* values read from Figure 1 of Gonçalves et al. (2026), which has one point every 10% of block sparsity */
+function figSpeed(){
+  const host = d3.select('#figSpeed'); if (host.empty()) return;
+  const W = Math.max(330, Math.min(720, host.node().clientWidth || 720)), small = W < 500;
+  const Hh = small ? 280 : 330, mL = 44, mR = 16, mT = 26, mB = 46;
+  const XS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 98];
+  const SER = [
+    { name:'AdaSplash-2', col:'#6D28D9', v:[0.67, 0.73, 0.79, 0.87, 0.95, 1.06, 1.21, 1.39, 1.65, 2.00, 2.37] },
+    { name:'AdaSplash',   col:'#B45309', v:[0.48, 0.52, 0.56, 0.62, 0.68, 0.77, 0.87, 1.02, 1.20, 1.45, 1.69] },
+  ];
+  const BASE = [
+    { name: small ? 'FA-2 (CUDA)' : 'FlashAttention-2 (CUDA)', v:1.22, col:'#6B7C79' },
+    { name: small ? 'FA-2 (Triton)' : 'FlashAttention-2 (Triton)', v:1.00, col:'#0E1F1C' },
+  ];
   const svg = host.append('svg').attr('viewBox', `0 0 ${W} ${Hh}`).attr('role','img')
-    .attr('aria-label','Share of tiles with at least one nonzero versus token sparsity, with the share of nonzero entries for reference');
-  // x is the density s on a log scale, drawn so that sparsity increases to the right
-  const x = d3.scaleLog().domain([0.1, 0.0001]).range([mL, W - mR]);
-  const y = d3.scaleLinear().domain([0, 1]).range([Hh - mB, mT]);
-  const COLS = { tile:'#B45309', one:'#8A9A97' };
-  const pct = v => (v >= 0.9995 ? '100%' : v >= 0.01 ? (100*v).toFixed(1) + '%' : v >= 0.001 ? (100*v).toFixed(2) + '%' : (100*v).toFixed(3) + '%');
-  const sparsLabel = s => (100*(1 - s)).toFixed(s < 0.001 ? 2 : s < 0.01 ? 1 : 0) + '%';
-  // grid + axes
-  [0, .25, .5, .75, 1].forEach(v => {
+    .attr('aria-label','Kernel speed relative to FlashAttention-2 in Triton, against the share of empty 64 by 64 blocks. ' +
+      'AdaSplash-2 goes from 0.67x with no empty blocks to 2.37x at 98 percent, passing the Triton kernel at about 45 percent ' +
+      'and the CUDA kernel, at 1.22x, at about 60 percent. AdaSplash goes from 0.48x to 1.69x and passes them at about 70 and 80 percent.');
+  const x = d3.scaleLinear().domain([0, 100]).range([mL, W - mR]);
+  const y = d3.scaleLinear().domain([0.4, 2.5]).range([Hh - mB, mT]);
+  const txt = (xx, yy, s, anchor) => svg.append('text').attr('x', xx).attr('y', yy).attr('text-anchor', anchor || 'start')
+    .style('font','400 12px Inter').style('fill','#6B7C79').text(s);
+  [0.5, 1, 1.5, 2, 2.5].forEach(v => {
     svg.append('line').attr('x1', mL).attr('x2', W - mR).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', '#E6E0D4').attr('stroke-width', 1);
-    svg.append('text').attr('x', mL - 8).attr('y', y(v) + 4).attr('text-anchor','end')
-      .style('font','400 12px Inter').style('fill','#6B7C79').text((100*v) + '%');
+    txt(mL - 8, y(v) + 4, v.toFixed(1) + 'x', 'end');
   });
-  [0.1, 0.01, 0.001, 0.0001].forEach(v => {
+  [0, 20, 40, 60, 80, 100].forEach(v => {
     svg.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', Hh - mB).attr('y2', Hh - mB + 5).attr('stroke', '#B9B0A0');
-    svg.append('text').attr('x', x(v)).attr('y', Hh - mB + 19).attr('text-anchor', v === 0.1 ? 'start' : v === 0.0001 ? 'end' : 'middle')
-      .style('font','400 12px Inter').style('fill','#6B7C79').text(sparsLabel(v));
+    txt(x(v), Hh - mB + 19, v + '%', v === 100 ? 'end' : 'middle');
   });
-  svg.append('text').attr('x', (mL + W - mR)/2).attr('y', Hh - 6).attr('text-anchor','middle')
-    .style('font','400 12px Inter').style('fill','#6B7C79').text('token sparsity (share of zero entries)');
-  svg.append('text').attr('x', mL).attr('y', 12).style('font','400 12px Inter').style('fill','#6B7C79').text('share of the total');
-
-  const S = d3.range(0, 121).map(i => Math.pow(10, -1 - 3*i/120));
-  const line = d3.line().x(d => x(d[0])).y(d => y(d[1]));
-  const paths = {
-    one:    svg.append('path').attr('fill','none').attr('stroke', COLS.one).attr('stroke-width', 2),
-    tile:   svg.append('path').attr('fill','none').attr('stroke', COLS.tile).attr('stroke-width', 2.4),
-  };
+  txt((mL + W - mR)/2, Hh - 6, small ? 'share of empty 64x64 blocks' : 'block sparsity (share of empty 64x64 blocks)', 'middle');
+  txt(mL, 12, small ? 'speed relative to FA-2 (Triton)' : 'speed relative to FlashAttention-2 (Triton)');
+  BASE.forEach(b => {
+    svg.append('line').attr('x1', mL).attr('x2', W - mR).attr('y1', y(b.v)).attr('y2', y(b.v)).attr('stroke', b.col).attr('stroke-width', 1.5);
+    txt(mL + 6, y(b.v) - 6, b.name).style('fill', '#0E1F1C');
+  });
+  const line = d3.line().x((d, i) => x(XS[i])).y(d => y(d));
+  SER.forEach(s => {
+    svg.append('path').attr('d', line(s.v)).attr('fill','none').attr('stroke', s.col).attr('stroke-width', 2.4)
+      .attr('stroke-linejoin','round').attr('stroke-linecap','round');
+    s.f = d3.scaleLinear().domain(XS).range(s.v).clamp(true);
+  });
   const guide = svg.append('line').attr('y1', mT).attr('y2', Hh - mB).attr('stroke', '#0E1F1C').attr('stroke-width', 1).attr('opacity', .35);
-  const dots = {
-    one:    svg.append('circle').attr('r', 4).attr('fill', COLS.one).attr('stroke', '#F7F3EC').attr('stroke-width', 2),
-    tile:   svg.append('circle').attr('r', 4.5).attr('fill', COLS.tile).attr('stroke', '#F7F3EC').attr('stroke-width', 2),
-  };
-  let B = 64, sCur = 0.001;
-  const f = { tile: s => 1 - Math.pow(1 - s, B*B), one: s => s };
-  const readout = document.getElementById('tile-readout');
+  const dots = SER.map(s => svg.append('circle').attr('r', 4.5).attr('fill', s.col).attr('stroke', '#F7F3EC').attr('stroke-width', 2));
+  const readout = document.getElementById('speed-readout');
+  let cur = 60;
   function update(){
-    Object.keys(paths).forEach(k => paths[k].attr('d', line(S.map(s => [s, f[k](s)]))));
-    guide.attr('x1', x(sCur)).attr('x2', x(sCur));
-    Object.keys(dots).forEach(k => dots[k].attr('cx', x(sCur)).attr('cy', y(f[k](sCur))));
-    readout.innerHTML = `At <b>${sparsLabel(sCur)}</b> token sparsity, <b>${pct(f.tile(sCur))}</b> of the ${B} x ${B} tiles still contain a nonzero, although only <b>${pct(f.one(sCur))}</b> of the entries are nonzero.`;
+    guide.attr('x1', x(cur)).attr('x2', x(cur));
+    dots.forEach((d, i) => d.attr('cx', x(cur)).attr('cy', y(SER[i].f(cur))));
+    readout.innerHTML = `At <b>${cur}%</b> block sparsity, AdaSplash-2 runs at <b>${SER[0].f(cur).toFixed(2)}x</b> and AdaSplash at <b>${SER[1].f(cur).toFixed(2)}x</b> the speed of FlashAttention-2 (Triton).`;
   }
   function fromEvent(ev){
     const r = svg.node().getBoundingClientRect();
     const px = (ev.clientX - r.left) * (W / r.width);
-    const s = x.invert(Math.max(mL, Math.min(W - mR, px)));
-    sCur = Math.max(0.0001, Math.min(0.1, s)); update();
+    cur = Math.round(Math.max(0, Math.min(98, x.invert(px)))); update();
   }
   svg.append('rect').attr('x', mL).attr('y', mT).attr('width', W - mL - mR).attr('height', Hh - mB - mT)
     .attr('fill', 'transparent').style('cursor', 'crosshair')
     .on('pointermove', fromEvent).on('pointerdown', fromEvent);
-  d3.selectAll('#tile-seg button').on('click', function(){
-    B = +this.getAttribute('data-b');
-    d3.selectAll('#tile-seg button').attr('aria-pressed', 'false');
-    this.setAttribute('aria-pressed', 'true'); update();
-  });
   update();
+}
+
+/* ================= Figure 6: the landscape, built from the methods table ================= */
+function figLandscape(){
+  const host = document.getElementById('figLand'), table = document.querySelector('#survey table.taxo');
+  if (!host || !table) return;
+  const ROWS = [
+    ['tf', 'Training-free', 'a frozen dense model, no retraining'],
+    ['rt', 'Trained retrofit', 'a dense model adapted with extra training'],
+    ['tr', 'Trained with sparse attention', 'softmax over a fixed or learned selection'],
+    ['em', 'Entmax family', 'sparse weights from the normalizer'],
+    ['sk', 'Serving kernels', 'faster selection for trained sparse models'],
+  ];
+  const COLS = [['token', 'Tokens', ''], ['block', 'Blocks', 'pages, chunks, tiles, clusters'], ['head', 'Heads or layers', '']];
+  const PHASE = { prefill:'prefill', decode:'decoding', both:'prefill and decoding', train:'training and inference' };
+  const gran = t => /^(head|layer)/.test(t) ? 'head' : /^token/.test(t) ? 'token' : 'block';
+  const phase = t => /train/.test(t) ? 'train' : (/prefill/.test(t) && /decode/.test(t)) ? 'both'
+    : /prefill/.test(t) ? 'prefill' : /decode/.test(t) ? 'decode' : 'both';
+  const cells = {}; let g = null;
+  table.querySelectorAll('tbody tr').forEach(tr => {
+    if (tr.classList.contains('grp')) { g = tr.dataset.g || null; return; }
+    const td = tr.children; if (!g || td.length < 3) return;
+    const s0 = gran(td[2].textContent.trim().toLowerCase()), p0 = phase(td[1].textContent.trim().toLowerCase());
+    td[0].querySelectorAll('a.cite').forEach(a => {
+      const k = g + '|' + (a.dataset.s || s0);
+      (cells[k] = cells[k] || []).push({ label: a.dataset.label || a.textContent.trim(), href: a.getAttribute('href'), p: a.dataset.p || p0 });
+    });
+  });
+  const mk = (tag, cls, text, role) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls; if (text != null) e.textContent = text; if (role) e.setAttribute('role', role);
+    return e;
+  };
+  const head = mk('div', 'land-r land-head', null, 'row');
+  head.appendChild(mk('div', '', null, 'columnheader'));
+  COLS.forEach(c => { const h = mk('div', '', c[1], 'columnheader'); if (c[2]) h.appendChild(mk('span', '', c[2])); head.appendChild(h); });
+  host.appendChild(head);
+  ROWS.forEach(r => {
+    const row = mk('div', 'land-r', null, 'row');
+    const rh = mk('div', 'land-rowh', null, 'rowheader');
+    rh.appendChild(mk('strong', '', r[1])); rh.appendChild(mk('span', '', r[2])); row.appendChild(rh);
+    COLS.forEach(c => {
+      const list = cells[r[0] + '|' + c[0]] || [];
+      const cell = mk('div', 'land-cell' + (list.length ? '' : ' is-empty'), null, 'cell');
+      cell.appendChild(mk('span', 'land-lab', c[1].toLowerCase()));
+      list.forEach(m => {
+        const a = mk('a', 'cite land-chip'); a.href = m.href; a.setAttribute('aria-label', m.label + ', ' + PHASE[m.p]);
+        const d = mk('i', 'land-dot p-' + m.p); d.setAttribute('aria-hidden', 'true');
+        a.appendChild(d); a.appendChild(document.createTextNode(m.label)); cell.appendChild(a);
+      });
+      row.appendChild(cell);
+    });
+    host.appendChild(row);
+  });
 }
 
 /* ================= boot ================= */
 function boot(){
   try { fig4Hist(); } catch(e){ console.error(e); }
-  try { figTile(); } catch(e){ console.error(e); }
+  try { figSpeed(); } catch(e){ console.error(e); }
+  try { figLandscape(); } catch(e){ console.error(e); }
   document.getElementById('year').textContent = new Date().getFullYear();
 }
 function renderMath(){ if(window.renderMathInElement) renderMathInElement(document.body,{
