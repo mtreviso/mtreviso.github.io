@@ -136,32 +136,11 @@
   .plot-legend span{ display:inline-flex; align-items:center; gap:7px; }
   .plot-legend i{ width:16px; height:3px; border-radius:2px; display:inline-block; }
   #figSpeed{ touch-action:pan-y; }
-  .land-legend{ display:flex; gap:6px 18px; flex-wrap:wrap; font-family:"Inter"; font-size:.84rem; color:var(--ink); margin:2px 0 14px; }
-  .land-legend span{ display:inline-flex; align-items:center; gap:7px; }
-  .land-dot{ width:9px; height:9px; border-radius:50%; display:inline-block; flex:none; }
-  .land-dot.p-prefill{ background:#0369A1; } .land-dot.p-decode{ background:#B45309; }
-  .land-dot.p-both{ background:linear-gradient(90deg,#0369A1 50%,#B45309 50%); } .land-dot.p-train{ background:#0E1F1C; }
-  .land-grid{ display:grid; grid-template-columns:minmax(140px,1fr) 2fr 2.1fr minmax(132px,.9fr); font-family:"Inter"; }
-  .land-r{ display:contents; }
-  .land-r > div{ padding:11px 12px 11px 0; border-top:1px solid var(--rule); min-width:0; }
-  .land-head > div{ border-top:0; padding:0 12px 7px 0; font-size:.84rem; font-weight:600; color:var(--ink); }
-  .land-head span{ display:block; font-weight:400; font-size:.76rem; color:var(--muted); }
-  .land-rowh strong{ display:block; font-size:.88rem; line-height:1.3; }
-  .land-rowh span{ display:block; font-size:.76rem; line-height:1.4; color:var(--muted); margin-top:3px; }
-  .land-cell{ display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start; }
-  .land-lab{ display:none; }
-  a.cite.land-chip{ display:inline-flex; align-items:center; gap:6px; padding:2px 9px 2px 7px; border:1px solid var(--rule);
-    border-radius:999px; background:rgba(255,255,255,.75); color:var(--ink); font:500 .78rem/1.5 "Inter"; white-space:nowrap; text-decoration:none; }
-  a.cite.land-chip:hover,a.cite.land-chip:focus-visible{ border-color:var(--teal); background:rgba(10,124,106,.08); }
-  @media(max-width:760px){
-    .land-grid{ display:block; }
-    .land-r{ display:block; padding:12px 0 10px; border-top:1px solid var(--rule); }
-    .land-r > div{ padding:0; border-top:0; }
-    .land-head{ display:none; }
-    .land-cell{ margin-top:8px; }
-    .land-cell.is-empty{ display:none; }
-    .land-lab{ display:block; flex-basis:100%; font-size:.76rem; color:var(--muted); }
-  }
+  .plot-legend svg{ display:inline-block; width:12px; height:12px; flex:none; }
+  #landscape .plot-legend{ margin-bottom:12px; }
+  #time-readout{ line-height:1.5; min-height:3em; }
+  #figTime a:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+  @media(max-width:600px){ #time-readout{ min-height:6em; } }
   @media(max-width:600px){
     .diagram-flow{ flex-direction:column; gap:4px; }
     .flow-connector{ transform:rotate(90deg); line-height:1; }
@@ -1203,35 +1182,39 @@
     <div class="narrative-section">
       <p>
         Figure 6 places the methods discussed in this series, together with related architectures and KV-cache
-        policies, by when sparsity enters the model and by what is selected. It separates models, trained
-        retrofits and serving kernels because they solve different problems.
+        policies, on a timeline, with one lane for each way sparsity enters the model. It separates models,
+        trained retrofits and serving kernels because they solve different problems.
       </p>
       <figure class="viz-card" aria-labelledby="land-title">
-        <h4 id="land-title">A map of sparse attention methods</h4>
-        <p class="sub">Rows say when sparsity enters the model, and columns say what is selected. The dot marks the phase a method targets. Hover over a name, or tap it, for the reference.</p>
-        <div class="land-legend">
-          <span><i class="land-dot p-prefill"></i>prefill</span>
-          <span><i class="land-dot p-decode"></i>decoding</span>
-          <span><i class="land-dot p-both"></i>prefill and decoding</span>
-          <span><i class="land-dot p-train"></i>training and inference</span>
+        <h4 id="land-title">Ten years of sparse attention</h4>
+        <p class="sub">One lane per family. The shape of a marker says what the method selects. The years before 2023 are compressed. Hover over a name, or tap it, for the reference.</p>
+        <div class="plot-legend">
+          <span><svg viewBox="-7 -7 14 14" aria-hidden="true"><circle r="4.4" fill="#0E1F1C"/></svg>tokens</span>
+          <span><svg viewBox="-7 -7 14 14" aria-hidden="true"><rect x="-4" y="-4" width="8" height="8" rx="1.4" fill="#0E1F1C"/></svg>blocks</span>
+          <span><svg viewBox="-7 -7 14 14" aria-hidden="true"><rect x="-3.7" y="-3.7" width="7.4" height="7.4" transform="rotate(45)" fill="#0E1F1C"/></svg>heads or layers</span>
+          <span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 11C6 11 8 3 13 3" fill="none" stroke="#0E1F1C" stroke-width="1.4"/></svg>builds on</span>
         </div>
-        <div id="figLand" class="land-grid" role="table" aria-label="Sparse attention methods by family and by what they select"></div>
+        <div id="figTime"></div>
+        <div class="plot-readout" id="time-readout" aria-live="polite"></div>
         <figcaption class="fig-caption"><span class="fnum">Fig. 6.</span>
-          The methods of Table 5, grouped by family and by the unit they select. Pages, chunks, tiles, buckets and
-          clusters count as blocks. A method that works at two granularities is placed at the first one the table
-          lists. The placement says where a method sits; it is not an accuracy ranking.
+          The methods of Table 5 by the date of their first arXiv version, or of the conference for the two
+          papers without one. A line joins a method to one it builds on. Pages, chunks, tiles, buckets and
+          clusters count as blocks, and a method that works at two granularities gets the marker of the first
+          one the table lists.
         </figcaption>
       </figure>
       <p>
-        Two things stand out to me. Among the training-free methods, those that work on tokens are mostly cache
-        policies for decoding, and those that speed up prefill work on blocks. And nearly all the models trained
-        with sparse attention select blocks, which is the unit that kernels handle well, while the entmax family
-        works on tokens and reaches blocks in the kernel or in DashAttention’s router.
+        Two things stand out to me. Most of this work is recent. Eight of the 55 methods are from before 2023,
+        and they are the entmax normalizers and the sparse transformers of 2019 and 2020. The training-free
+        methods in the figure start in 2023, the retrofits in 2024, and the kernels for trained sparse models in
+        2026, a few months after DSA. And nearly all the models trained with sparse attention select blocks,
+        which is the unit that kernels handle well, while the entmax family works on tokens and reaches blocks
+        in the kernel or in DashAttention’s router.
       </p>
       <p>
-        The full table adds the selection signal of each method, whether the selection depends on the query, and
-        what an implementation aims to reproduce. That last column is a reference, and not an accuracy ranking
-        either.
+        The full table adds the phase each method targets, its selection signal, whether the selection depends
+        on the query, and what an implementation aims to reproduce. That last column is a reference, and not an
+        accuracy ranking.
       </p>
     </div>
     <details class="dv survey-details" id="survey">
@@ -1632,65 +1615,120 @@ function figSpeed(){
   update();
 }
 
-/* ================= Figure 6: the landscape, built from the methods table ================= */
-function figLandscape(){
-  const host = document.getElementById('figLand'), table = document.querySelector('#survey table.taxo');
-  if (!host || !table) return;
-  const ROWS = [
-    ['tf', 'Training-free', 'a frozen dense model, no retraining'],
-    ['rt', 'Trained retrofit', 'a dense model adapted with extra training'],
-    ['tr', 'Trained with sparse attention', 'softmax over a fixed or learned selection'],
-    ['em', 'Entmax family', 'sparse weights from the normalizer'],
-    ['sk', 'Serving kernels', 'faster selection for trained sparse models'],
-  ];
-  const COLS = [['token', 'Tokens', ''], ['block', 'Blocks', 'pages, chunks, tiles, clusters'], ['head', 'Heads or layers', '']];
-  const PHASE = { prefill:'prefill', decode:'decoding', both:'prefill and decoding', train:'training and inference' };
-  const gran = t => /^(head|layer)/.test(t) ? 'head' : /^token/.test(t) ? 'token' : 'block';
-  const phase = t => /train/.test(t) ? 'train' : (/prefill/.test(t) && /decode/.test(t)) ? 'both'
-    : /prefill/.test(t) ? 'prefill' : /decode/.test(t) ? 'decode' : 'both';
-  const cells = {}; let g = null;
-  table.querySelectorAll('tbody tr').forEach(tr => {
-    if (tr.classList.contains('grp')) { g = tr.dataset.g || null; return; }
-    const td = tr.children; if (!g || td.length < 3) return;
-    const s0 = gran(td[2].textContent.trim().toLowerCase()), p0 = phase(td[1].textContent.trim().toLowerCase());
-    td[0].querySelectorAll('a.cite').forEach(a => {
-      const k = g + '|' + (a.dataset.s || s0);
-      (cells[k] = cells[k] || []).push({ label: a.dataset.label || a.textContent.trim(), href: a.getAttribute('href'), p: a.dataset.p || p0 });
-    });
-  });
-  const mk = (tag, cls, text, role) => {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls; if (text != null) e.textContent = text; if (role) e.setAttribute('role', role);
-    return e;
+/* ================= Figure 6: a timeline of the methods, built from the methods table ================= */
+function figTimeline(){
+  const host = document.getElementById('figTime'), readout = document.getElementById('time-readout');
+  const table = document.querySelector('#survey table.taxo');
+  if (!host || !readout || !table) return;
+  const FAM = {
+    em: { name:'Entmax family', desc:'sparse weights from the normalizer', col:'#12957A' },
+    tr: { name:'Trained with sparse attention', desc:'softmax over a fixed or learned selection', col:'#0369A1' },
+    sk: { name:'Serving kernels', desc:'faster selection for trained sparse models', col:'#23302E' },
+    tf: { name:'Training-free', desc:'a frozen dense model, no retraining', col:'#B45309' },
+    rt: { name:'Trained retrofit', desc:'a dense model adapted with extra training', col:'#6D28D9' },
   };
-  const head = mk('div', 'land-r land-head', null, 'row');
-  head.appendChild(mk('div', '', null, 'columnheader'));
-  COLS.forEach(c => { const h = mk('div', '', c[1], 'columnheader'); if (c[2]) h.appendChild(mk('span', '', c[2])); head.appendChild(h); });
-  host.appendChild(head);
-  ROWS.forEach(r => {
-    const row = mk('div', 'land-r', null, 'row');
-    const rh = mk('div', 'land-rowh', null, 'rowheader');
-    rh.appendChild(mk('strong', '', r[1])); rh.appendChild(mk('span', '', r[2])); row.appendChild(rh);
-    COLS.forEach(c => {
-      const list = cells[r[0] + '|' + c[0]] || [];
-      const cell = mk('div', 'land-cell' + (list.length ? '' : ' is-empty'), null, 'cell');
-      cell.appendChild(mk('span', 'land-lab', c[1].toLowerCase()));
-      list.forEach(m => {
-        const a = mk('a', 'cite land-chip'); a.href = m.href; a.setAttribute('aria-label', m.label + ', ' + PHASE[m.p]);
-        const d = mk('i', 'land-dot p-' + m.p); d.setAttribute('aria-hidden', 'true');
-        a.appendChild(d); a.appendChild(document.createTextNode(m.label)); cell.appendChild(a);
-      });
-      row.appendChild(cell);
+  const LANES = ['em', 'tr', 'sk', 'tf', 'rt'];
+  const GRAN = { token:'tokens', block:'blocks', head:'heads or layers' };
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  /* [a, b] draws a line from a to b, where b builds on a */
+  const LINKS = [['sparsemax', 'α-entmax'], ['α-entmax', 'ASEntmax'], ['α-entmax', 'AdaSplash'], ['AdaSplash', 'AdaSplash-2'],
+    ['α-entmax', 'DashAttention'], ['α-entmax', 'EntmaxKV'], ['NSA', 'InfLLM-V2'], ['SeerAttention', 'SeerAttention-R'],
+    ['SeerAttention-R', 'SAS'], ['DSA', 'HISA'], ['DSA', 'IndexCache'], ['DSA', 'LiteTopK']];
+  /* the date comes from the arXiv identifier; these two have none and sit at the date of ICML 2026 */
+  const NOARXIV = { 'FFD': 2026.54, 'TileSparse': 2026.54 };
+  const gran = t => /^(head|layer)/.test(t) ? 'head' : /^token/.test(t) ? 'token' : 'block';
+  const M = []; let grp = null;
+  table.querySelectorAll('tbody tr').forEach(tr => {
+    if (tr.classList.contains('grp')) { grp = tr.dataset.g || null; return; }
+    const td = tr.children; if (!grp || !FAM[grp] || td.length < 3) return;
+    const s0 = gran(td[2].textContent.trim().toLowerCase());
+    td[0].querySelectorAll('a.cite').forEach(a => {
+      const label = a.dataset.label || a.textContent.trim(), href = a.getAttribute('href');
+      const id = href.match(/arxiv\.org\/abs\/(\d\d)(\d\d)\./);
+      M.push({ label, href, fam: grp, gran: a.dataset.s || s0, t: id ? 2000 + (+id[1]) + ((+id[2]) - 0.5)/12 : (NOARXIV[label] || 2026) });
     });
-    host.appendChild(row);
   });
+  const ctx = document.createElement('canvas').getContext('2d');
+  const tw = (str, font) => { ctx.font = font; return ctx.measureText(str).width; };
+  const CARD = '#FBF9F5', INK = '#0E1F1C', FONT = '500 11px Inter';
+  const marker = (sel, gr, col, r) => gr === 'token' ? sel.append('circle').attr('r', r).attr('fill', col)
+    : gr === 'block' ? sel.append('rect').attr('x', -r*0.9).attr('y', -r*0.9).attr('width', r*1.8).attr('height', r*1.8).attr('rx', 1.4).attr('fill', col)
+    : sel.append('rect').attr('x', -r*0.85).attr('y', -r*0.85).attr('width', r*1.7).attr('height', r*1.7).attr('transform', 'rotate(45)').attr('fill', col);
+  const when = d => { const yr = Math.floor(d.t); return MONTHS[Math.min(11, Math.floor((d.t - yr)*12))] + ' ' + yr; };
+  const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const idle = 'Hover over a method, or tap it, to see its date and what it builds on.';
+  let lastW = 0;
+
+  function draw(){
+    const W = Math.floor(host.clientWidth); if (!W) return;
+    lastW = W; host.textContent = ''; readout.textContent = idle;
+    const rowH = 19, headH = 27, lanePad = 9, x0 = 12, x1 = W - 12, pw = x1 - x0;
+    const x = d3.scaleLinear().domain([2016, 2023, 2027.15]).range([x0 + 4, x0 + pw*0.28, x1]);
+    /* inside a lane, a method goes on the first row where its marker and label are free */
+    const pos = {}, lanes = []; let y = 4;
+    LANES.forEach(f => {
+      const its = M.filter(d => d.fam === f).map(d => ({ ...d, x: x(d.t), lw: tw(d.label, FONT) })).sort((a, b) => a.x - b.x), rows = [];
+      its.forEach(d => {
+        const right = d.x + 10 + d.lw <= x1; d.side = right ? 1 : -1;
+        const b0 = right ? d.x - 7 : d.x - 10 - d.lw - 4, b1 = right ? d.x + 10 + d.lw + 9 : d.x + 9;
+        let r = 0; for (;; r++){ rows[r] = rows[r] || []; if (rows[r].every(iv => b1 <= iv[0] || b0 >= iv[1])) break; }
+        rows[r].push([b0, b1]); d.row = r;
+      });
+      const h = headH + rows.length*rowH + lanePad, bg = d3.interpolateRgb(CARD, FAM[f].col)(lanes.length % 2 ? 0.045 : 0.085);
+      lanes.push({ f, y, h, bg });
+      its.forEach(d => { d.y = y + headH + d.row*rowH + rowH/2; d.bg = bg; pos[d.label] = d; });
+      y += h;
+    });
+    const H = y + 24;
+    const svg = d3.select(host).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'group')
+      .attr('aria-label', 'Timeline of sparse attention methods from 2016 to 2026, with one lane per family. Each name links to its reference.');
+    lanes.forEach(l => { svg.append('rect').attr('x', 0).attr('y', l.y).attr('width', W).attr('height', l.h).attr('fill', l.bg); });
+    let last = -99;
+    d3.range(2016, 2028).forEach(yr => { const xx = x(yr);
+      if ((yr < 2023 && yr % 2) || xx - last < 30 || xx + 14 >= W) return;
+      svg.append('line').attr('x1', xx).attr('x2', xx).attr('y1', 4).attr('y2', y).attr('stroke', INK).attr('opacity', 0.1);
+      svg.append('text').attr('x', xx).attr('y', H - 7).attr('text-anchor', 'middle').style('font', '400 11.5px Inter').style('fill', '#6B7C79').text(yr); last = xx;
+    });
+    lanes.forEach(l => {
+      svg.append('rect').attr('x', x0).attr('y', l.y + 9).attr('width', 9).attr('height', 9).attr('rx', 2).attr('fill', FAM[l.f].col);
+      const t = svg.append('text').attr('x', x0 + 15).attr('y', l.y + 17.5).style('font', '600 12px Inter').style('fill', INK).text(FAM[l.f].name);
+      if (W > 520) t.append('tspan').attr('dx', 8).style('font', '400 11px Inter').style('fill', '#6B7C79').text(FAM[l.f].desc);
+    });
+    const edges = LINKS.filter(([a, b]) => pos[a] && pos[b]).map(([a, b]) => ({ a, b, s: pos[a], t: pos[b] }));
+    const eSel = svg.append('g').selectAll('path').data(edges).join('path').attr('fill', 'none').attr('stroke', d => FAM[d.s.fam].col)
+      .attr('stroke-width', 1.3).attr('opacity', 0.45).style('pointer-events', 'none')
+      .attr('d', d => { const dx = Math.max(14, Math.abs(d.t.x - d.s.x)/2); return `M${d.s.x},${d.s.y}C${d.s.x + dx},${d.s.y} ${d.t.x - dx},${d.t.y} ${d.t.x},${d.t.y}`; });
+    /* each method is a link to its paper, so the reference popover of the page works on it */
+    const iSel = svg.append('g').selectAll('a').data(Object.values(pos)).join('a').attr('class', 'cite no-style').attr('href', d => d.href)
+      .attr('transform', d => `translate(${d.x},${d.y})`)
+      .attr('aria-label', d => `${d.label}, ${FAM[d.fam].name.toLowerCase()}, ${when(d)}, selects ${GRAN[d.gran]}`);
+    iSel.each(function(d){ const a = d3.select(this);
+      a.append('rect').attr('x', d.side > 0 ? -8 : -12 - d.lw).attr('y', -rowH/2).attr('width', d.lw + 20).attr('height', rowH).attr('fill', 'transparent');
+      marker(a, d.gran, FAM[d.fam].col, 4.2).attr('stroke', CARD).attr('stroke-width', 1.2);
+      a.append('text').attr('x', d.side > 0 ? 9 : -9).attr('y', 3.8).attr('text-anchor', d.side > 0 ? 'start' : 'end').style('font', FONT).style('fill', INK)
+        .attr('paint-order', 'stroke').attr('stroke', d.bg).attr('stroke-width', 4).attr('stroke-linejoin', 'round').text(d.label); });
+    const on = (ev, d) => {
+      const from = edges.filter(e => e.b === d.label).map(e => e.a), to = edges.filter(e => e.a === d.label).map(e => e.b), near = new Set([d.label, ...from, ...to]);
+      iSel.attr('opacity', q => near.has(q.label) ? 1 : 0.22); eSel.attr('opacity', e => (e.a === d.label || e.b === d.label) ? 0.95 : 0.06);
+      const b = document.createElement('b'); b.textContent = d.label; readout.textContent = ''; readout.appendChild(b);
+      readout.appendChild(document.createTextNode(`, ${when(d)}, selects ${GRAN[d.gran]}.` + (from.length ? ` It builds on ${list(from)}.` : '') +
+        (to.length ? ` ${list(to)} ${to.length > 1 ? 'build' : 'builds'} on it.` : '')));
+    };
+    const off = () => { iSel.attr('opacity', 1); eSel.attr('opacity', 0.45); readout.textContent = idle; };
+    iSel.on('pointerenter', on).on('pointerleave', off).on('focus', on).on('blur', off);
+  }
+
+  draw();
+  /* label widths are measured, so the figure is drawn again once the font is there and when the width changes */
+  if (document.fonts && document.fonts.load) document.fonts.load(FONT).then(draw, () => {});
+  let timer; window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (Math.floor(host.clientWidth) !== lastW) draw(); }, 150); });
 }
 
 /* ================= boot ================= */
 function boot(){
   try { fig4Hist(); } catch(e){ console.error(e); }
   try { figSpeed(); } catch(e){ console.error(e); }
-  try { figLandscape(); } catch(e){ console.error(e); }
+  try { figTimeline(); } catch(e){ console.error(e); }
   document.getElementById('year').textContent = new Date().getFullYear();
 }
 function renderMath(){ if(window.renderMathInElement) renderMathInElement(document.body,{
